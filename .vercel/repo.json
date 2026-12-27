@@ -1,0 +1,11 @@
+{
+  "remoteName": "origin",
+  "projects": [
+    {
+      "id": "prj_GgleYRikCAjtHM9s9gRER7RrdTnJ",
+      "name": "flaxon-website",
+      "directory": ".",
+      "orgId": "team_L99duckV5WluKAHvkzw7QED5"
+    }
+  ]
+}
