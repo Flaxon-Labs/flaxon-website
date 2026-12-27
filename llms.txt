@@ -4,16 +4,7 @@
 
 Full text of the core documentation: https://flaxon-website.vercel.app/llms-full.txt
 
-## Getting started
-
-- [Getting started with Flaxon](https://flaxon-website.vercel.app/docs/getting-started/project-setup.html)
-- [Flaxon documentation](https://flaxon-website.vercel.app/docs/getting-started/index.html)
-- [Installation](https://flaxon-website.vercel.app/docs/getting-started/installation.html)
-- [Philosophy](https://flaxon-website.vercel.app/docs/philosophy.html)
-- [Full-stack quick start](https://flaxon-website.vercel.app/docs/getting-started/quickstart.html)
-- [Upgrade to the latest Flaxon workflow](https://flaxon-website.vercel.app/docs/guides/latest-upgrade.html)
-
-## Full-stack course
+## Learn
 
 - [Lesson 1: Understand the page lifecycle](https://flaxon-website.vercel.app/docs/fullstack/01-first-app.html)
 - [Lesson 2: Build useful components and scoped styles](https://flaxon-website.vercel.app/docs/fullstack/02-components.html)
@@ -23,7 +14,6 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [Lesson 6: Add pages and direct-link navigation](https://flaxon-website.vercel.app/docs/fullstack/06-routing.html)
 - [Lesson 7: Organize full-stack features with modules](https://flaxon-website.vercel.app/docs/fullstack/07-modules.html)
 - [Lesson 8: Persist data and authorize every operation](https://flaxon-website.vercel.app/docs/fullstack/08-data-and-security.html)
-- [Lesson 9: Add live updates and test the full boundary](https://flaxon-website.vercel.app/docs/fullstack/09-live-updates.html)
 - [Lesson 10: Build, deploy and maintain the complete application](https://flaxon-website.vercel.app/docs/fullstack/10-production.html)
 - [Learn full-stack Flaxon in ten lessons](https://flaxon-website.vercel.app/docs/fullstack/index.html)
 - [01 | Installation and CLI setup](https://flaxon-website.vercel.app/docs/fullstack/project-manager/01.html)
@@ -43,49 +33,86 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [15 | Production build and Render](https://flaxon-website.vercel.app/docs/fullstack/project-manager/15.html)
 - [16 | PWA: installation, offline fallback and updates](https://flaxon-website.vercel.app/docs/fullstack/project-manager/16.html)
 - [Project Manager: complete full-stack ebook](https://flaxon-website.vercel.app/docs/fullstack/project-manager/index.html)
+- [Admin and CMS Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/admin-cheatsheet.html)
+- [Building Flaxon Plugins](https://flaxon-website.vercel.app/docs/lessons/building-flaxon-plugins.html)
+- [CLI Reference](https://flaxon-website.vercel.app/docs/lessons/cli.html)
+- [Flaxon Features](https://flaxon-website.vercel.app/docs/lessons/features.html)
+- [Flaxon Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/flaxon-cheat-sheet.html)
+- [Industrial Admin Customization](https://flaxon-website.vercel.app/docs/lessons/industrial-admin-customization.html)
+- [Deploying Flaxon Apps](https://flaxon-website.vercel.app/docs/lessons/platform-deployment.html)
+- [Building a Production App with Modules](https://flaxon-website.vercel.app/docs/lessons/production-app-guide.html)
+- [Flaxon VS Code Extension Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/vscode-cheatsheet.html)
+- [Tutorial ladder: build a Flask-free Flaxon app in five steps](https://flaxon-website.vercel.app/docs/tutorial-ladder.html)
+- [Lesson 1 — Overview: the system you are about to build](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/01-overview.html)
+- [Lesson 2 — Scaffold the app with flaxon new](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/02-scaffold.html)
+- [Lesson 3 — The data model and migrations](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/03-data-model.html)
+- [Lesson 4 — App context and dependency injection](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/04-context-and-di.html)
+- [Lesson 5 — Authentication](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/05-authentication.html)
+- [Lesson 6 — Servers, channels, and permissions](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/06-servers-channels.html)
+- [Lesson 7 — Messages: durable history and cursor pagination](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/07-messages.html)
+- [Lesson 8 — Bot tokens and slash commands](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/08-bot-tokens-commands.html)
+- [Lesson 9 — Bot events: subscriptions, idempotency, retries](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/09-bot-events.html)
+- [Lesson 10 — Realtime: ChannelHub and the WebSocket module](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/10-realtime-hub.html)
+- [Lesson 11 — Multi-worker: making realtime survive more than one process](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/11-multi-worker.html)
+- [Lesson 12 — Flaxon Admin: moderation without custom CRUD](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/12-admin.html)
+- [Lesson 13 — CMS: an editorial layer beside the app data](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/13-cms.html)
+- [Lesson 14 — The SPA: types, API client, and app shell](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/14-spa.html)
+- [Lesson 15 — Wiring the UI: components and the WebSocket layer](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/15-wiring-ui.html)
+- [Lesson 16 — Security review: audit what you actually built](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/16-security.html)
+- [Lesson 17 — Seed it and run it](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/17-seed-and-run.html)
+- [Lesson 18 — Testing the whole system](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/18-testing.html)
+- [Lesson 19 — Deployment and hardening](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/19-deployment.html)
+- [Build a Discord Clone + Bot Platform on Flaxon](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/index.html)
 - [Full-stack capstone: a guessing-game SPA](https://flaxon-website.vercel.app/docs/fullstack/11-guessing-game.html)
 - [Lesson 12: Using Teloce and Flaxon APIs](https://flaxon-website.vercel.app/docs/fullstack/12-teloce-flaxon-apis.html)
 - [Lesson 13: Complete SPA routing with Flaxon and Teloce .html](https://flaxon-website.vercel.app/docs/fullstack/13-html-spa-routing.html)
 
-## Core concepts
+## Getting Started
 
-- [Architecture](https://flaxon-website.vercel.app/docs/architecture.html)
+- [Flaxon documentation](https://flaxon-website.vercel.app/docs/getting-started/index.html)
+- [Installation](https://flaxon-website.vercel.app/docs/getting-started/installation.html)
+- [Full-stack quick start](https://flaxon-website.vercel.app/docs/getting-started/quickstart.html)
+- [Getting started with Flaxon](https://flaxon-website.vercel.app/docs/getting-started/project-setup.html)
 - [Configuration](https://flaxon-website.vercel.app/docs/configuration.html)
-- [Modules Guide](https://flaxon-website.vercel.app/docs/guides/modules.html)
-- [Authentication](https://flaxon-website.vercel.app/docs/guides/authentication.html)
-- [Authorization](https://flaxon-website.vercel.app/docs/guides/authorization.html)
-- [Databases](https://flaxon-website.vercel.app/docs/guides/databases.html)
-- [Jinax Templates](https://flaxon-website.vercel.app/docs/guides/jinax.html)
-- [Middleware](https://flaxon-website.vercel.app/docs/core-concepts/middleware.html)
+- [Deployment](https://flaxon-website.vercel.app/docs/deployment.html)
+- [Architecture](https://flaxon-website.vercel.app/docs/architecture.html)
+- [Project templates](https://flaxon-website.vercel.app/docs/guides/project-templates.html)
+- [Philosophy](https://flaxon-website.vercel.app/docs/philosophy.html)
+
+## The Basics
+
+- [JSON responses and migration](https://flaxon-website.vercel.app/docs/guides/json-serialization.html)
 - [Requests](https://flaxon-website.vercel.app/docs/core-concepts/requests.html)
 - [Responses](https://flaxon-website.vercel.app/docs/core-concepts/responses.html)
 - [Routing](https://flaxon-website.vercel.app/docs/core-concepts/routing.html)
-- [Tasks](https://flaxon-website.vercel.app/docs/guides/tasks.html)
-- [Testing](https://flaxon-website.vercel.app/docs/guides/testing.html)
 - [Validation](https://flaxon-website.vercel.app/docs/core-concepts/validation.html)
-- [WebSockets](https://flaxon-website.vercel.app/docs/guides/websockets.html)
 
-## Feature guides
+## Interfaces
 
-- [Flaxon ecosystem](https://flaxon-website.vercel.app/docs/guides/ecosystem.html)
+- [Recipe: a Teloce admin field](https://flaxon-website.vercel.app/docs/ai/recipes/teloce-field.html)
 - [Teloce SPA integration](https://flaxon-website.vercel.app/docs/guides/teloce-spa.html)
-- [Debugging](https://flaxon-website.vercel.app/docs/guides/debugging.html)
-- [FastMCP Integration](https://flaxon-website.vercel.app/docs/guides/fastmcp.html)
-- [GraphQL API Example](https://flaxon-website.vercel.app/docs/guides/graphql.html)
-- [JSON responses and migration](https://flaxon-website.vercel.app/docs/guides/json-serialization.html)
-- [Mobile Development](https://flaxon-website.vercel.app/docs/guides/mobile-backends.html)
-- [OpenAPI, Swagger UI, and ReDoc](https://flaxon-website.vercel.app/docs/guides/openapi.html)
-- [Models, settings, and management commands](https://flaxon-website.vercel.app/docs/guides/orm.html)
-- [Plugins](https://flaxon-website.vercel.app/docs/guides/plugins.html)
-- [Project templates](https://flaxon-website.vercel.app/docs/guides/project-templates.html)
-- [Pydantic Integration](https://flaxon-website.vercel.app/docs/guides/pydantic.html)
-- [Request performance and authentication migration](https://flaxon-website.vercel.app/docs/guides/request-security-upgrade.html)
-- [Growing a Flaxon application](https://flaxon-website.vercel.app/docs/guides/scaling.html)
+- [Jinax Templates](https://flaxon-website.vercel.app/docs/guides/jinax.html)
 - [Optional first-party plugins](https://flaxon-website.vercel.app/docs/guides/teloce-first-party-plugins.html)
-- [Teloce SSR and the Flaxon debugger](https://flaxon-website.vercel.app/docs/guides/teloce-ssr-debugging.html)
-- [Type-check Teloce interfaces](https://flaxon-website.vercel.app/docs/guides/typecheck.html)
-- [Email](https://flaxon-website.vercel.app/docs/guides/mail.html)
 - [Teloce SSR and hydration reference](https://flaxon-website.vercel.app/docs/guides/teloce-ssr-reference.html)
+- [Build a Flaxon app with Jinax](https://flaxon-website.vercel.app/docs/guides/jinax-flaxon-app.html)
+- [Teloce-Py: .vel to a mobile app](https://flaxon-website.vercel.app/docs/guides/teloce-apk.html)
+- [Teloce-Py and .vel](https://flaxon-website.vercel.app/docs/teloce-py.html)
+
+## Database
+
+- [Recipe: a Tortoise model and query](https://flaxon-website.vercel.app/docs/ai/recipes/database.html)
+- [Databases](https://flaxon-website.vercel.app/docs/guides/databases.html)
+- [Models, settings, and management commands](https://flaxon-website.vercel.app/docs/guides/orm.html)
+- [Migration Guide](https://flaxon-website.vercel.app/docs/migration-guide.html)
+- [Data Studio](https://flaxon-website.vercel.app/docs/studio.html)
+
+## Security
+
+- [Admin and framework security hardening](https://flaxon-website.vercel.app/docs/reference/security-hardening.html)
+- [Authentication](https://flaxon-website.vercel.app/docs/guides/authentication.html)
+- [Authorization](https://flaxon-website.vercel.app/docs/guides/authorization.html)
+- [Request performance and authentication migration](https://flaxon-website.vercel.app/docs/guides/request-security-upgrade.html)
+- [Security](https://flaxon-website.vercel.app/docs/security.html)
 
 ## Admin and CMS
 
@@ -101,11 +128,58 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [Declarative admin resources](https://flaxon-website.vercel.app/docs/guides/admin-resources.html)
 - [Admin and CMS with microservices](https://flaxon-website.vercel.app/docs/guides/microservices.html)
 - [ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce)](https://flaxon-website.vercel.app/docs/guides/orm-admin-custom-pages.html)
-- [Lesson 12 — Flaxon Admin: moderation without custom CRUD](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/12-admin.html)
-- [Lesson 13 — CMS: an editorial layer beside the app data](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/13-cms.html)
 - [MIT License](https://flaxon-website.vercel.app/src/flaxon/admin/static/admin/js/alpine-license.html)
 
-## API reference
+## Digging Deeper
+
+- [Flaxon public API reference (0.4.0)](https://flaxon-website.vercel.app/docs/ai/api-reference.html)
+- [Verified Flaxon pitfalls (0.4.0)](https://flaxon-website.vercel.app/docs/ai/pitfalls.html)
+- [Recipe: a class-based admin action](https://flaxon-website.vercel.app/docs/ai/recipes/action.html)
+- [Recipe: a minimal API](https://flaxon-website.vercel.app/docs/ai/recipes/api.html)
+- [Recipe: a dashboard metric](https://flaxon-website.vercel.app/docs/ai/recipes/metric.html)
+- [Recipe: a WebSocket chat room](https://flaxon-website.vercel.app/docs/ai/recipes/websocket-room.html)
+- [Flaxon cookbook](https://flaxon-website.vercel.app/docs/cookbook.html)
+- [Flaxon ecosystem](https://flaxon-website.vercel.app/docs/guides/ecosystem.html)
+- [Getting started](https://flaxon-website.vercel.app/docs/getting-starting.html)
+- [GraphQL API Example](https://flaxon-website.vercel.app/docs/graphql.html)
+- [Modules Guide](https://flaxon-website.vercel.app/docs/guides/modules.html)
+- [FastMCP Integration](https://flaxon-website.vercel.app/docs/guides/fastmcp.html)
+- [GraphQL API Example](https://flaxon-website.vercel.app/docs/guides/graphql.html)
+- [Middleware](https://flaxon-website.vercel.app/docs/core-concepts/middleware.html)
+- [Mobile Development](https://flaxon-website.vercel.app/docs/guides/mobile-backends.html)
+- [OpenAPI, Swagger UI, and ReDoc](https://flaxon-website.vercel.app/docs/guides/openapi.html)
+- [Plugins](https://flaxon-website.vercel.app/docs/guides/plugins.html)
+- [Pydantic Integration](https://flaxon-website.vercel.app/docs/guides/pydantic.html)
+- [Growing a Flaxon application](https://flaxon-website.vercel.app/docs/guides/scaling.html)
+- [Tasks](https://flaxon-website.vercel.app/docs/guides/tasks.html)
+- [WebSockets](https://flaxon-website.vercel.app/docs/guides/websockets.html)
+- [Email](https://flaxon-website.vercel.app/docs/guides/mail.html)
+- [Maintenance Guide](https://flaxon-website.vercel.app/docs/maintenance.html)
+- [Performance](https://flaxon-website.vercel.app/docs/performance.html)
+- [Publishing flaxon](https://flaxon-website.vercel.app/docs/publishing.html)
+- [Use Flaxon as a backend](https://flaxon-website.vercel.app/docs/guides/backend-only.html)
+- [Mobile backend, APK, and Play Store release](https://flaxon-website.vercel.app/docs/guides/mobile-apk-play-store.html)
+- [Production Case Study](https://flaxon-website.vercel.app/docs/guides/production-case-study.html)
+- [Flaxon VS Code extension](https://flaxon-website.vercel.app/docs/guides/vscode.html)
+
+## Testing and Debugging
+
+- [Debugging](https://flaxon-website.vercel.app/docs/guides/debugging.html)
+- [Teloce SSR and the Flaxon debugger](https://flaxon-website.vercel.app/docs/guides/teloce-ssr-debugging.html)
+- [Testing](https://flaxon-website.vercel.app/docs/guides/testing.html)
+- [Type-check Teloce interfaces](https://flaxon-website.vercel.app/docs/guides/typecheck.html)
+- [Upgrade to the latest Flaxon workflow](https://flaxon-website.vercel.app/docs/guides/latest-upgrade.html)
+
+## CLI Reference
+
+- [Flaxon & Plugins - Quick Reference Cheat Sheet](https://flaxon-website.vercel.app/docs/cheatsheet.html)
+- [Flaxon VS Code Extension - Quick Cheat Sheet](https://flaxon-website.vercel.app/docs/editor/quick-cheat-sheet.html)
+- [Flaxon VS Code Extension - Advanced Guide](https://flaxon-website.vercel.app/docs/editor/advanced.html)
+- [Flaxon VS Code Extension - Features Guide](https://flaxon-website.vercel.app/docs/editor/features.html)
+- [Flaxon VS Code Extension - Getting Started](https://flaxon-website.vercel.app/docs/editor/getting-started.html)
+- [Teloce-Py Cheatsheet](https://flaxon-website.vercel.app/docs/teloce-cheatsheet.html)
+
+## API Reference
 
 - [Admin and CMS API Reference](https://flaxon-website.vercel.app/docs/api/admin-cms.html)
 - [Admin extension API](https://flaxon-website.vercel.app/docs/api/admin-extensions.html)
@@ -142,9 +216,6 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [School portal: Admin plus Flaxon modules](https://flaxon-website.vercel.app/docs/examples/school-portal.html)
 - [WebSocket Chat Example](https://flaxon-website.vercel.app/docs/examples/websocket-chat.html)
 - [Flaxon WhatsApp-style Chat](https://flaxon-website.vercel.app/docs/examples/whatsapp-chat/index.html)
-
-## Runnable projects
-
 - [Discord Clone + Bot Platform (Flaxon course project)](https://flaxon-website.vercel.app/docs/projects/discord-clone/index.html)
 - [Discord Clone — Engineering Research Notebook (Phase 0)](https://flaxon-website.vercel.app/docs/projects/discord-clone/research.html)
 - [FastMCP integration](https://flaxon-website.vercel.app/docs/projects/fastmcp-app/index.html)
@@ -165,26 +236,7 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [Flaxon + Teloce SSR](https://flaxon-website.vercel.app/docs/projects/teloce-ssr/index.html)
 - [Taskboard course example](https://flaxon-website.vercel.app/docs/projects/teloce-taskboard/index.html)
 
-## Lessons
-
-- [Admin and CMS Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/admin-cheatsheet.html)
-- [Building Flaxon Plugins](https://flaxon-website.vercel.app/docs/lessons/building-flaxon-plugins.html)
-- [CLI Reference](https://flaxon-website.vercel.app/docs/lessons/cli.html)
-- [Flaxon Features](https://flaxon-website.vercel.app/docs/lessons/features.html)
-- [Flaxon Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/flaxon-cheat-sheet.html)
-- [Industrial Admin Customization](https://flaxon-website.vercel.app/docs/lessons/industrial-admin-customization.html)
-- [Deploying Flaxon Apps](https://flaxon-website.vercel.app/docs/lessons/platform-deployment.html)
-- [Building a Production App with Modules](https://flaxon-website.vercel.app/docs/lessons/production-app-guide.html)
-- [Flaxon VS Code Extension Cheat Sheet](https://flaxon-website.vercel.app/docs/lessons/vscode-cheatsheet.html)
-
-## VS Code extension
-
-- [Flaxon VS Code Extension - Quick Cheat Sheet](https://flaxon-website.vercel.app/docs/editor/quick-cheat-sheet.html)
-- [Flaxon VS Code Extension - Advanced Guide](https://flaxon-website.vercel.app/docs/editor/advanced.html)
-- [Flaxon VS Code Extension - Features Guide](https://flaxon-website.vercel.app/docs/editor/features.html)
-- [Flaxon VS Code Extension - Getting Started](https://flaxon-website.vercel.app/docs/editor/getting-started.html)
-
-## Operations and reference
+## About the project
 
 - [Changelog](https://flaxon-website.vercel.app/docs/changelog.html)
 - [Code of Conduct](https://flaxon-website.vercel.app/docs/reference/code-of-conduct.html)
@@ -192,7 +244,6 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [main.py](https://flaxon-website.vercel.app/docs/reference/framework-overview.html)
 - [Roadmap](https://flaxon-website.vercel.app/docs/reference/roadmap.html)
 - [Security Policy](https://flaxon-website.vercel.app/docs/reference/security-policy.html)
-- [Admin and framework security hardening](https://flaxon-website.vercel.app/docs/reference/security-hardening.html)
 - [Support](https://flaxon-website.vercel.app/docs/reference/support.html)
 - [Run all benchmarks](https://flaxon-website.vercel.app/docs/reference/benchmarks.html)
 - [Request and JSON performance results](https://flaxon-website.vercel.app/benchmarks/cross-runtime/phase2-results.html)
@@ -203,58 +254,10 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [HTTP benchmark results](https://flaxon-website.vercel.app/benchmarks/cross-runtime/results.html)
 - [Updated Flaxon versus Node.js, Go and FastAPI](https://flaxon-website.vercel.app/benchmarks/cross-runtime/updated-runtime-results.html)
 - [Request performance and security upgrade results](https://flaxon-website.vercel.app/benchmarks/cross-runtime/upgrade-results.html)
-- [Flaxon public API reference (0.4.0)](https://flaxon-website.vercel.app/docs/ai/api-reference.html)
-- [Verified Flaxon pitfalls (0.4.0)](https://flaxon-website.vercel.app/docs/ai/pitfalls.html)
-- [Recipe: a class-based admin action](https://flaxon-website.vercel.app/docs/ai/recipes/action.html)
-- [Recipe: a minimal API](https://flaxon-website.vercel.app/docs/ai/recipes/api.html)
-- [Recipe: a Tortoise model and query](https://flaxon-website.vercel.app/docs/ai/recipes/database.html)
-- [Recipe: a dashboard metric](https://flaxon-website.vercel.app/docs/ai/recipes/metric.html)
-- [Recipe: a Teloce admin field](https://flaxon-website.vercel.app/docs/ai/recipes/teloce-field.html)
-- [Recipe: a WebSocket chat room](https://flaxon-website.vercel.app/docs/ai/recipes/websocket-room.html)
-- [Flaxon & Plugins - Quick Reference Cheat Sheet](https://flaxon-website.vercel.app/docs/cheatsheet.html)
 - [Contributing to Flaxon](https://flaxon-website.vercel.app/docs/contributing.html)
-- [Flaxon cookbook](https://flaxon-website.vercel.app/docs/cookbook.html)
-- [Deployment](https://flaxon-website.vercel.app/docs/deployment.html)
-- [Getting started](https://flaxon-website.vercel.app/docs/getting-starting.html)
-- [GraphQL API Example](https://flaxon-website.vercel.app/docs/graphql.html)
-- [Maintenance Guide](https://flaxon-website.vercel.app/docs/maintenance.html)
-- [Migration Guide](https://flaxon-website.vercel.app/docs/migration-guide.html)
-- [Performance](https://flaxon-website.vercel.app/docs/performance.html)
-- [Publishing flaxon](https://flaxon-website.vercel.app/docs/publishing.html)
+- [Lesson 9: Add live updates and test the full boundary](https://flaxon-website.vercel.app/docs/fullstack/09-live-updates.html)
 - [Routing and quality audit](https://flaxon-website.vercel.app/docs/quality-audit.html)
 - [Release readiness audit — 2026-10-09](https://flaxon-website.vercel.app/docs/releases/readiness-audit.html)
-- [Security](https://flaxon-website.vercel.app/docs/security.html)
-- [Data Studio](https://flaxon-website.vercel.app/docs/studio.html)
 - [Flaxon Technical Passport](https://flaxon-website.vercel.app/docs/tech-passport.html)
-- [Tutorial ladder: build a Flask-free Flaxon app in five steps](https://flaxon-website.vercel.app/docs/tutorial-ladder.html)
-- [Lesson 1 — Overview: the system you are about to build](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/01-overview.html)
-- [Lesson 2 — Scaffold the app with flaxon new](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/02-scaffold.html)
-- [Lesson 3 — The data model and migrations](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/03-data-model.html)
-- [Lesson 4 — App context and dependency injection](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/04-context-and-di.html)
-- [Lesson 5 — Authentication](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/05-authentication.html)
-- [Lesson 6 — Servers, channels, and permissions](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/06-servers-channels.html)
-- [Lesson 7 — Messages: durable history and cursor pagination](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/07-messages.html)
-- [Lesson 8 — Bot tokens and slash commands](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/08-bot-tokens-commands.html)
-- [Lesson 9 — Bot events: subscriptions, idempotency, retries](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/09-bot-events.html)
-- [Lesson 10 — Realtime: ChannelHub and the WebSocket module](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/10-realtime-hub.html)
-- [Lesson 11 — Multi-worker: making realtime survive more than one process](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/11-multi-worker.html)
-- [Lesson 14 — The SPA: types, API client, and app shell](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/14-spa.html)
-- [Lesson 15 — Wiring the UI: components and the WebSocket layer](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/15-wiring-ui.html)
-- [Lesson 16 — Security review: audit what you actually built](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/16-security.html)
-- [Lesson 17 — Seed it and run it](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/17-seed-and-run.html)
-- [Lesson 18 — Testing the whole system](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/18-testing.html)
-- [Lesson 19 — Deployment and hardening](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/19-deployment.html)
-- [Build a Discord Clone + Bot Platform on Flaxon](https://flaxon-website.vercel.app/docs/tutorials/discord-clone/index.html)
 - [Flaxon Update Policy](https://flaxon-website.vercel.app/docs/updates.html)
 - [Expanded behavioral tests](https://flaxon-website.vercel.app/docs/reference/expanded-tests.html)
-
-## Website guides
-
-- [Use Flaxon as a backend](https://flaxon-website.vercel.app/docs/guides/backend-only.html)
-- [Build a Flaxon app with Jinax](https://flaxon-website.vercel.app/docs/guides/jinax-flaxon-app.html)
-- [Mobile backend, APK, and Play Store release](https://flaxon-website.vercel.app/docs/guides/mobile-apk-play-store.html)
-- [Production Case Study](https://flaxon-website.vercel.app/docs/guides/production-case-study.html)
-- [Teloce-Py: .vel to a mobile app](https://flaxon-website.vercel.app/docs/guides/teloce-apk.html)
-- [Flaxon VS Code extension](https://flaxon-website.vercel.app/docs/guides/vscode.html)
-- [Teloce-Py Cheatsheet](https://flaxon-website.vercel.app/docs/teloce-cheatsheet.html)
-- [Teloce-Py and .vel](https://flaxon-website.vercel.app/docs/teloce-py.html)

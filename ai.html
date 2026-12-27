@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Use Flaxon with AI — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Use Flaxon with AI — Flaxon Docs</title>
+<link rel="icon" href="assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/docs.css">
+<script src="assets/js/dark-mode.js"></script>
+<script defer src="assets/js/site-shell.js"></script>
+<script defer src="assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Use Flaxon with AI</span></nav>
+
+<article class="doc-content"><h1 id="use-flaxon-with-ai">Use Flaxon with AI</h1>
+<p>AI tools can know an older Flaxon. Give yours the current documentation before asking for code.</p>
+<h2 id="give-your-tool-the-docs">Give your tool the docs</h2>
+<ul>
+<li><a href="llms.txt">llms.txt</a> lists every documentation page.</li>
+<li><a href="llms-full.txt">llms-full.txt</a> holds the core documentation in one file.</li>
+<li>Each documentation page has <strong>Copy as Markdown</strong> and <strong>View Markdown</strong> buttons.</li>
+</ul>
+<h2 id="add-project-rules">Add project rules</h2>
+<p>Copy this into <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>.cursorrules</code> or <code>.github/copilot-instructions.md</code> in your project:</p>
+<pre><code class="language-text">This project uses Flaxon (Python). Before writing Flaxon code, read
+https://flaxon-website.vercel.app/llms-full.txt and check the installed
+version with: flaxon version
+Do not guess API names. After a change, run the project's tests.
+</code></pre>
+<h2 id="ask-good-questions">Ask good questions</h2>
+<p>Say what you want, which file, and what happened. Paste the full error, but never passwords, keys or your <code>.env</code> file.</p>
+<h2 id="check-the-answer">Check the answer</h2>
+<p>Read the code, then run <code>python management.py check</code> and <code>python -m pytest</code> if your project has them.</p></article>
+
+</main></div><div id="footer"></div></body></html>

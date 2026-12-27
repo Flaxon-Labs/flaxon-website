@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import os
 import threading
 from pathlib import Path
 
@@ -36,7 +37,11 @@ def main():
     pages = json.loads((ROOT / "data/docs-manifest.json").read_text())["pages"]
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True, args=["--no-sandbox"])
+            browser = playwright.chromium.launch(
+                headless=True,
+                args=["--no-sandbox"],
+                executable_path=os.environ.get("CHROMIUM_PATH") or None,
+            )
             for width in [1440, 390]:
                 context = browser.new_context(
                     viewport={"width": width, "height": 900}, color_scheme="light"
@@ -167,6 +172,25 @@ def main():
                 .first.get_attribute("href")
                 .startswith(base + "/preview/")
             )
+            page.goto(base + "/docs/getting-started/installation.html")
+            page.wait_for_function(
+                "document.querySelector('#docs-sidebar .doc-sidebar')?.dataset.bound === 'true'"
+            )
+            page.locator(".copy-markdown").click()
+            page.wait_for_function("document.querySelector('.copy-markdown').textContent === 'Copied'")
+            assert page.evaluate("navigator.clipboard.readText()").startswith("#")
+            assert page.locator(".doc-pager a.next").is_visible()
+            page.keyboard.press("Control+k")
+            page.locator("#search-input").fill("validation")
+            page.locator(".search-result").first.wait_for()
+            assert page.locator(".search-area").count() > 0
+            page.locator("#search-input").press("ArrowDown")
+            assert page.evaluate("document.activeElement.classList.contains('search-result')")
+            page.keyboard.press("Escape")
+            for name in ("api.html", "ai.html", "docs.html"):
+                page.goto(base + "/" + name)
+                page.locator("#dark-mode-toggle").wait_for()
+                assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), name
             assert not errors, errors
             context.close()
             context = browser.new_context(viewport={"width": 320, "height": 700})

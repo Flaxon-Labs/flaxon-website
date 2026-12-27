@@ -11,7 +11,8 @@
 </head><body class="docs-page">
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
-<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Build a Flaxon app with Jinax</span></nav>
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Interfaces</span><span aria-hidden="true"> / </span><span>Build a Flaxon app with Jinax</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="jinax-flaxon-app.md">Copy as Markdown</button><a href="jinax-flaxon-app.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/jinax-flaxon-app.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/jinax-flaxon-app.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
 <article class="doc-content"><h1 id="build-a-flaxon-app-with-jinax">Build a Flaxon app with Jinax</h1><p>This is a complete server-rendered starter. Jinax renders HTML on the server; Flaxon owns routing and APIs. Add a database and authentication before deploying user data.</p><h2 id="1-create-the-project">1. Create the project</h2><pre><code>flaxon new store
 cd store
 python -m pip install "flaxon[standard,templates]"</code></pre><h2 id="2-add-app-py">2. Add <code>app.py</code></h2><pre><code>from datetime import datetime
@@ -40,4 +41,5 @@ async def products():
   &lt;small&gt;{{ year }}&lt;/small&gt;
 &lt;/body&gt;&lt;/html&gt;</code></pre><h2 id="run-and-deploy">Run and deploy</h2><pre><code>flaxon run app:app --reload
 curl http://127.0.0.1:8000/api/products</code></pre><p>Use HTTPS, a production ASGI process, a persistent database, environment variables for secrets, CSRF protection for cookie-authenticated mutations, and authorization on every private route.</p><div class="note"><strong>Next:</strong> use the <a href="mobile-apk-play-store.html">mobile API and Play Store guide</a> when a native client will consume the API.</div></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="teloce-ssr-reference.html"><span>Previous</span>Teloce SSR and hydration reference</a><a class="next" href="teloce-apk.html"><span>Next</span>Teloce-Py: .vel to a mobile app</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/guides/jinax-flaxon-app.html">Report a problem with this page</a></p>
 </main></div><div id="footer"></div></body></html>

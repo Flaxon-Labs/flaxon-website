@@ -51,6 +51,19 @@
             sidebar.querySelector('#docs-nav-empty').hidden = matches > 0;
         });
     }
+    document.addEventListener('click', async function (event) {
+        const button = event.target.closest('.copy-markdown');
+        if (!button) return;
+        try {
+            const response = await fetch(button.dataset.src);
+            if (!response.ok) throw new Error('not found');
+            await navigator.clipboard.writeText(await response.text());
+            button.textContent = 'Copied';
+        } catch (_) {
+            button.textContent = 'Use View Markdown';
+        }
+        setTimeout(() => {button.textContent = 'Copy as Markdown';}, 2000);
+    });
     ready(function () {
         const content = document.querySelector('.doc-content');
         if (!content) return;

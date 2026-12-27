@@ -11,7 +11,8 @@
 </head><body class="docs-page">
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
-<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Teloce SSR and hydration reference</span></nav>
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Interfaces</span><span aria-hidden="true"> / </span><span>Teloce SSR and hydration reference</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="teloce-ssr-reference.md">Copy as Markdown</button><a href="teloce-ssr-reference.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/teloce-ssr-reference.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/teloce-ssr-reference.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
 <article class="doc-content"><blockquote>
 <p>Release documentation: use Flaxon 0.4.0 and Teloce-Py 0.4.0 from the <a href="latest-upgrade.html">installation guide</a>.</p>
 </blockquote>
@@ -68,4 +69,5 @@ result = renderer.render("ui/App.html", {"title": "Projects"})
 <p>Flaxon's adapter adds the development overlay, source-map resolution and dashboard transport. See Flaxon's SSR/debugger guide. Source maps resolve the nearest emitted mapping; they are not a guarantee of token-level accuracy for every transformed expression.</p>
 <h2 id="legacy-compatibility">Legacy compatibility</h2>
 <p><code>ssr: "legacy"</code> retains Jinax/Jinja <code>.html</code> artifacts. Existing <code>teloce.ssr.render_ssr()</code> remains a legacy adapter and does not acquire the explicit hydration contract. The new <code>ssr: true</code> build uses AST programs. <code>teloce build --static</code> retains legacy output unless <code>ssr</code> is explicitly configured. Migrate a host to <code>teloce.server.Renderer</code> before switching its artifact reader.</p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="teloce-first-party-plugins.html"><span>Previous</span>Optional first-party plugins</a><a class="next" href="jinax-flaxon-app.html"><span>Next</span>Build a Flaxon app with Jinax</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/tutorials/teloce-ssr-reference.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/guides/teloce-ssr-reference.html">Report a problem with this page</a></p>
 </main></div><div id="footer"></div></body></html>

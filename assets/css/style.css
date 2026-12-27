@@ -510,3 +510,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 /* Unlike overflow:hidden, clip does not create a scroll container that
    prevents the shared header and documentation sidebar from sticking. */
 html, body { overflow-x: clip; }
+
+.site-version { font-size: .75rem; border: 1px solid currentColor; border-radius: 999px; padding: .15rem .55rem; opacity: .75; }
+.search-area { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; opacity: .7; margin: .75rem .75rem .25rem; }
+@media (max-width: 480px) { .site-version { display: none; } }

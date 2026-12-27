@@ -25,6 +25,7 @@ from build_game_guide import build_game_guide
 
 import markdown
 from bs4 import BeautifulSoup
+from markdownify import markdownify
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / "content/framework"
@@ -118,6 +119,113 @@ def section(source, url):
     if "/guides/" in url:
         return "Feature guides"
     return "Operations and reference"
+
+
+WEBSITE_REPO = "https://github.com/Flaxon-Labs/flaxon-website"
+# Sidebar order. The first matching pattern decides a page's group.
+NAV_ORDER = [
+    "Learn", "Getting Started", "The Basics", "Interfaces", "Database", "Security",
+    "Admin and CMS", "Digging Deeper", "Testing and Debugging", "CLI Reference",
+    "API Reference", "Examples", "About the project",
+]
+NAV_RULES = [
+    ("About the project", r"benchmarks/|/releases/|/reference/(?!security-hardening)|changelog|roadmap|updates|audit|tech-passport|contributing"),
+    ("Learn", r"/fullstack/|/tutorial|/lessons/"),
+    ("Examples", r"/examples/|/projects/"),
+    ("API Reference", r"/api/"),
+    ("CLI Reference", r"/cli|command|cheatsheet|/editor/"),
+    ("Testing and Debugging", r"test|debug|typecheck"),
+    ("Admin and CMS", r"admin|cms|microservice"),
+    ("Security", r"security|auth|session"),
+    ("Database", r"database|orm\b|orm[-.]|studio|migrat"),
+    ("Interfaces", r"jinax|teloce|typescript|spa\b|spa[-.]|pwa|ssr|html-routing"),
+    ("Getting Started", r"getting-started|install|quickstart|config|deploy|structure|template|upgrade|philosophy|architecture"),
+    ("The Basics", r"routing|request|response|validation|error|static|logging|json"),
+]
+FIRST_PAGES = ["index", "installation", "quickstart", "project-setup", "configuration", "deployment"]
+POPULAR = [
+    "docs/getting-started/installation.html", "docs/getting-started/quickstart.html",
+    "docs/core-concepts/routing.html", "docs/core-concepts/validation.html",
+    "docs/guides/databases.html", "docs/guides/authentication.html",
+    "docs/guides/admin-cms.html", "docs/deployment.html",
+]
+
+
+def nav_group(url):
+    return next((name for name, pattern in NAV_RULES if re.search(pattern, url)), "Digging Deeper")
+
+
+def navigation(entries):
+    """Group every page for the sidebar, in reading order."""
+    groups = {name: [] for name in NAV_ORDER}
+    for entry in entries:
+        groups[nav_group(entry["url"])].append(entry)
+    for name, items in groups.items():
+        if name == "Getting Started":
+            items.sort(key=lambda e: FIRST_PAGES.index(Path(e["url"]).stem) if Path(e["url"]).stem in FIRST_PAGES else len(FIRST_PAGES))
+    return groups
+
+
+def markdown_url(url):
+    return url[: -len(".html")] + ".md"
+
+
+def edit_url(entry):
+    source = entry.get("edit") or entry.get("source")
+    if not source:
+        return None
+    if entry.get("edit"):
+        return f"{WEBSITE_REPO}/edit/main/{quote(source)}"
+    if (ROOT / "content/overrides" / source).exists():
+        return f"{WEBSITE_REPO}/edit/main/content/overrides/{quote(source)}"
+    return f"{REPO}/edit/main/{quote(source)}"
+
+
+def page_tools(entry, groups):
+    """Markdown actions, previous/next and feedback around a documentation page."""
+    page = entry["url"]
+    group = nav_group(page)
+    items = groups.get(group, [])
+    index = next((i for i, e in enumerate(items) if e["url"] == page), None)
+    if index is None:
+        return "", "", None
+    md = posixpath.basename(markdown_url(page))
+    prompt = quote(f"Read {SITE}/{markdown_url(page)} and help me understand it.")
+    actions = (
+        f'<div class="doc-actions"><button type="button" class="copy-markdown" data-src="{md}">Copy as Markdown</button>'
+        f'<a href="{md}">View Markdown</a>'
+        f'<a href="https://claude.ai/new?q={prompt}" target="_blank" rel="noopener">Ask Claude</a>'
+        f'<a href="https://chatgpt.com/?q={prompt}" target="_blank" rel="noopener">Ask ChatGPT</a></div>'
+    )
+    pager = '<nav class="doc-pager" aria-label="Previous and next page">'
+    for offset, label, css in ((-1, "Previous", "prev"), (1, "Next", "next")):
+        if 0 <= index + offset < len(items):
+            other = items[index + offset]
+            pager += f'<a class="{css}" href="{relative(other["url"], page)}"><span>{label}</span>{html.escape(other["title"])}</a>'
+    pager += "</nav>"
+    links = []
+    if edit_url(entry):
+        links.append(f'<a href="{edit_url(entry)}">Edit this page on GitHub</a>')
+    title = quote(f"Docs problem: {page}")
+    links.append(f'<a href="{WEBSITE_REPO}/issues/new?title={title}">Report a problem with this page</a>')
+    return actions, pager + f'<p class="doc-feedback">{" · ".join(links)}</p>', group
+
+
+def write_markdown(entry):
+    """Publish a page's Markdown beside its HTML, at the same address ending in .md."""
+    soup = BeautifulSoup((ROOT / entry["url"]).read_text(), "html.parser")
+    article = soup.select_one(".doc-content")
+    for node in article.select(".doc-source, .doc-version-note"):
+        node.decompose()
+
+    def language(node):
+        code = node.find("code")
+        classes = (code.get("class") if code else None) or []
+        return next((c[9:] for c in classes if c.startswith("language-")), "")
+
+    text = markdownify(str(article), heading_style="ATX", code_language_callback=language)
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    (ROOT / markdown_url(entry["url"])).write_text(text + "\n")
 
 
 def relative(url, page):
@@ -363,7 +471,7 @@ def rewrite_links(soup, entry, mapping, manifest):
         element[attr] = value
 
 
-def page_shell(entry, body, manifest=None):
+def page_shell(entry, body, manifest=None, groups=None):
     page = entry["url"]
     title = html.escape(entry["title"])
     r = lambda p: relative(p, page)
@@ -396,6 +504,8 @@ def page_shell(entry, body, manifest=None):
         path = entry["source"]
         source_url = f"{manifest['repository']}/blob/{manifest['commit']}/{quote(path)}"
         source_note = f'<p class="doc-version-note">Flaxon {VERSION} and Teloce-Py {VERSION} are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="{r("docs/guides/latest-upgrade.html")}">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="{source_url}">Framework source</a> · <a href="{r(("content/overrides/" if (ROOT / "content/overrides" / path).exists() else "content/framework/") + path)}" download>Markdown</a></p>'
+    actions, after, group = page_tools(entry, groups) if groups else ("", "", None)
+    crumb = f"<span>{group}</span><span aria-hidden=\"true\"> / </span>" if group else ""
     output = f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -409,8 +519,10 @@ def page_shell(entry, body, manifest=None):
 </head><body class="docs-page">
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
-<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="{r("docs.html")}">Documentation</a><span aria-hidden="true"> / </span><span>{title}</span></nav>
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="{r("docs.html")}">Documentation</a><span aria-hidden="true"> / </span>{crumb}<span>{title}</span></nav>
+{actions}
 <article class="doc-content">{source_note}{body}</article>
+{after}
 </main></div><div id="footer"></div></body></html>\n'''
     return re.sub(r"(?m)^[ \t]+$", "", output)
 
@@ -496,6 +608,13 @@ def build():
                 "body": "".join(str(n) for n in content.contents),
             }
         )
+    groups = navigation(pages + preserved)
+    tutorials = {tutorial_url: "guessing-game", api_lesson_url: "teloce-flaxon-apis", routing_url: "html-spa-routing", upgrade_url: "latest-upgrade", reference_url: "teloce-ssr-reference"}
+    for entry in preserved:
+        if entry["url"] in tutorials:
+            suffix = ".template.md" if entry["url"] == tutorial_url else ".md"
+            entry["edit"] = f"content/tutorials/{tutorials[entry['url']]}{suffix}"
+
     for entry in pages:
         override = ROOT / "content/overrides" / entry["source"]
         text = (override if override.exists() else CONTENT / entry["source"]).read_text()
@@ -557,10 +676,12 @@ def build():
             api_paragraph = soup.new_tag("p")
             api_paragraph.append(api_link)
             soup.append(api_paragraph)
-        output.write_text(page_shell(entry, str(soup), manifest))
+        output.write_text(page_shell(entry, str(soup), manifest, groups))
     for entry in preserved:
-        (ROOT / entry["url"]).write_text(page_shell(entry, entry["body"]))
-    all_pages = pages + [{k: v for k, v in e.items() if k != "body"} for e in preserved]
+        (ROOT / entry["url"]).write_text(page_shell(entry, entry["body"], groups=groups))
+    all_pages = pages + [{k: v for k, v in e.items() if k not in ("body", "edit")} for e in preserved]
+    for entry in all_pages:
+        write_markdown(entry)
     # Root entry points keep working and carry the same readable layout.
     for alias, canonical in [
         ("installation.html", "docs/getting-started/installation.html"),
@@ -582,30 +703,42 @@ def build():
                 {**entry, "url": alias}, "".join(str(n) for n in content.contents)
             )
         )
-    grouped = {name: [e for e in all_pages if e["section"] == name] for name in GROUPS}
+    grouped = navigation(all_pages)
+    by_url = {e["url"]: e for e in all_pages}
     nav = '<nav id="docs-navigation" aria-label="Flaxon documentation"><label for="docs-nav-filter">Find a page</label><input id="docs-nav-filter" type="search" placeholder="Filter navigation…" autocomplete="off"><a href="/docs.html" class="docs-home">Documentation home</a>'
-    catalog = '<h1>Flaxon documentation</h1><p>Build complete applications with Python and Teloce, server-rendered pages with Jinax, or combine both. Flaxon includes Admin, CMS, authentication, WebSockets, database tools, and reusable modules.</p><div class="doc-paths"><a href="docs/getting-started/project-setup.html"><strong>Create your first project</strong><span>Welcome app, management.py, migrations, and protected Admin.</span></a><a href="docs/fullstack/index.html"><strong>Learn full-stack development</strong><span>Complete lessons including a Teloce SPA capstone, Admin, Render, and a practical API guide.</span></a><a href="docs/guides/jinax.html"><strong>Build with Jinax</strong><span>Complete server-rendered applications and reusable templates.</span></a><a href="docs/guides/admin-cms.html"><strong>Configure Admin and CMS</strong><span>Users, permissions, content, media, and operational tools.</span></a></div><p>Using a separate frontend? Start with the <a href="docs/guides/backend-only.html">backend-only quick start</a> and the <a href="examples.html">examples directory</a>.</p><h2>Complete documentation directory</h2>'
+    popular = "".join(f'<li><a href="{url}">{html.escape(by_url[url]["title"])}</a></li>' for url in POPULAR if url in by_url)
+    catalog = (
+        "<h1>Flaxon documentation</h1><p>Build complete applications with Python: APIs, pages, a database, Admin and CMS.</p>"
+        '<div class="doc-paths"><a href="docs/fullstack/index.html"><strong>New here? Start the course</strong><span>Build a full application, one lesson at a time.</span></a>'
+        '<a href="docs/getting-started/quickstart.html"><strong>Quickstart</strong><span>Install Flaxon and run your first app.</span></a>'
+        '<a href="ai.html"><strong>Use Flaxon with AI</strong><span>Give your AI tool the current documentation.</span></a>'
+        '<a href="api.html"><strong>API reference</strong><span>Exact names and signatures.</span></a></div>'
+        f"<h2>Popular pages</h2><ul>{popular}</ul><h2>All documentation</h2>"
+    )
     for name, entries in grouped.items():
         if not entries:
             continue
         nav += f'<details class="docs-nav-group"><summary>{html.escape(name)}</summary><ul>'
-        catalog += f"<h2>{html.escape(name)}</h2><ul>"
+        catalog += f"<details><summary>{html.escape(name)} ({len(entries)})</summary><ul>"
         for entry in entries:
-            nav += (
-                f'<li><a href="/{entry["url"]}">{html.escape(entry["title"])}</a></li>'
-            )
-            catalog += (
-                f'<li><a href="{entry["url"]}">{html.escape(entry["title"])}</a></li>'
-            )
+            nav += f'<li><a href="/{entry["url"]}">{html.escape(entry["title"])}</a></li>'
+            catalog += f'<li><a href="{entry["url"]}">{html.escape(entry["title"])}</a></li>'
         nav += "</ul></details>"
-        catalog += "</ul>"
+        catalog += "</ul></details>"
     nav += '<p id="docs-nav-empty" hidden>No matching pages.</p></nav>'
     sidebar = f'<aside class="doc-sidebar"><button id="docs-menu-toggle" class="docs-menu-toggle" type="button" aria-expanded="false" aria-controls="docs-navigation">Documentation navigation <span aria-hidden="true">▾</span></button>{nav}</aside>\n'
     (ROOT / "components/sidebar.html").write_text(sidebar)
     (ROOT / "docs.html").write_text(
         page_shell({"url": "docs.html", "title": "Documentation"}, catalog)
     )
+    api_items = "".join(f'<li><a href="{e["url"]}">{html.escape(e["title"])}</a></li>' for e in grouped["API Reference"])
+    (ROOT / "api.html").write_text(page_shell({"url": "api.html", "title": "API reference"}, f"<h1>API reference</h1><p>Generated from the framework source for Flaxon {VERSION}.</p><ul>{api_items}</ul>"))
+    ai_body = markdown.markdown((ROOT / "content/tutorials/use-flaxon-with-ai.md").read_text(), extensions=["tables", "fenced_code", "toc"])
+    (ROOT / "ai.html").write_text(page_shell({"url": "ai.html", "title": "Use Flaxon with AI"}, ai_body))
+    header = ROOT / "components/header.html"
+    header.write_text(re.sub(r'(class="site-version"[^>]*>)v[\d.]+<', rf"\g<1>v{VERSION}<", header.read_text()))
     search = []
+    light = []
     for entry in all_pages:
         soup = BeautifulSoup((ROOT / entry["url"]).read_text(), "html.parser")
         article = soup.select_one(".doc-content")
@@ -617,6 +750,18 @@ def build():
                 "content": article.get_text(" ", strip=True),
             }
         )
+        group = nav_group(entry["url"])
+        light.append(
+            {
+                "title": entry["title"],
+                "url": "/" + entry["url"],
+                "section": group,
+                "area": "Learn" if group == "Learn" else "API" if group == "API Reference" else "Docs",
+                "headings": [h.get_text(" ", strip=True) for h in article.select("h2, h3")],
+                "excerpt": article.get_text(" ", strip=True)[:160],
+            }
+        )
+    (ROOT / "data/search-lite.json").write_text(json.dumps({"pages": light}, ensure_ascii=False, separators=(",", ":")) + "\n")
     (ROOT / "data/search-index.json").write_text(
         json.dumps({"pages": search}, indent=2, ensure_ascii=False) + "\n"
     )

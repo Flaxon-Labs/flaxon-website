@@ -365,3 +365,14 @@
 #docs-navigation { box-sizing: border-box; }
 
 .doc-version-note { padding: .8rem 1rem; border-inline-start: 3px solid var(--primary-color, #3776ab); background: rgba(55, 118, 171, .08); border-radius: .3rem; font-size: .9rem; }
+
+.doc-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.doc-actions a, .doc-actions button { border: 1px solid #cbd5e1; border-radius: .4rem; padding: .3rem .65rem; font: inherit; font-size: .8rem; background: transparent; color: inherit; cursor: pointer; }
+.doc-pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; }
+.doc-pager a { flex: 1 1 14rem; min-width: 0; border: 1px solid #cbd5e1; border-radius: .6rem; padding: .75rem 1rem; }
+.doc-pager a.next { text-align: right; }
+.doc-pager span { display: block; font-size: .75rem; color: #64748b; }
+.doc-feedback { margin-top: 1rem; font-size: .8rem; color: #64748b; }
+.doc-feedback a { text-decoration: underline; }
+.dark .doc-actions a, .dark .doc-actions button, .dark .doc-pager a { border-color: #475569; }
+.dark .doc-pager span, .dark .doc-feedback { color: #94a3b8; }

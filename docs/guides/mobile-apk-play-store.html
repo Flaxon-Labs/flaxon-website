@@ -11,7 +11,8 @@
 </head><body class="docs-page">
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
-<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Mobile backend, APK, and Play Store release</span></nav>
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Digging Deeper</span><span aria-hidden="true"> / </span><span>Mobile backend, APK, and Play Store release</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="mobile-apk-play-store.md">Copy as Markdown</button><a href="mobile-apk-play-store.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/mobile-apk-play-store.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/guides/mobile-apk-play-store.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
 <article class="doc-content"><h1 id="mobile-backend-apk-and-play-store-release">Mobile backend, APK, and Play Store release</h1><p>Flaxon is the mobile backend. It serves HTTPS JSON, GraphQL, WebSocket, uploads, authentication, and push-notification endpoints. It does not turn Python into an APK. The Android client is built separately with Kotlin, Flutter, React Native, or a web wrapper.</p><h2 id="1-create-the-flaxon-api">1. Create the Flaxon API</h2><pre><code>from flaxon import Flaxon
 from flaxon.validation import Schema, fields
 
@@ -70,4 +71,5 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install flaxon
 flaxon run app:app --host 0.0.0.0 --port 8000</code></pre><p>For Flask, install Flask and run the app with its development command only for local testing. Do not expose a development server to the public internet. On the phone, open <code>http://127.0.0.1:8000</code>; another device needs the phone's LAN address and firewall/network permission. Store data carefully and stop the process when it is not needed.</p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="backend-only.html"><span>Previous</span>Use Flaxon as a backend</a><a class="next" href="production-case-study.html"><span>Next</span>Production Case Study</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/guides/mobile-apk-play-store.html">Report a problem with this page</a></p>
 </main></div><div id="footer"></div></body></html>
