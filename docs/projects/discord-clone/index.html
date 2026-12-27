@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Discord Clone + Bot Platform (Flaxon course project) — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Discord Clone + Bot Platform (Flaxon course project) — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Discord Clone + Bot Platform (Flaxon course project)</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/examples/discord_clone/README.md">Framework source</a> · <a href="../../../content/framework/examples/discord_clone/README.md" download>Markdown</a></p><h1 id="discord-clone-bot-platform-flaxon-course-project">Discord Clone + Bot Platform (Flaxon course project)</h1>
+<p>A complete, runnable system-design course built on Flaxon. It is a small
+Discord-style chat app <strong>and</strong> a Discord-style bot platform on the same backend,
+using the four Flaxon subsystems this project teaches:</p>
+<ul>
+<li><strong>flaxon.db</strong> — Tortoise ORM models + migrations (<code>models.py</code>)</li>
+<li><strong>flaxon.modules</strong> — dependency-injected route bundles (<code>modules/</code>)</li>
+<li><strong>flaxon.admin</strong> — zero-boilerplate staff moderation (<code>admin.py</code>)</li>
+<li><strong>flaxon.cms</strong> — an editorial "announcements" content type</li>
+<li><strong>Teloce</strong> — the typed browser SPA (<code>ui/</code>)</li>
+</ul>
+<p>The 19-lesson tutorial lives in
+<a href="../../tutorials/discord-clone/index.html"><code>docs/tutorials/discord-clone/</code></a>.</p>
+<h2 id="run-it">Run it</h2>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>migrate
+python<span class="w"> </span>seed.py<span class="w">            </span><span class="c1"># optional demo data + a one-time bot token</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver
+<span class="c1"># app:      http://127.0.0.1:8000</span>
+<span class="c1"># admin:    http://127.0.0.1:8000/admin/   (create an admin with setup-admin)</span>
+<span class="c1"># build UI: python management.py build</span>
+</code></pre></div>
+<p>Log in with the seeded <code>demo</code> / <code>password123</code>, or register a fresh account.</p>
+<h2 id="test-it">Test it</h2>
+<div class="highlight"><pre><span></span><code>pytest<span class="w"> </span>tests<span class="w"> </span>-p<span class="w"> </span>no:asyncio<span class="w"> </span>-o<span class="w"> </span><span class="nv">addopts</span><span class="o">=</span>
+</code></pre></div>
+<p>41 tests cover auth, servers, channels, messages, the bot platform, security
+(CSRF, private-channel isolation), Admin/CMS, the Teloce shell, and the
+multi-worker realtime topology.</p>
+<h2 id="configuration-env">Configuration (<code>.env</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FLAXON_SECRET_KEY</code></td>
+<td>session/CSRF signing</td>
+<td>dev-only</td>
+</tr>
+<tr>
+<td><code>FLAXON_DEBUG</code></td>
+<td>debug mode</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>ORM connection</td>
+<td>SQLite in <code>data/</code></td>
+</tr>
+<tr>
+<td><code>REDIS_URL</code></td>
+<td>shared broadcaster (multi-worker)</td>
+<td>empty → in-memory</td>
+</tr>
+<tr>
+<td><code>RATE_LIMIT_ENABLED</code></td>
+<td>per-IP rate limiting</td>
+<td><code>true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Set <code>REDIS_URL</code> to a Redis URL to enable cross-worker realtime (Lesson 11).</p></article>
+</main></div><div id="footer"></div></body></html>

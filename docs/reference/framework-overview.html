@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Readme — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
-<meta name="theme-color" content="#ffffff"><title>Readme — Flaxon Docs</title>
+<meta name="description" content="main.py — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>main.py — Flaxon Docs</title>
 <link rel="icon" href="../../assets/images/logo/flaxon.png">
 <link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
 <script src="../../assets/js/dark-mode.js"></script>
@@ -11,8 +11,8 @@
 </head><body class="docs-page">
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
-<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Readme</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/README.md">Framework source</a> · <a href="../../content/framework/README.md" download>Markdown</a></p><div align="center">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>main.py</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/README.md">Framework source</a> · <a href="../../content/framework/README.md" download>Markdown</a></p><div align="center">
 <a href="https://flaxon-website.vercel.app/">
 <img alt="Flaxon logo" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/flaxon.png" width="200"/>
 </a>
@@ -20,42 +20,519 @@
 <p><strong>The Python full-stack framework.</strong></p>
 <p>Simple Python. Serious Applications.</p>
 <a href="https://pypi.org/project/flaxon/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/flaxon.svg?style=for-the-badge"/></a>
+<a href="https://pypi.org/project/flaxon/"><img alt="Supported Python versions" src="https://img.shields.io/pypi/pyversions/flaxon.svg?style=for-the-badge"/></a>
 <a href="https://github.com/aldanedev-create/flaxon/blob/main/LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge"/></a>
 <a href="https://github.com/astral-sh/ruff"><img alt="Code style: Ruff" src="https://img.shields.io/badge/code%20style-ruff-000000.svg?style=for-the-badge"/></a>
+<p>
+<a href="#install">Install</a> ·
+    <a href="#choose-your-path">Choose your path</a> ·
+    <a href="#path-1-backend-and-api">Backend</a> ·
+    <a href="#path-2-full-stack">Full stack</a> ·
+    <a href="#project-templates">Templates</a> ·
+    <a href="#learn-more">Learn more</a>
+</p>
 </div>
-<h2 id="getting-started">Getting Started</h2>
+<hr/>
+<p><strong>Documentation</strong>: <a href="https://flaxon-website.vercel.app/docs.html" target="_blank">https://flaxon-website.vercel.app/docs.html</a></p>
+<p><strong>Source code</strong>: <a href="https://github.com/aldanedev-create/flaxon" target="_blank">https://github.com/aldanedev-create/flaxon</a></p>
+<hr/>
+<p align="center">
+<img alt="Flaxon demo: a backend-only API with interactive docs, then a full-stack app with Teloce, the Admin dashboard and Data Studio" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/flaxon-demo.gif" width="820"/>
+</p>
 <p>Flaxon is an async-first Python full-stack framework with built-in Admin, CMS, authentication, database tools, WebSockets, and a modular application system. Build interactive applications with <strong>Teloce</strong>, complete server-rendered applications with <strong>Jinax</strong>, or combine both.</p>
-<p>Requires <strong>Python 3.11+</strong>. In an activated virtual environment:</p>
+<p>You do not have to start with the full stack. Begin with a single-file JSON API and interactive docs, or generate a complete application. It is the same framework either way, so you never have to rewrite to grow.</p>
+<h2 id="key-features">Key features</h2>
+<p>The key features are:</p>
+<ul>
+<li><strong>One framework, any size</strong>: start with a single-file API and grow into a full-stack app with Admin/CMS, without rewriting.</li>
+<li><strong>Fast to start</strong>: <code>flaxon new</code> creates a working, tested project in one command, and the interactive docs are ready on day one.</li>
+<li><strong>Interactive API docs</strong>: OpenAPI 3.1, Swagger UI at <code>/docs</code>, ReDoc at <code>/redoc</code>, with a "Try it out" button on every endpoint.</li>
+<li><strong>Plain Python types</strong>: typed path and query parameters, and <a href="https://docs.pydantic.dev/">Pydantic</a> request bodies. Invalid input gets a structured <code>422</code> error before your code runs.</li>
+<li><strong>Standards-based</strong>: the API is described with <a href="https://www.openapis.org/">OpenAPI</a> 3.1 and JSON Schema, so other tools can read it.</li>
+<li><strong>Async everywhere</strong>: ASGI, WebSockets and background tasks.</li>
+<li><strong>Modular</strong>: each feature owns its routes, models, UI and commands.</li>
+<li><strong>Batteries included</strong>: Tortoise ORM with Python migrations, an Admin dashboard and CMS, and JWT authentication with Argon2 password hashing.</li>
+<li><strong>Secure by default</strong>: trusted-host checks, security headers and request IDs.</li>
+<li><strong>Data Studio (optional)</strong>: browse, search and edit your ORM data in the browser at <code>/studio</code>, behind your Admin login, with <a href="https://github.com/aldanedev-create/tortoise-orm-studio">tortoise-orm-studio</a>.</li>
+<li><strong>Two ways to build pages</strong>: <strong>Teloce</strong> for interactive components with TypeScript, <strong>Jinax</strong> for server-rendered templates, or both in one project.</li>
+<li><strong>Built-in operations endpoints</strong>: <code>/health</code>, <code>/health/live</code>, <code>/health/ready</code> and <code>/metrics</code>.</li>
+<li><strong>Tested by design</strong>: a <code>TestClient</code> that needs no running server, and every starter ships with its own tests.</li>
+</ul>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><strong>Python 3.11+</strong></li>
+<li><a href="https://docs.pydantic.dev/">Pydantic</a> for request bodies (optional: <code>flaxon[pydantic]</code>)</li>
+</ul>
+<h2 id="install">Install</h2>
+<p>Create and activate a virtual environment, then install Flaxon:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[standard]"</span>
+</code></pre></div>
+<details>
+<summary>First time using virtual environments?</summary>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate<span class="w">      </span><span class="c1"># Windows PowerShell: .venv\Scripts\Activate.ps1</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[standard]"</span>
+</code></pre></div>
+</details>
+<h2 id="choose-your-path">Choose your path</h2>
+<p>You do not need the whole framework to start. Pick the path that matches what you are building; you can move between them later.</p>
+<table>
+<thead>
+<tr>
+<th>🐍 <strong>Backend and API</strong></th>
+<th>🧩 <strong>Full stack</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON endpoints, microservices, mobile or SPA backends</td>
+<td>Pages, an interactive UI, a database and an Admin/CMS</td>
+</tr>
+<tr>
+<td>Start in one file, grow into modules</td>
+<td>Starts as a modular project</td>
+</tr>
+<tr>
+<td>Interactive docs at <code>/docs</code></td>
+<td>Welcome page, Admin dashboard, migrations</td>
+</tr>
+<tr>
+<td><a href="#path-1-backend-and-api"><strong>Go to the backend path →</strong></a></td>
+<td><a href="#path-2-full-stack"><strong>Go to the full-stack path →</strong></a></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>flowchart TD
+    A([What are you building?]) --&gt; B{Do you need pages or an admin UI?}
+    B -- "No, just an API" --&gt; C{Need a database?}
+    C -- No --&gt; D["flaxon new my-app --template api"]
+    C -- Yes --&gt; E["flaxon new my-app --template api-db"]
+    B -- "A server-rendered site" --&gt; F["flaxon new my-app --template web"]
+    B -- "An interactive app with Admin/CMS" --&gt; G["flaxon new my-app"]
+</code></pre></div>
+<h2 id="path-1-backend-and-api">Path 1: Backend and API</h2>
+<h3 id="create-it">Create it</h3>
+<p>Create a file <code>main.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># main.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="p">(</span><span class="s2">"hello"</span><span class="p">,</span> <span class="n">openapi</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># openapi=True turns on /docs, /redoc and /openapi.json</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Item</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">price</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">in_stock</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">index</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Hello, Flaxon"</span><span class="p">}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/items/&lt;int:item_id&gt;"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_item</span><span class="p">(</span><span class="n">item_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"item_id"</span><span class="p">:</span> <span class="n">item_id</span><span class="p">,</span> <span class="s2">"q"</span><span class="p">:</span> <span class="n">q</span><span class="p">}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/items"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_item</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">Item</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()}</span>
+</code></pre></div>
+<blockquote>
+<p>[!NOTE]
+This example uses Pydantic, so install it with <code>python -m pip install "flaxon[standard,pydantic]"</code>. Path parameters are written <code>&lt;int:item_id&gt;</code> in Flaxon.</p>
+</blockquote>
+<h3 id="run-it">Run it</h3>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>run<span class="w"> </span>main:app<span class="w"> </span>--reload
+</code></pre></div>
+<details>
+<summary>About the command</summary>
+
+`flaxon run main:app` runs the `app` object in `main.py` with Uvicorn. `--reload` restarts the server when you change the code, so use it only in development.
+
+</details>
+<h3 id="check-it">Check it</h3>
+<p>Open <a href="http://127.0.0.1:8000/items/5?q=somequery">http://127.0.0.1:8000/items/5?q=somequery</a> in your browser. You will see:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"item_id"</span><span class="p">:</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="nt">"q"</span><span class="p">:</span><span class="w"> </span><span class="s2">"somequery"</span><span class="p">}</span>
+</code></pre></div>
+<h3 id="interactive-api-docs">Interactive API docs</h3>
+<p>Now open <a href="http://127.0.0.1:8000/docs">http://127.0.0.1:8000/docs</a>. Flaxon generated it from your code and types (using Swagger UI, which ships with Flaxon, so it works offline): every endpoint, its parameters and its request body, with a <strong>Try it out</strong> button.</p>
+<p align="center">
+<img alt="Flaxon's interactive API docs: a POST /items request sent from the browser and the 200 response" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/docs-swagger.png" width="820"/>
+</p>
+<details>
+<summary>What happens if the data is wrong?</summary>
+
+Send an item without a price and Flaxon rejects it before your function runs:
+
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"code"</span><span class="p">:</span><span class="w"> </span><span class="s2">"FX-VAL-001"</span><span class="p">,</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Request validation failed."</span><span class="p">,</span><span class="w"> </span><span class="nt">"fields"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"price"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Field required"</span><span class="p">]}}}</span>
+</code></pre></div>
+
+The response status is `422`, and every invalid field is listed.
+
+</details>
+<h3 id="alternative-api-documentation">Alternative API documentation</h3>
+<p>And now, go to <a href="http://127.0.0.1:8000/redoc">http://127.0.0.1:8000/redoc</a>. You will see the alternative automatic documentation (provided by <a href="https://github.com/Redocly/redoc">ReDoc</a>, which ships with Flaxon, so it works offline), generated from the same code. The raw OpenAPI document is at <a href="http://127.0.0.1:8000/openapi.json">http://127.0.0.1:8000/openapi.json</a>.</p>
+<h3 id="example-upgrade">Example upgrade</h3>
+<p>Now modify <code>main.py</code> to receive a body from a <code>PUT</code> request. The body is the same <code>Item</code> class, and the item id comes from the path. Both are declared with standard Python types.</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># main.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="p">(</span><span class="s2">"hello"</span><span class="p">,</span> <span class="n">openapi</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># openapi=True turns on /docs, /redoc and /openapi.json</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Item</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">price</span><span class="p">:</span> <span class="nb">float</span>
+    <span class="n">in_stock</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">index</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Hello, Flaxon"</span><span class="p">}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/items/&lt;int:item_id&gt;"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">read_item</span><span class="p">(</span><span class="n">item_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"item_id"</span><span class="p">:</span> <span class="n">item_id</span><span class="p">,</span> <span class="s2">"q"</span><span class="p">:</span> <span class="n">q</span><span class="p">}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/items"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_item</span><span class="p">(</span><span class="n">item</span><span class="p">:</span> <span class="n">Item</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"created"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">model_dump</span><span class="p">()}</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">put</span><span class="p">(</span><span class="s2">"/items/&lt;int:item_id&gt;"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">update_item</span><span class="p">(</span><span class="n">item_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">item</span><span class="p">:</span> <span class="n">Item</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"item_id"</span><span class="p">:</span> <span class="n">item_id</span><span class="p">,</span> <span class="s2">"item_name"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"in_stock"</span><span class="p">:</span> <span class="n">item</span><span class="o">.</span><span class="n">in_stock</span><span class="p">}</span>
+</code></pre></div>
+<p>The server reloads automatically, because you ran it with <code>--reload</code>.</p>
+<h3 id="interactive-api-docs-upgrade">Interactive API docs upgrade</h3>
+<p>Go to <a href="http://127.0.0.1:8000/docs">http://127.0.0.1:8000/docs</a> again. The interactive docs are updated automatically and now include the new <code>PUT</code> endpoint. Click <strong>Try it out</strong>, fill in the <code>item_id</code> and the body, and send the request straight from the browser.</p>
+<p align="center">
+<img alt="Flaxon's interactive API docs after the upgrade: a PUT /items/5 request and its 200 response" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/docs-upgrade.png" width="820"/>
+</p>
+<h3 id="alternative-api-docs-upgrade">Alternative API docs upgrade</h3>
+<p>And go to <a href="http://127.0.0.1:8000/redoc">http://127.0.0.1:8000/redoc</a>. The alternative documentation reflects the new path parameter and the request body too, including which fields are required and their defaults.</p>
+<p align="center">
+<img alt="The alternative ReDoc documentation for the PUT endpoint, showing the integer path parameter and the request body schema" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/docs-redoc.png" width="820"/>
+</p>
+<h3 id="recap">Recap</h3>
+<p>In summary, you declare <strong>once</strong> the types of the parameters and the body, as function parameters, using standard modern Python types. You do not learn a new syntax or the methods of a special library. It is just Python.</p>
+<p>With that one declaration you get:</p>
+<ul>
+<li><strong>Type conversion</strong>: <code>item_id: int</code> arrives as an <code>int</code>, and a path that is not an integer does not match the route.</li>
+<li><strong>Validation</strong>: bad input is rejected with a clear, structured <code>422</code> that lists every invalid field.</li>
+<li><strong>Editor support</strong>: <code>item.name</code> completes in your editor, because <code>Item</code> is an ordinary Python class.</li>
+<li><strong>Documentation</strong>: interactive docs, a reference page and an OpenAPI document, all generated from the same code and always in sync with it.</li>
+</ul>
+<h3 id="keep-going">Keep going</h3>
+<p>Generate a complete backend project with modules, trusted-host protection and tests:</p>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>new<span class="w"> </span>my-api<span class="w"> </span>--template<span class="w"> </span>api
+</code></pre></div>
+<p>Need a database? Use <code>--template api-db</code> for Tortoise ORM, migrations and tests. See <a href="#project-templates">project templates</a> to compare them.</p>
+<h2 id="path-2-full-stack">Path 2: Full stack</h2>
+<p>One command creates a modular application with a Teloce interface, a database, migrations and a protected Admin dashboard.</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[standard]"</span>
 flaxon<span class="w"> </span>new<span class="w"> </span>my-project<span class="w"> </span>--no-venv
 <span class="nb">cd</span><span class="w"> </span>my-project
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt
 python<span class="w"> </span>management.py<span class="w"> </span>makemigrations
 python<span class="w"> </span>management.py<span class="w"> </span>migrate
 python<span class="w"> </span>management.py<span class="w"> </span>setup-admin
 python<span class="w"> </span>management.py<span class="w"> </span>runserver
 </code></pre></div>
 <p>Open <a href="http://127.0.0.1:8000/">localhost:8000</a> to see your application. The starter includes a welcome interface, feature modules, custom CLI commands, migrations, and a protected Admin dashboard.</p>
-<p>See the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/getting-started.md">getting started guide</a> for the complete setup.</p>
-<h2 id="documentation">Documentation</h2>
-<p>Visit the <a href="https://flaxon-website.vercel.app/docs.html">Flaxon documentation</a> or browse the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/index.md">repository guides</a>.</p>
+<p align="center">
+<img alt="The Flaxon full-stack starter welcome page" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/fullstack-welcome.png" width="640"/>
+</p>
+<p>Then sign in at <a href="http://127.0.0.1:8000/admin/login">http://127.0.0.1:8000/admin/login</a> with the account you created. The Admin lists your models, users, roles, media and activity.</p>
+<p align="center">
+<img alt="The Flaxon Admin dashboard" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/admin-dashboard.png" width="820"/>
+</p>
+<h3 id="data-studio-optional">Data Studio (optional)</h3>
+<p>Want to look inside your database while you build? The full-stack starter can also serve <strong>Data Studio</strong>, a browser data viewer and editor for your Tortoise models: search, filter, open a row, run a query preview, and see an ER diagram of your models. It uses the same login as the Admin and is <strong>read-only by default</strong>.</p>
+<p align="center">
+<img alt="Data Studio running inside a Flaxon full-stack project: signing in, searching rows, the detail drawer, the query playground, the ER diagram and dark mode" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/studio-demo.gif" width="820"/>
+</p>
+<p>In a new full-stack project it is already on while <code>FLAXON_DEBUG=true</code>, so after you sign in at <code>/admin/login</code>, open <a href="http://127.0.0.1:8000/studio/">http://127.0.0.1:8000/studio/</a>. Only superusers can open it.</p>
+<details>
+<summary>Use Studio in my project</summary>
+
+Install the extra (new starters already list it in `requirements.txt`):
+
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[studio]"</span>
+</code></pre></div>
+
+Mount it after the Admin in `app.py`:
+
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_admin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.integrations.studio</span><span class="w"> </span><span class="kn">import</span> <span class="n">mount_studio</span>
+
+<span class="n">dashboard</span> <span class="o">=</span> <span class="n">configure_admin</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+<span class="n">mount_studio</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/studio"</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dashboard</span><span class="o">=</span><span class="n">dashboard</span><span class="p">)</span>
+</code></pre></div>
+
+Control it from `.env`:
+
+<div class="highlight"><pre><span></span><code><span class="nv">FLAXON_STUDIO</span><span class="o">=</span><span class="nb">true</span><span class="w">            </span><span class="c1"># on by default only when FLAXON_DEBUG=true; set false to turn it off</span>
+<span class="nv">FLAXON_STUDIO_READ_ONLY</span><span class="o">=</span><span class="nb">true</span><span class="w">  </span><span class="c1"># set false to allow create, edit and delete</span>
+</code></pre></div>
+
+Studio runs inside your application's own database context, so it shows the same models and data as the rest of your app. Outside debug mode `mount_studio` refuses to start without Admin or an `auth=` hook, so it is never exposed by accident. See the [Data Studio guide](https://github.com/aldanedev-create/flaxon/blob/main/docs/studio.md) for permissions and security notes.
+
+</details>
+<h3 id="editor-support-vs-code">Editor support (VS Code)</h3>
+<p>Flaxon has a <a href="https://github.com/Flaxon-Labs/flaxon-vscode">VS Code extension</a> that understands your application's real structure: routes, modules, models, templates, admin resources and Teloce UI trees. It works by static analysis, so your application code is never imported or executed.</p>
+<p align="center">
+<img alt="The Flaxon Route Explorer in VS Code listing every HTTP and WebSocket route" src="https://raw.githubusercontent.com/Flaxon-Labs/flaxon-vscode/main/resources/screenshots/route-explorer.gif" width="820"/>
+</p>
+<ul>
+<li><strong>Route Explorer:</strong> every HTTP and WebSocket route with its effective mounted path and methods. Select one to jump to its handler, even when the path comes from a mounted module.</li>
+<li><strong>Architecture graph:</strong> modules, models, admin resources, templates, integrations and UI trees on one diagram, with mount, import, <code>requires</code>, relation and admin edges in distinct colours.</li>
+<li><strong>Project dashboard:</strong> counts, integrations and diagnostics on one screen, each problem linking to the line that caused it.</li>
+<li><strong>Teloce UI support:</strong> completions, hover and go-to-definition for <code>.html</code> and <code>.vel</code> components, plus checks for <code>request.compile()</code> without <code>app.use_teloce()</code> and for missing <code>ui_dir</code> folders.</li>
+<li><strong>Completions and API help:</strong> <code>@app.</code> route decorators, <code>fields.</code> validation fields and <code>request.</code> APIs, with hover docs, quick fixes and snippets (<code>froute</code>, <code>fpost</code>, <code>fws</code>, <code>fschema</code>, <code>fvalidation</code>, <code>fmiddleware</code>, <code>ftest</code>).</li>
+<li><strong>Run and debug:</strong> <strong>Flaxon: Run App</strong> starts a managed <code>flaxon run</code> with output in its own channel and a status-bar indicator; <strong>Flaxon: Debug App</strong> runs it under the Python debugger. The Test Explorer discovers pytest tests too.</li>
+</ul>
+<details>
+<summary>More screenshots</summary>
+<p align="center">
+<img alt="The Flaxon architecture graph" src="https://raw.githubusercontent.com/Flaxon-Labs/flaxon-vscode/main/resources/screenshots/architecture-graph.gif" width="820"/>
+</p>
+<p align="center">
+<img alt="The Flaxon project dashboard" src="https://raw.githubusercontent.com/Flaxon-Labs/flaxon-vscode/main/resources/screenshots/dashboard.gif" width="820"/>
+</p>
+<p align="center">
+<img alt="The Teloce UI tree in the Flaxon Explorer" src="https://raw.githubusercontent.com/Flaxon-Labs/flaxon-vscode/main/resources/screenshots/teloce-ui.gif" width="820"/>
+</p>
+<p align="center">
+<img alt="Flaxon IntelliSense and hover help" src="https://raw.githubusercontent.com/Flaxon-Labs/flaxon-vscode/main/resources/screenshots/intellisense.png" width="820"/>
+</p>
+</details>
+<p><strong>Install:</strong> download the <code>.vsix</code> from the extension repository, then in VS Code open <strong>Extensions</strong>, choose the <code>...</code> menu, <strong>Install from VSIX...</strong>, and select the file. It needs VS Code 1.75+, Python 3.11+ and a project that uses Flaxon. Open the folder, then run <strong>Flaxon: Run App</strong> or <strong>Flaxon: Show Routes</strong> from the Command Palette. The default entry point is <code>app:app</code>; set <code>flaxon.entryPoint</code> if yours differs.</p>
+<details>
+<summary>What did <code>flaxon new</code> create?</summary>
+<div class="highlight"><pre><span></span><code>my-project/
+├── app.py              # app factory: wires settings, database, Admin and modules
+├── settings.py         # configuration shared by the app and management.py
+├── management.py       # check, makemigrations, migrate, setup-admin, runserver
+├── models.py           # ORM models
+├── admin.py            # which models appear in the Admin
+├── migrations/         # generated Python migrations: commit these
+├── modules/welcome/    # a feature module: its routes, UI and API client
+│   ├── module.py
+│   └── ui/             # Teloce component (HTML + TypeScript)
+├── templates/          # Jinax (server-rendered) page
+├── ui/app.html         # Teloce application shell
+├── public/             # static files
+├── flaxon_cli.py       # your own project commands
+├── .env.example        # copy to .env
+└── requirements.txt
+</code></pre></div>
+</details>
+<details>
+<summary>I only want server-rendered pages, without Teloce</summary>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>new<span class="w"> </span>my-project<span class="w"> </span>--template<span class="w"> </span>web
+</code></pre></div>
+
+You get Jinax templates, static files, HTML escaping and tests. There is no database, admin or JavaScript build step.
+
+<p align="center">
+<img alt="The page rendered by the web template, greeting a visitor by name" src="https://raw.githubusercontent.com/aldanedev-create/flaxon/main/assets/readme/web-home.png" width="640"/>
+</p>
+</details>
+<p>Models and Python migrations are integrated through Tortoise ORM. See the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/orm.md">settings and management guide</a>.</p>
+<p>See the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/getting-started.md">getting started guide</a> for the complete setup, or follow the <a href="#learn-more">full course</a>.</p>
+<h2 id="project-templates">Project templates</h2>
+<p><code>flaxon new</code> can start from the smallest template that fits. Run <code>flaxon new --list-templates</code> to see them.</p>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th>Use it for</th>
+<th>Includes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>basic</code></td>
+<td>Learning, scripts, one-file services</td>
+<td>Routes, interactive docs</td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>A JSON API without persistence</td>
+<td>Modules, OpenAPI docs, trusted hosts, tests</td>
+</tr>
+<tr>
+<td><code>api-db</code></td>
+<td>A JSON API with a database</td>
+<td><code>api</code> + Tortoise ORM, migrations, tests</td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td>A server-rendered website</td>
+<td>Jinax templates, static files, tests</td>
+</tr>
+<tr>
+<td><code>fullstack</code> (default)</td>
+<td>An interactive app with Admin</td>
+<td>Teloce UI, Jinax, ORM, migrations, Admin/CMS</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>new<span class="w"> </span>my-app<span class="w"> </span>--template<span class="w"> </span>api-db
+</code></pre></div>
+<p>See <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/project-templates.md">Project templates</a> for what each one installs and how to move between them.</p>
+<h2 id="generators-and-the-cli">Generators and the CLI</h2>
+<p>Once you have a project, <code>flaxon generate</code> creates the boilerplate for a component. It refuses to overwrite a file that already exists.</p>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>generate<span class="w"> </span>controller<span class="w"> </span>Users<span class="w">     </span><span class="c1"># Users_controller.py: routes for /api/Users</span>
+flaxon<span class="w"> </span>generate<span class="w"> </span>schema<span class="w"> </span>Users<span class="w">         </span><span class="c1"># Users_schema.py: request validation</span>
+flaxon<span class="w"> </span>generate<span class="w"> </span>model<span class="w"> </span>Users<span class="w">          </span><span class="c1"># Users_model.py: a Tortoise ORM model</span>
+flaxon<span class="w"> </span>generate<span class="w"> </span>service<span class="w"> </span>Users<span class="w">        </span><span class="c1"># Users_service.py</span>
+flaxon<span class="w"> </span>generate<span class="w"> </span>middleware<span class="w"> </span>Users<span class="w">     </span><span class="c1"># Users_middleware.py</span>
+flaxon<span class="w"> </span>generate<span class="w"> </span>task<span class="w"> </span>Users<span class="w">           </span><span class="c1"># Users_task.py: background tasks with retry</span>
+</code></pre></div>
+<p>Use <code>--path</code> to choose the output folder. Mount a generated controller with <code>app.include_router(router)</code>.</p>
+<p>Other commands worth knowing:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>flaxon new NAME --template T</code></td>
+<td>Create a project (<a href="#project-templates">templates</a>)</td>
+</tr>
+<tr>
+<td><code>flaxon run main:app --reload</code></td>
+<td>Run an app with Uvicorn</td>
+</tr>
+<tr>
+<td><code>flaxon routes main:app</code></td>
+<td>List every HTTP and WebSocket route</td>
+</tr>
+<tr>
+<td><code>flaxon doctor main:app</code></td>
+<td>Check configuration and routes</td>
+</tr>
+<tr>
+<td><code>flaxon test</code></td>
+<td>Run your tests</td>
+</tr>
+<tr>
+<td><code>flaxon shell</code></td>
+<td>Open an interactive Python shell</td>
+</tr>
+<tr>
+<td><code>flaxon docs</code></td>
+<td>Generate OpenAPI docs from your routes</td>
+</tr>
+<tr>
+<td><code>flaxon migrate</code>, <code>flaxon worker</code>, <code>flaxon schedule</code></td>
+<td>Migrations, background workers, scheduled tasks</td>
+</tr>
+</tbody>
+</table>
+<p>Run <code>flaxon --help</code> for the full list.</p>
+<h2 id="performance">Performance</h2>
+<p>Flaxon is built for I/O-bound work: APIs, web apps, dashboards and realtime features. It does not make CPU-heavy calculations faster; run those in worker processes.</p>
+<p>We do not publish headline speed claims. The benchmarks live in the repository so you can measure your own workload on your own hardware:</p>
+<div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/aldanedev-create/flaxon<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>flaxon
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
+python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/performance<span class="w"> </span>--benchmark-only
+</code></pre></div>
+<p>Read the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/performance.md">performance guide</a> for what is measured and how to scale.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>To run an application, Flaxon needs three packages: <strong>orjson</strong> (fast JSON), <strong>PyJWT</strong> (authentication tokens) and <strong>argon2-cffi</strong> (password hashing). To serve it over HTTP you also need an ASGI server, which <code>flaxon[standard]</code> installs (Uvicorn).</p>
+<p><code>pip install flaxon</code> currently installs a few more packages. Each one is only used when you use its feature:</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tortoise-orm</code></td>
+<td>The ORM, migrations and the data behind the Admin</td>
+</tr>
+<tr>
+<td><code>teloce-py</code>, <code>minifyjs</code></td>
+<td>Compiling Teloce interfaces and minifying their production JavaScript</td>
+</tr>
+<tr>
+<td><code>pytscheck</code></td>
+<td>TypeScript type checking for Teloce</td>
+</tr>
+<tr>
+<td><code>python-dotenv</code></td>
+<td>Loading <code>.env</code> files</td>
+</tr>
+<tr>
+<td><code>pyyaml</code></td>
+<td>YAML output from the CLI</td>
+</tr>
+</tbody>
+</table>
+<p>The extras let your <code>requirements.txt</code> say exactly what your project uses, and the generated starters do. Install only what you need:</p>
+<details>
+<summary>Optional dependencies (extras)</summary>
+
+Install only what you need:
+
+| Extra | Adds |
+| --- | --- |
+| `flaxon[standard]` | Uvicorn with WebSocket support, Jinja2, JWT, Argon2, YAML and `.env` support |
+| `flaxon[pydantic]` | Pydantic request and response models |
+| `flaxon[orm]` | Tortoise ORM |
+| `flaxon[admin]` | Admin dashboard and CMS dependencies |
+| `flaxon[teloce]` | Teloce compiler and MinifyJS |
+| `flaxon[typecheck]` | TypeScript type checking for Teloce (also install `teloce-py[typecheck]`) |
+| `flaxon[postgres]` | PostgreSQL driver |
+| `flaxon[fullstack]` | Everything the full-stack starter needs |
+
+</details>
+<h2 id="learn-more">Learn more</h2>
+<h3 id="watch-the-full-course">🎥 Watch the full course</h3>
+<p><a href="https://www.youtube.com/watch?v=tbqdrKcXywY"><img alt="Learn Full-Stack Development by Building a Secure Project Manager (Python + TypeScript)" src="https://img.youtube.com/vi/tbqdrKcXywY/maxresdefault.jpg"/></a></p>
+<p>Build and deploy a complete full-stack Project Manager app with Python, Flaxon, Teloce and TypeScript, from authentication and APIs to tests and deployment on Render (about 5.5 hours).</p>
+<p>▶️ <a href="https://www.youtube.com/watch?v=tbqdrKcXywY">Watch on YouTube</a></p>
+<h3 id="tutorials">Tutorials</h3>
+<ul>
+<li><strong><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/tutorials/discord-clone/index.md">Build a Discord clone and bot platform</a></strong>: a hands-on course of 19 lessons. You start from <code>flaxon new</code> and build the whole system yourself: authentication, permissions, bot tokens, realtime WebSockets, Admin and CMS, a Teloce SPA, tests and deployment. The finished, tested result lives in <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/discord_clone"><code>examples/discord_clone</code></a>.</li>
+<li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/getting-started.md">Getting started guide</a>: the full setup for the starter project.</li>
+</ul>
+<h3 id="documentation">Documentation</h3>
+<p>Visit the <a href="https://flaxon-website.vercel.app/docs.html">Flaxon documentation</a> or browse the <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/index.md">repository guides</a>:</p>
 <ul>
 <li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/api/teloce.md">Teloce full-stack applications</a></li>
 <li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/jinax.md">Jinax server-rendered applications</a></li>
 <li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/admin-cms.md">Admin and CMS</a></li>
+<li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/orm.md">ORM, settings and management commands</a></li>
 <li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/Modules.md">Modules</a></li>
+<li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/guides/project-templates.md">Project templates</a></li>
 <li><a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/deployment.md">Deployment</a></li>
 </ul>
-<h2 id="examples">Examples</h2>
-<p>Explore the <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples">example applications</a>, including a <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/teloce_modules_shop">modular Teloce shop</a>, <a href="../projects/teloce-taskboard/index.html">taskboard</a>, and <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/school_portal">school portal</a>.</p>
-<h2 id="community-and-contributing">Community and Contributing</h2>
-<p>Created and maintained by <strong>Aldane Hutchinson</strong>. Contributions, documentation improvements, and examples are welcome.</p>
+<h3 id="examples">Examples</h3>
+<p>Explore the <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples">example applications</a>, including a <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/teloce_modules_shop">modular Teloce shop</a>, a <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/teloce_taskboard">taskboard</a> and a <a href="https://github.com/aldanedev-create/flaxon/tree/main/examples/school_portal">school portal</a>.</p>
+<h2 id="community-and-contributing">Community and contributing</h2>
+<p>Created and maintained by <strong>Aldane Hutchinson</strong>. Contributions, documentation improvements and examples are welcome.</p>
 <p>Report bugs and suggest features through <a href="https://github.com/aldanedev-create/flaxon/issues">GitHub Issues</a>. Read the <a href="https://github.com/aldanedev-create/flaxon/blob/main/CONTRIBUTING.md">contribution guidelines</a> and <a href="https://github.com/aldanedev-create/flaxon/blob/main/CODE_OF_CONDUCT.md">Code of Conduct</a> to get involved.</p>
+<h2 id="publishing-releases">Publishing releases</h2>
+<p>See <a href="https://github.com/aldanedev-create/flaxon/blob/main/docs/publishing.md">the publishing guide</a> for <code>python scripts/publish.py</code>, TestPyPI, credentials, and release order.</p>
 <h2 id="security">Security</h2>
 <p>Report vulnerabilities privately following <a href="https://github.com/aldanedev-create/flaxon/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 <h2 id="license">License</h2>
-<p><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/LICENSE">MIT</a>.</p>
-<p>Models and Python migrations are integrated through Tortoise ORM. See the <a href="../guides/orm.html">settings and management guide</a>.</p>
-<h2 id="publishing-releases">Publishing releases</h2>
-<p>See <a href="../publishing.html">the publishing guide</a> for <code>python scripts/publish.py</code>, TestPyPI, credentials, and release order.</p></article>
+<p>Flaxon is released under the <a href="https://github.com/aldanedev-create/flaxon/blob/main/LICENSE">MIT license</a>.</p></article>
 </main></div><div id="footer"></div></body></html>

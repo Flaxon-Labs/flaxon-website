@@ -28,7 +28,9 @@ from bs4 import BeautifulSoup
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTENT = ROOT / "content/framework"
-REPO = "https://github.com/Flaxon-Labs/flaxon"
+REPO = "https://github.com/aldanedev-create/flaxon"
+VERSION = "0.4.0"  # Latest Flaxon release on PyPI. Change it here.
+SITE = "https://flaxon-website.vercel.app"
 ALIASES = {
     "docs/index.md": "docs/getting-started/index.html",
     "docs/installation.md": "docs/getting-started/installation.html",
@@ -279,7 +281,12 @@ def sync(checkout, revision=None):
     tracked = subprocess.check_output(
         ["git", "-C", str(checkout), "ls-files", "-z", "*.md"], text=True
     ).split("\0")
-    sources = [checkout / path for path in sorted(tracked) if path]
+    # Internal notes and contributor instructions stay in the repository only.
+    sources = [
+        checkout / path
+        for path in sorted(tracked)
+        if path and path != "AGENTS.md" and not path.startswith("docs/internal/")
+    ]
     entries = []
     symbols = {}
     outputs = set()
@@ -307,6 +314,7 @@ def sync(checkout, revision=None):
         )
         for symbol in re.findall(r"^:::\s+(\S+)\s*$", text, re.M):
             symbols[symbol] = api_fragment(checkout, symbol, commit)
+    shutil.copyfile(checkout / "llms-full.txt", CONTENT / "llms-full.txt")
     manifest = {
         "repository": REPO,
         "commit": commit,
@@ -387,7 +395,7 @@ def page_shell(entry, body, manifest=None):
     if manifest:
         path = entry["source"]
         source_url = f"{manifest['repository']}/blob/{manifest['commit']}/{quote(path)}"
-        source_note = f'<p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="{r("docs/guides/latest-upgrade.html")}">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="{source_url}">Framework source</a> · <a href="{r(("content/overrides/" if (ROOT / "content/overrides" / path).exists() else "content/framework/") + path)}" download>Markdown</a></p>'
+        source_note = f'<p class="doc-version-note">Flaxon {VERSION} and Teloce-Py {VERSION} are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="{r("docs/guides/latest-upgrade.html")}">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="{source_url}">Framework source</a> · <a href="{r(("content/overrides/" if (ROOT / "content/overrides" / path).exists() else "content/framework/") + path)}" download>Markdown</a></p>'
     output = f'''<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -405,6 +413,26 @@ def page_shell(entry, body, manifest=None):
 <article class="doc-content">{source_note}{body}</article>
 </main></div><div id="footer"></div></body></html>\n'''
     return re.sub(r"(?m)^[ \t]+$", "", output)
+
+
+def write_llms(pages, grouped):
+    """Publish /llms.txt (page index) and /llms-full.txt (core docs in one file)."""
+    lines = [
+        "# Flaxon",
+        "",
+        f"> Flaxon {VERSION}: Python APIs, Teloce interfaces and a production admin in one framework.",
+        "",
+        f"Full text of the core documentation: {SITE}/llms-full.txt",
+    ]
+    for name, entries in grouped.items():
+        if entries:
+            lines += ["", f"## {name}", ""]
+            lines += [f"- [{e['title']}]({SITE}/{quote(e['url'], safe='/')})" for e in entries]
+    (ROOT / "llms.txt").write_text("\n".join(lines) + "\n")
+    full = (CONTENT / "llms-full.txt").read_text()
+    if VERSION not in full[:2000]:
+        raise ValueError(f"llms-full.txt is not for Flaxon {VERSION}; regenerate it in the framework")
+    (ROOT / "llms-full.txt").write_text(full)
 
 
 def build():
@@ -500,7 +528,7 @@ def build():
             link["href"] = relative("docs/guides/teloce-ssr-reference.html", entry["url"])
         if entry["source"] in {"docs/guides/teloce-ssr-debugging.md", "examples/teloce_ssr/README.md"}:
             notice = soup.new_tag("p", attrs={"class": "doc-preview-note"})
-            notice.append("Available in Flaxon 0.3.0 with Teloce-Py 0.3.0. ")
+            notice.append(f"Available in Flaxon {VERSION} with Teloce-Py {VERSION}. ")
             link = soup.new_tag("a", href=relative("docs/guides/latest-upgrade.html", entry["url"]) + "#teloce-ssr-hydration-and-browser-debugging")
             link.string = "Install the published packages"
             notice.append(link)
@@ -609,6 +637,9 @@ def build():
     ET.register_namespace("", namespace)
     sitemap = ET.parse(ROOT / "sitemap.xml").getroot()
     for node in list(sitemap):
+        loc = node.find(f"{{{namespace}}}loc")
+        if loc is not None and loc.text:
+            loc.text = loc.text.replace("https://flaxon.dev", SITE)
         location = node.findtext(f"{{{namespace}}}loc") or ""
         target = ROOT / (unquote(urlsplit(location).path).lstrip("/") or "index.html")
         if target.is_dir():
@@ -617,7 +648,7 @@ def build():
             sitemap.remove(node)
     existing = {node.findtext(f"{{{namespace}}}loc"): node for node in sitemap}
     for entry in all_pages:
-        location = "https://flaxon.dev/" + quote(entry["url"], safe="/")
+        location = f"{SITE}/" + quote(entry["url"], safe="/")
         node = existing.get(location)
         if node is None:
             node = ET.SubElement(sitemap, f"{{{namespace}}}url")
@@ -628,6 +659,8 @@ def build():
         lastmod.text = manifest.get("lastmod", "2026-10-09")
     ET.indent(sitemap, space="  ")
     ET.ElementTree(sitemap).write(ROOT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+
+    write_llms(all_pages, grouped)
 
     print(
         f"Built {len(pages)} framework pages, retained {len(preserved)} website guides, indexed {len(search)} docs pages"

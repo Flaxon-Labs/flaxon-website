@@ -2,7 +2,7 @@
 
 This lesson is a practical map of the public APIs used to build full-stack applications. Start with the [complete guessing game](11-guessing-game.html), then use the tables below to choose the API for your next feature. Each group links to its detailed reference.
 
-The examples target the Flaxon 0.3.0 and Teloce-Py 0.3.0 versions pinned by the guessing-game project. Teloce's npm runtime, standalone runtime, compiler, and generated Flaxon router are different entry points. Use the APIs for the entry point your application actually loads.
+The examples target the Flaxon 0.4.0 and Teloce-Py 0.4.0 versions pinned by the guessing-game project. Teloce's npm runtime, standalone runtime, compiler, and generated Flaxon router are different entry points. Use the APIs for the entry point your application actually loads.
 
 ## 1. Know where each API runs
 

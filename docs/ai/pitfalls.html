@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Verified Flaxon pitfalls (0.4.0) — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Verified Flaxon pitfalls (0.4.0) — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Verified Flaxon pitfalls (0.4.0)</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/ai/pitfalls.md">Framework source</a> · <a href="../../content/framework/docs/ai/pitfalls.md" download>Markdown</a></p><h1 id="verified-flaxon-pitfalls-040">Verified Flaxon pitfalls (0.4.0)</h1>
+<p>Generated from <code>scripts/generate_ai_docs.py</code>; every row is checked
+against live code by <code>tests/docs/test_ai_docs.py</code>. Do not edit by hand.</p>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Do</th>
+<th>Don't</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route parameters</td>
+<td>Use <code>&lt;int:id&gt;</code> for typed path parameters.</td>
+<td>Do not use <code>{id}</code> or <code>{id:int}</code>; they never match a request.</td>
+</tr>
+<tr>
+<td>OpenAPI docs</td>
+<td>Pass <code>Flaxon('x', openapi=True)</code> to serve <code>/docs</code>.</td>
+<td>A plain <code>Flaxon('x')</code> has no <code>/docs</code> route.</td>
+</tr>
+<tr>
+<td>WebSocket extras</td>
+<td>Install <code>flaxon[standard]</code> (uvicorn + websockets) to serve sockets.</td>
+<td>Plain <code>uvicorn</code> without <code>websockets</code> returns 404 for every socket.</td>
+</tr>
+<tr>
+<td>Validation errors</td>
+<td>Expect HTTP 422 with <code>error.code == 'FX-VAL-001'</code> and an <code>error.fields</code> map.</td>
+<td>Do not assume a flat error body or a 400 status.</td>
+</tr>
+<tr>
+<td>Test clients</td>
+<td>Use <code>TestClient.get(path, query={...})</code> / <code>TestClient.post(path, json_data={...})</code>.</td>
+<td>Do not pass a <code>json=</code> keyword; use <code>json_data=</code>.</td>
+</tr>
+<tr>
+<td>Project templates</td>
+<td>Use <code>flaxon new NAME --template</code> with <code>basic</code>, <code>api</code>, <code>api-db</code>, <code>web</code> or <code>fullstack</code>.</td>
+<td>Do not invent template names; the CLI validates choices.</td>
+</tr>
+<tr>
+<td>Admin registration</td>
+<td>Use a <code>Resource</code> subclass with <code>model</code> and <code>fields</code>, then <code>dashboard.register(MyResource)</code>.</td>
+<td>Legacy <code>register(model, list_display=[...])</code> still works but is additive-only; do not mix field APIs.</td>
+</tr>
+<tr>
+<td>WebSocket close codes</td>
+<td>Reject bad origins before accept; clients see HTTP 403 / close code 1008.</td>
+<td>Do not rely on browser same-origin policy for WebSockets; check <code>Origin</code> explicitly.</td>
+</tr>
+</tbody>
+</table></article>
+</main></div><div id="footer"></div></body></html>

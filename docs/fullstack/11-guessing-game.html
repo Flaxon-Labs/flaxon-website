@@ -43,7 +43,7 @@ flaxon run app:app --reload
 </code></pre>
 <p>Enter your own Admin username, email, and strong password when prompted. Password input is hidden. There are no default credentials. Open <a href="http://127.0.0.1:8000/play">http://127.0.0.1:8000/play</a>. You can also start with <code>python -m flaxon run app:app --reload</code>.</p>
 <p>The <code>.python-version</code> file selects Python 3.12 on Render and allows its latest available security patch. Keep your local Python installation updated as well.</p>
-<p>The requirements install Flaxon 0.3.0 and Teloce-Py 0.3.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.</p>
+<p>The requirements install Flaxon 0.4.0 and Teloce-Py 0.4.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.</p>
 <h2 id="2-understand-the-spa-and-api">2. Understand the SPA and API</h2>
 <p>The application has three Teloce pages: Home (<code>/</code>), Play (<code>/play</code>), and Results (<code>/results</code>). <code>ui/app.html</code> is the persistent shell. Its <code>&lt;main data-teloce-router-view&gt;</code> receives the selected page; navigation anchors use <code>data-teloce-link</code>.</p>
 <p>Flaxon serves the shell at all three URLs, so direct links and refreshes work. Its integration builds and mounts the router automatically. Do not add another <code>history.pushState()</code> listener or mount a second router. Admin links remain ordinary anchors because Admin is a protected server-rendered area.</p>
@@ -524,13 +524,13 @@ export function readResult(round: StoredRound) {
     &lt;/section&gt;
 &lt;/template&gt;
 
-&lt;script&gt;
+&lt;script lang="ts"&gt;
 import { loadRounds, saveRound, removeRound, startRound, readRound, sendGuess } from "../client.ts";
 
 export default {
     data() {
         return {
-            round: null,
+            round: null as any,
             guess: "",
             message: "Start a game to play.",
             storageWarning: "",
@@ -556,7 +556,7 @@ export default {
                 : "This round has finished. See your results or start a new game.";
         } catch (error) {
             removeRound(savedRound.id);
-            this.message = `${error.message} Start a new game.`;
+            this.message = `${error instanceof Error ? error.message : String(error)} Start a new game.`;
         } finally {
             this.busy = false;
         }
@@ -576,7 +576,7 @@ export default {
                 this.message = "Your number is ready. You have 10 guesses.";
                 this.rememberRound();
             } catch (error) {
-                this.message = error.message;
+                this.message = error instanceof Error ? error.message : String(error);
             } finally {
                 this.busy = false;
             }
@@ -604,7 +604,7 @@ export default {
                     this.message = `Try ${serverRound.hint}. ${10 - serverRound.attempts} guesses left.`;
                 }
             } catch (error) {
-                this.message = error.message;
+                this.message = error instanceof Error ? error.message : String(error);
             } finally {
                 this.busy = false;
             }
@@ -754,18 +754,18 @@ async def get_result(request: Request, game_id: str):
     &lt;/section&gt;
 &lt;/template&gt;
 
-&lt;script&gt;
+&lt;script lang="ts"&gt;
 import { loadRounds, readResult } from "../../../game/ui/client.ts";
 
 export default {
     data() {
-        return { results: [], loading: false, error: "" };
+        return { results: [] as any[], loading: false, error: "" };
     },
     mounted() {
         this.refreshResults();
     },
     methods: {
-        describeResult(result) {
+        describeResult(result: any) {
             const outcome = result.outcome === "won" ? "Won" : "Lost";
             const unit = result.attempts === 1 ? "guess" : "guesses";
             const completed = new Date(result.completed_at * 1000).toLocaleString();
@@ -775,16 +775,16 @@ export default {
             if (this.loading) return;
             this.loading = true;
             this.error = "";
-            this.results = [];
+            this.results = [] as any[];
             try {
                 const savedRounds = loadRounds().filter((round) =&gt; round.outcome !== "playing");
-                const verifiedResults = [];
+                const verifiedResults: any[] = [];
                 for (const round of savedRounds) {
                     verifiedResults.push(await readResult(round));
                 }
                 this.results = verifiedResults;
             } catch (error) {
-                this.error = error.message;
+                this.error = error instanceof Error ? error.message : String(error);
             } finally {
                 this.loading = false;
             }
@@ -820,8 +820,8 @@ li { padding: 0.7rem 0; }
       sizeGB: 1
 </code></pre>
 <h3 id="requirementstxt"><code>requirements.txt</code></h3>
-<pre><code class="language-text">flaxon[standard,admin]==0.3.0
-teloce-py==0.3.0
+<pre><code class="language-text">flaxon[standard,admin]==0.4.0
+teloce-py==0.4.0
 minifyjs==0.1.3
 </code></pre>
 <h3 id="test_gamepy"><code>test_game.py</code></h3>
@@ -1131,7 +1131,7 @@ python -m pytest test_game.py -q
 <p><strong>Deep links fail:</strong> deploy as the Python web service, not as a static site. Flaxon serves the compiled Teloce shell at <code>/play</code> and <code>/results</code>.</p>
 <p>You now have a complete SPA with a protected administration interface and a reproducible deployment. Continue improving it with reusable Teloce components, account-based history, accessibility tests, or a shared production database when those features fit your application.</p>
 <p><a href="12-teloce-flaxon-apis.html">Next lesson: Teloce and Flaxon API guide</a> · <a href="index.html">Course contents</a></p>
-<h2 id="type-checking-with-flaxon-030">Type checking with Flaxon 0.3.0</h2>
+<h2 id="type-checking-with-flaxon-040">Type checking with Flaxon 0.4.0</h2>
 <pre><code class="language-bash">python management.py typecheck
 </code></pre>
 <p>This example has a custom management script for its SQLite store. Its <code>typecheck</code> command checks both root and module UI sources using Teloce's project adapter. During development, <code>flaxon run app:app --reload</code> also starts the automatic checker because the app enables debug mode. Errors do not stop the server. Production disables debug mode and the watcher; use the manual check before deployment. The checker uses <code>tsconfig.json</code> when present and strict defaults otherwise. See the <a href="../guides/typecheck.html">complete checking guide</a>.</p></article>

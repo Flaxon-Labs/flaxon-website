@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Northstar Academy — Teloce interface on the Flaxon ORM — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Northstar Academy — Teloce interface on the Flaxon ORM — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Northstar Academy — Teloce interface on the Flaxon ORM</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/examples/school_portal_teloce/README.md">Framework source</a> · <a href="../../../content/framework/examples/school_portal_teloce/README.md" download>Markdown</a></p><h1 id="northstar-academy-teloce-interface-on-the-flaxon-orm">Northstar Academy — Teloce interface on the Flaxon ORM</h1>
+<p>The same school portal as <a href="../school-portal-orm/index.html"><code>../school_portal_orm</code></a>, but the
+public site is a <strong>Teloce single-page interface</strong> instead of server-rendered
+Jinax templates. The backend is unchanged: <code>flaxon.db</code> (Tortoise) models, the
+staff <strong>Admin</strong>, and the <strong>CMS</strong>. The SPA talks to a small JSON API that reads the
+same tables and content the Admin edits.</p>
+<p>This demonstrates the three layers working together in one Flaxon app:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td><code>models.py</code></td>
+<td><code>flaxon.db</code> models: <code>Student</code>, <code>Course</code>, <code>Staff</code>, <code>Enrollment</code> (foreign key)</td>
+</tr>
+<tr>
+<td>Admin + CMS</td>
+<td><code>admin.py</code>, <code>app.py</code></td>
+<td>Staff edit the catalogue; <code>ADMIN_STORE_BACKEND = "orm"</code></td>
+</tr>
+<tr>
+<td>API</td>
+<td><code>modules/portal.py</code></td>
+<td>JSON endpoints (<code>/api/...</code>) backed by the ORM and CMS</td>
+</tr>
+<tr>
+<td>Interface</td>
+<td><code>ui/</code></td>
+<td>Teloce <code>.html</code> components compiled by <code>app.use_teloce()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-it">Run it</h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>examples/school_portal_teloce
+python<span class="w"> </span>management.py<span class="w"> </span>migrate<span class="w">          </span><span class="c1"># creates the ORM tables + admin tables</span>
+python<span class="w"> </span>management.py<span class="w"> </span>setup-admin<span class="w">       </span><span class="c1"># create the first staff account</span>
+python<span class="w"> </span>seed.py<span class="w">                         </span><span class="c1"># load the demo catalogue and CMS content</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w">         </span><span class="c1"># http://127.0.0.1:8000</span>
+</code></pre></div>
+<p>Open the site at http://127.0.0.1:8000. Sign in to the staff Admin at
+<code>/admin/</code> with the credentials printed by <code>setup-admin</code>.</p>
+<h2 id="what-to-look-at">What to look at</h2>
+<ul>
+<li><code>ui/app.html</code> — the shell, navigation, and router outlet.</li>
+<li><code>ui/pages/Home.html</code> — fetches <code>/api/overview</code> and <code>/api/news</code> on mount.</li>
+<li><code>ui/pages/Students.html</code>, <code>Courses.html</code>, <code>News.html</code>, <code>Events.html</code> — each page
+  fetches its JSON endpoint and renders Teloce components.</li>
+<li><code>modules/portal.py</code> — the API. Note <code>Enrollment</code> uses a Tortoise foreign key and
+  <code>POST /api/enrollments</code> writes through the ORM directly (no Admin involved), so
+  a new enrollment created in the browser appears in Admin and vice versa.</li>
+<li><code>app.py</code> — <code>app.use_teloce()</code> is configured <strong>before</strong> the management guard so
+  build/typecheck still work; the SPA catch-all coexists with <code>/admin/*</code> because
+  Admin registers exact static routes that win over the dynamic fallback.</li>
+</ul>
+<h2 id="differences-from-school_portal_orm">Differences from <code>school_portal_orm</code></h2>
+<ul>
+<li>The public pages are a client-side Teloce SPA (<code>ui/</code>) rather than Jinax
+  templates, served by <code>request.compile("app.html", context)</code>.</li>
+<li>Data reaches the browser through a JSON API (<code>modules/portal.py</code>) instead of
+  server-side template rendering.</li>
+<li>Adds an <code>Enrollment</code> model with two foreign keys to show related data and a
+  non-Admin write path.</li>
+</ul>
+<p>Both examples share the identical Admin/CMS/ORM backend, so the same staff login,
+audit log, and content workflow apply.</p></article>
+</main></div><div id="footer"></div></body></html>

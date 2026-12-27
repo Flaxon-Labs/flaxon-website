@@ -13,9 +13,9 @@
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Upgrade to the latest Flaxon workflow</span></nav>
 <article class="doc-content"><h1 id="upgrade-to-the-latest-flaxon-workflow">Upgrade to the latest Flaxon workflow</h1>
-<p>Use <strong>Flaxon 0.3.0</strong> with <strong>Teloce-Py 0.3.0</strong>, both published on PyPI. The version is 0.3.0, not 3.0.0. Review the <a href="../changelog.html">changelog</a> and test your application's JSON and authentication consumers before upgrading.</p>
+<p>Use <strong>Flaxon 0.4.0</strong> with <strong>Teloce-Py 0.4.0</strong>, both published on PyPI. The version is 0.4.0, not 3.0.0. Review the <a href="../changelog.html">changelog</a> and test your application's JSON and authentication consumers before upgrading.</p>
 <h2 id="install-the-published-packages">Install the published packages</h2>
-<pre><code class="language-bash">python -m pip install --upgrade "flaxon[standard,admin]==0.3.0" "teloce-py==0.3.0"
+<pre><code class="language-bash">python -m pip install --upgrade "flaxon[standard,admin]==0.4.0" "teloce-py==0.4.0"
 python -m pip check
 </code></pre>
 <p>Use a virtual environment and commit your project's dependency pins. Backend-only and Jinax applications remain supported.</p>
@@ -35,8 +35,8 @@ does not silently update tables. See the <a href="../getting-started/project-set
 <p>You can build a Teloce full-stack app, a Jinax server-rendered app, or use
 Flaxon as a <a href="backend-only.html">backend-only API</a>. Existing lessons for those
 choices remain available.</p>
-<h2 id="updated-starter-workflow-next-release">Updated starter workflow (next release)</h2>
-<p>The changes in <a href="https://github.com/aldanedev-create/flaxon/pull/34">Flaxon PR #34</a> require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate <code>requirements.txt</code> instead of <code>pyproject.toml</code>.</p>
+<h2 id="starter-workflow">Starter workflow</h2>
+<p>The project layout changes from <a href="https://github.com/aldanedev-create/flaxon/pull/34">Flaxon PR #34</a> are included in the published package. Both the full-stack and basic starters generate <code>requirements.txt</code> instead of <code>pyproject.toml</code>.</p>
 <p>After creating the project, use its interpreter directly; activation is optional:</p>
 <pre><code class="language-bash">cd my-project
 .venv/bin/python -m pip install -r requirements.txt
@@ -109,7 +109,7 @@ configuration. Passing tests and an advisory dependency scan do not certify ever
 deployment or third-party integration.</p>
 <p><span id="preview-teloce-ssr-hydration-and-browser-debugging"></span></p>
 <h2 id="teloce-ssr-hydration-and-browser-debugging">Teloce SSR, hydration, and browser debugging</h2>
-<p>These integrations are included in the published 0.3.0 packages. Use the installation above; preview Git commits are no longer needed.</p>
+<p>These integrations are included in the published 0.4.0 packages. Use the installation above; preview Git commits are no longer needed.</p>
 <p>Follow the <a href="teloce-ssr-debugging.html">Flaxon SSR and debugger guide</a> for a complete scoped-CSS component, explicit public props, metadata, and error policies. Read the <a href="teloce-ssr-reference.html">Teloce renderer reference</a> for supported expressions, hydration, slots, prerendering, and limits.</p>
 <p>SSR renders the initial entry. Later <code>data-teloce-link</code> navigation uses the browser router; an outlet page is not automatically a second server-rendered entry. Existing backend-only and client-rendered lessons continue to work. Detailed overlays and the browser reporting endpoint are development-only.</p>
 <h2 id="typescript-and-component-checking">TypeScript and component checking</h2>
@@ -119,7 +119,7 @@ python management.py runserver
 </code></pre>
 <p>The generated project's manual command checks registered application and module UI files. With <code>DEBUG = True</code>, the server also checks on startup and after saved UI/TypeScript/configuration edits. Errors appear in the terminal and development debugger while the server keeps running. Disable the watcher with <code>app.use_teloce(typecheck=False)</code>. Production never starts the development watcher; run the manual command in CI.</p>
 <p>PyTSCheck is included with Flaxon. The checker inherits the project's <code>tsconfig.json</code> for strictness, JSX and aliases; without one, it uses strict ES2022/bundler defaults. Imported npm packages still need their installed declarations. Supported statically imported TypeScript child components validate required props and prop types. Dynamic components, some import forms and heuristic template positions remain limitations. See the <a href="typecheck.html">checking guide</a>.</p>
-<h2 id="project-manager-course-for-flaxon-030">Project manager course for Flaxon 0.3.0</h2>
-<p>The <a href="../fullstack/project-manager/index.html">recording ebook</a> uses published 0.3.0 dependencies and teaches incremental edits, modules, scoped CSS, ORM models, migrations, Admin/CMS, PWA and deployment. Its companion PDF follows the same release instructions. Start with chapter 1; do not install old vendored preview wheels from a historical course checkout.</p>
+<h2 id="project-manager-course-for-flaxon-040">Project manager course for Flaxon 0.4.0</h2>
+<p>The <a href="../fullstack/project-manager/index.html">recording ebook</a> uses published 0.4.0 dependencies and teaches incremental edits, modules, scoped CSS, ORM models, migrations, Admin/CMS, PWA and deployment. Its companion PDF follows the same release instructions. Start with chapter 1; do not install old vendored preview wheels from a historical course checkout.</p>
 <p>Admin setup now accepts your chosen nonempty password up to 128 characters. In development it does not warn about strength; in production it recommends a stronger password without blocking creation. Confirmation must match. This applies to <code>setup-admin</code> and <code>createsuperuser</code>; web password validation remains separate. See <a href="admin-cms.html#generated-project-admin-setup">Admin setup</a>.</p></article>
 </main></div><div id="footer"></div></body></html>

@@ -200,9 +200,9 @@ $ flaxon --version
 Flaxon 0.1.4
 ```
 
-## Updated starter workflow (next release)
+## Starter workflow
 
-The changes in [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
+The project layout changes from [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) are included in the published package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
 
 After creating the project, use its interpreter directly; activation is optional:
 

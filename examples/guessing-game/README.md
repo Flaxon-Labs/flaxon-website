@@ -49,7 +49,7 @@ Enter your own Admin username, email, and strong password when prompted. Passwor
 
 The `.python-version` file selects Python 3.12 on Render and allows its latest available security patch. Keep your local Python installation updated as well.
 
-The requirements install Flaxon 0.3.0 and Teloce-Py 0.3.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.
+The requirements install Flaxon 0.4.0 and Teloce-Py 0.4.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.
 
 ## 2. Understand the SPA and API
 
@@ -549,13 +549,13 @@ export function readResult(round: StoredRound) {
     </section>
 </template>
 
-<script>
+<script lang="ts">
 import { loadRounds, saveRound, removeRound, startRound, readRound, sendGuess } from "../client.ts";
 
 export default {
     data() {
         return {
-            round: null,
+            round: null as any,
             guess: "",
             message: "Start a game to play.",
             storageWarning: "",
@@ -581,7 +581,7 @@ export default {
                 : "This round has finished. See your results or start a new game.";
         } catch (error) {
             removeRound(savedRound.id);
-            this.message = `${error.message} Start a new game.`;
+            this.message = `${error instanceof Error ? error.message : String(error)} Start a new game.`;
         } finally {
             this.busy = false;
         }
@@ -601,7 +601,7 @@ export default {
                 this.message = "Your number is ready. You have 10 guesses.";
                 this.rememberRound();
             } catch (error) {
-                this.message = error.message;
+                this.message = error instanceof Error ? error.message : String(error);
             } finally {
                 this.busy = false;
             }
@@ -629,7 +629,7 @@ export default {
                     this.message = `Try ${serverRound.hint}. ${10 - serverRound.attempts} guesses left.`;
                 }
             } catch (error) {
-                this.message = error.message;
+                this.message = error instanceof Error ? error.message : String(error);
             } finally {
                 this.busy = false;
             }
@@ -795,18 +795,18 @@ async def get_result(request: Request, game_id: str):
     </section>
 </template>
 
-<script>
+<script lang="ts">
 import { loadRounds, readResult } from "../../../game/ui/client.ts";
 
 export default {
     data() {
-        return { results: [], loading: false, error: "" };
+        return { results: [] as any[], loading: false, error: "" };
     },
     mounted() {
         this.refreshResults();
     },
     methods: {
-        describeResult(result) {
+        describeResult(result: any) {
             const outcome = result.outcome === "won" ? "Won" : "Lost";
             const unit = result.attempts === 1 ? "guess" : "guesses";
             const completed = new Date(result.completed_at * 1000).toLocaleString();
@@ -816,16 +816,16 @@ export default {
             if (this.loading) return;
             this.loading = true;
             this.error = "";
-            this.results = [];
+            this.results = [] as any[];
             try {
                 const savedRounds = loadRounds().filter((round) => round.outcome !== "playing");
-                const verifiedResults = [];
+                const verifiedResults: any[] = [];
                 for (const round of savedRounds) {
                     verifiedResults.push(await readResult(round));
                 }
                 this.results = verifiedResults;
             } catch (error) {
-                this.error = error.message;
+                this.error = error instanceof Error ? error.message : String(error);
             } finally {
                 this.loading = false;
             }
@@ -867,8 +867,8 @@ services:
 ### `requirements.txt`
 
 ```text
-flaxon[standard,admin]==0.3.0
-teloce-py==0.3.0
+flaxon[standard,admin]==0.4.0
+teloce-py==0.4.0
 minifyjs==0.1.3
 ```
 
@@ -1209,7 +1209,7 @@ You now have a complete SPA with a protected administration interface and a repr
 
 [Next lesson: Teloce and Flaxon API guide](12-teloce-flaxon-apis.html) · [Course contents](index.html)
 
-## Type checking with Flaxon 0.3.0
+## Type checking with Flaxon 0.4.0
 
 ```bash
 python management.py typecheck

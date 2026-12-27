@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Build a Discord Clone + Bot Platform on Flaxon — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Build a Discord Clone + Bot Platform on Flaxon — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Build a Discord Clone + Bot Platform on Flaxon</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/index.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/index.md" download>Markdown</a></p><h1 id="build-a-discord-clone-bot-platform-on-flaxon">Build a Discord Clone + Bot Platform on Flaxon</h1>
+<p>This is a <strong>hands-on</strong> course. You start from an empty directory, run
+<code>flaxon new</code>, and build the whole system yourself — lesson by lesson. Every
+lesson tells you exactly <strong>what to create</strong>, <strong>what code to add</strong>, and <strong>how to
+verify</strong> it before moving on.</p>
+<p>The finished, tested result lives in
+<a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/examples/discord_clone"><code>examples/discord_clone/</code></a>. Treat it as the
+reference answer when you get stuck — not as the thing you read first.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<ul>
+<li>Python 3.11+</li>
+<li><code>pip install flaxon</code> (or a checkout of this repository)</li>
+<li>Redis — <strong>only</strong> required by Lesson 11 (multi-worker). Everything before that
+  runs on SQLite with an in-memory broadcaster.</li>
+</ul>
+<h2 id="how-each-lesson-is-laid-out">How each lesson is laid out</h2>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Goal</strong></td>
+<td>The single increment this lesson adds.</td>
+</tr>
+<tr>
+<td><strong>System design</strong></td>
+<td>A diagram plus the senior-engineer reasoning behind the decision.</td>
+</tr>
+<tr>
+<td><strong>Steps</strong></td>
+<td>Files to create and code to add, in order.</td>
+</tr>
+<tr>
+<td><strong>Verify</strong></td>
+<td>A command or request that proves the increment works.</td>
+</tr>
+<tr>
+<td><strong>Why this way</strong></td>
+<td>The trade-off you would defend in a design review.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-build-track">The build track</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Lesson</th>
+<th>You add</th>
+<th>Verify with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Overview</td>
+<td>the mental model</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Scaffold</td>
+<td><code>flaxon new</code>, settings, app factory</td>
+<td><code>runserver</code> boots</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Data model</td>
+<td><code>models.py</code> + migrations</td>
+<td><code>makemigrations</code> / <code>migrate</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Context &amp; DI</td>
+<td><code>context.py</code>, <code>requires("ctx")</code></td>
+<td>startup failure when missing</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Authentication</td>
+<td><code>services/auth.py</code>, <code>modules/accounts.py</code></td>
+<td>register → <code>me</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Servers &amp; channels</td>
+<td>permission bitmask, <code>services/access.py</code></td>
+<td>create server, join by invite</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Messages</td>
+<td><code>services/messages.py</code>, <code>modules/messages.py</code></td>
+<td>send + cursor pagination</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Bot tokens &amp; commands</td>
+<td><code>services/tokens.py</code>, bot CRUD</td>
+<td>token shown once, <code>/ping</code> invokes</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Bot events</td>
+<td>subscriptions, idempotent delivery</td>
+<td>2 messages → exactly 2 deliveries</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Realtime hub</td>
+<td><code>ChannelHub</code>, WebSocket module</td>
+<td>live message + presence</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Multi-worker</td>
+<td>Redis broadcaster topology</td>
+<td>2 hubs share one broadcaster</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Admin</td>
+<td><code>admin.py</code> registrations</td>
+<td><code>/admin/</code> moderates models</td>
+</tr>
+<tr>
+<td>13</td>
+<td>CMS</td>
+<td>announcement content type</td>
+<td><code>/admin/cms/</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>The SPA</td>
+<td><code>ui/</code> shell, types, API client</td>
+<td><code>/</code> returns the app shell</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Wiring the UI</td>
+<td>WebSocket layer, components</td>
+<td>end-to-end in the browser</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Security review</td>
+<td>CSRF, rate limits, isolation audit</td>
+<td>security tests pass</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Seed &amp; run</td>
+<td><code>seed.py</code></td>
+<td>idempotent second run</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Testing</td>
+<td><code>tests/</code> + <code>conftest.py</code></td>
+<td>full suite green</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Deployment</td>
+<td>env, workers, hardening</td>
+<td>production checklist</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-system-at-a-glance">The system at a glance</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    subgraph Browser
+        SPA["Teloce SPA (ui/)"]
+    end
+
+    subgraph Flaxon["Flaxon process"]
+        MODS["API modules: accounts / servers / messages / bots"]
+        RT["Realtime WebSocket module"]
+        SVC["services/: auth, access, messages, bots, tokens"]
+        CTX["AppContext (DI): csrf, rate limit, hub"]
+        HUB["ChannelHub: presence, typing, fan-out"]
+    end
+
+    DB[("SQLite dev / Postgres prod")]
+    BC{{"Broadcaster&lt;br/&gt;memory dev / Redis prod"}}
+    ADMIN["Flaxon Admin + CMS"]
+
+    SPA --&gt;|JSON| MODS
+    SPA --&gt;|WebSocket| RT
+    MODS --&gt; SVC
+    RT --&gt; HUB
+    CTX --&gt; HUB
+    SVC --&gt; DB
+    HUB --&gt; BC
+    BC -.-&gt;|"fan-out to other workers"| HUB
+    ADMIN --&gt; DB
+</code></pre></div>
+<p>Two structural decisions drive everything:</p>
+<ol>
+<li><strong>The live layer is not the source of truth.</strong> Messages are durable rows;
+   WebSocket traffic is a projection you can always rebuild from history. Only
+   presence and typing are genuinely ephemeral, and they are never persisted.</li>
+<li><strong>Bots are data, not code.</strong> A bot is a row with tokens, commands, and
+   subscriptions; handlers are functions you register in your own process. No
+   user-supplied code ever executes, which is what makes the platform safe.</li>
+</ol>
+<h2 id="conventions-used-throughout">Conventions used throughout</h2>
+<ul>
+<li><strong>Collection routes carry a trailing slash</strong> (<code>POST /api/servers/</code>). Flaxon
+  mounts module root routes with one; calling without it hits the SPA catch-all.</li>
+<li>Every mutating route calls <code>require_csrf(ctx, request)</code> first.</li>
+<li>Secrets come only from <code>.env</code> (gitignored); never committed.</li>
+<li>The broadcaster is in-memory by default; <code>REDIS_URL</code> switches to Redis.</li>
+</ul>
+<h2 id="ready">Ready?</h2>
+<p>Start with <a href="01-overview.html">Lesson 1 — Overview</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

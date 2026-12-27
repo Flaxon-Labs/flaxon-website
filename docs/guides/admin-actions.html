@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Admin actions — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Admin actions — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Admin actions</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/admin-actions.md">Framework source</a> · <a href="../../content/framework/docs/guides/admin-actions.md" download>Markdown</a></p><h1 id="admin-actions">Admin actions</h1>
+<p>Flaxon Admin actions are reusable, class-based operations that an operator runs
+from a model's change list: approve orders, export CSV, retry a job, and so on.
+An <code>Action</code> bundles a label, prompt fields, a confirmation message, a scope,
+authorization, an optional background mode, a result type and an audit entry.</p>
+<p>Actions are <strong>additive</strong>: registration never changes the legacy
+<code>register(Model, actions={...})</code> callables or the CMS <code>ContentType.register_action</code>
+API. Every action runs behind CSRF protection and is capped by
+<code>AdminConfig(action_bulk_limit=...)</code>.</p>
+<h2 id="a-minimal-action">A minimal action</h2>
+<p>The example below is executed by <code>tests/docs/test_admin_actions_docs.py</code>.
+<code>Order</code> is any registered model.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Action</span><span class="p">,</span> <span class="n">ActionResult</span><span class="p">,</span> <span class="n">BULK</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">MarkReviewed</span><span class="p">(</span><span class="n">Action</span><span class="p">):</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"mark_reviewed"</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="s2">"Mark reviewed"</span>
+    <span class="n">confirmation</span> <span class="o">=</span> <span class="s2">"Mark the selected orders as reviewed?"</span>
+    <span class="n">scope</span> <span class="o">=</span> <span class="n">BULK</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">context</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">ActionResult</span><span class="o">.</span><span class="n">ok</span><span class="p">(</span><span class="s2">"Reviewed"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"ids"</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="n">ids</span><span class="p">)})</span>
+
+<span class="n">action</span> <span class="o">=</span> <span class="n">MarkReviewed</span><span class="p">()</span>
+<span class="n">dashboard</span><span class="o">.</span><span class="n">register_action</span><span class="p">(</span><span class="n">action</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">Order</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">action</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"mark_reviewed"</span>
+<span class="k">assert</span> <span class="n">action</span><span class="o">.</span><span class="n">scope</span> <span class="o">==</span> <span class="n">BULK</span>
+</code></pre></div>
+<p><code>register_action(action, model=...)</code> attaches the action to that model's action
+selector and tracks it by name for background execution. Omit <code>model</code> to keep a
+standalone action available only via the registry.</p>
+<h2 id="prompt-fields-and-confirmation">Prompt fields and confirmation</h2>
+<p>Prompts ask the operator for input before an action runs. Values are validated
+and coerced by <code>Prompt.clean()</code>; invalid input is rejected with HTTP 400 before
+<code>handle()</code> runs. The <code>confirmation</code> text is shown in the browser's confirm
+dialog.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Prompt</span>
+
+<span class="n">prompts</span> <span class="o">=</span> <span class="p">[</span><span class="n">Prompt</span><span class="p">(</span><span class="s2">"mode"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">(</span><span class="s2">"fast"</span><span class="p">,</span> <span class="s2">"slow"</span><span class="p">),</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+<span class="k">assert</span> <span class="n">prompts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">clean</span><span class="p">(</span><span class="s2">"fast"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"fast"</span>
+<span class="k">assert</span> <span class="n">prompts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()[</span><span class="s2">"choices"</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"fast"</span><span class="p">,</span> <span class="s2">"slow"</span><span class="p">]</span>
+</code></pre></div>
+<h2 id="the-two-shipped-examples">The two shipped examples</h2>
+<p><code>ApproveOrders</code> marks selected records as approved and reports failures per
+record. <code>ExportCsv</code> downloads selected records as a spreadsheet-injection-safe
+CSV (cells beginning with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> are prefixed with <code>'</code>).</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ApproveOrders</span><span class="p">,</span> <span class="n">ExportCsv</span>
+
+<span class="n">approve</span> <span class="o">=</span> <span class="n">ApproveOrders</span><span class="p">()</span>
+<span class="n">export</span> <span class="o">=</span> <span class="n">ExportCsv</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">approve</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"approve_orders"</span>
+<span class="k">assert</span> <span class="n">export</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"export_csv"</span>
+<span class="k">assert</span> <span class="n">approve</span><span class="o">.</span><span class="n">to_schema</span><span class="p">()[</span><span class="s2">"confirmation"</span><span class="p">]</span>
+</code></pre></div>
+<p>Both examples work end to end in <code>tests/integration/test_admin_actions_api.py</code>,
+and the browser flow is captured from a real running app in
+<code>tests/browser/test_admin_actions_browser.py</code>:</p>
+<p><img alt="Admin actions in a real browser" src="https://github.com/aldanedev-create/flaxon/raw/8555c0d3d163239ad921b5655bb8469fc525b644/docs/assets/readme/admin-actions.png"/></p>
+<h2 id="authorization-and-safety">Authorization and safety</h2>
+<p>Override <code>can_run()</code> for object-aware authorization. Returning <code>False</code> yields
+HTTP 403 with no side effects. Legacy permission checks still apply, so access
+is denied if either layer rejects the user.</p>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ManagersOnly</span><span class="p">(</span><span class="n">MarkReviewed</span><span class="p">):</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"managers_only"</span>
+    <span class="n">permission</span> <span class="o">=</span> <span class="s2">"order.managers_only_order"</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">can_run</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">user</span><span class="p">,</span> <span class="n">dashboard</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"manager"</span> <span class="ow">in</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">"roles"</span><span class="p">,</span> <span class="p">[])</span>
+
+<span class="n">guarded</span> <span class="o">=</span> <span class="n">ManagersOnly</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">guarded</span><span class="o">.</span><span class="n">permission</span> <span class="o">==</span> <span class="s2">"order.managers_only_order"</span>
+</code></pre></div>
+<p>Unauthorized users get 403 and no side effects; failures are reported per
+record; bulk size is capped by <code>AdminConfig(action_bulk_limit=...)</code>; and each
+run writes a full entry to the immutable audit log.</p>
+<h2 id="result-types-and-background-execution">Result types and background execution</h2>
+<p><code>handle()</code> returns one of four result types:</p>
+<table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Factory</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>message</td>
+<td><code>ActionResult.ok("Done")</code></td>
+<td>Redirect back to the change list</td>
+</tr>
+<tr>
+<td>redirect</td>
+<td><code>ActionResult.redirect(url)</code></td>
+<td>Redirect to a custom URL</td>
+</tr>
+<tr>
+<td>download</td>
+<td><code>ActionResult.download(name, content)</code></td>
+<td>Stream a file attachment</td>
+</tr>
+<tr>
+<td>danger</td>
+<td><code>ActionResult.danger("Failed", errors=[...])</code></td>
+<td>Report a failed result</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.actions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ActionResult</span>
+
+<span class="k">assert</span> <span class="n">ActionResult</span><span class="o">.</span><span class="n">ok</span><span class="p">(</span><span class="s2">"Done"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"message"</span>
+<span class="k">assert</span> <span class="n">ActionResult</span><span class="o">.</span><span class="n">redirect</span><span class="p">(</span><span class="s2">"/admin/order"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"redirect"</span>
+<span class="k">assert</span> <span class="n">ActionResult</span><span class="o">.</span><span class="n">download</span><span class="p">(</span><span class="s2">"x.csv"</span><span class="p">,</span> <span class="s2">"a,b</span><span class="se">\n</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"download"</span>
+<span class="k">assert</span> <span class="n">ActionResult</span><span class="o">.</span><span class="n">danger</span><span class="p">(</span><span class="s2">"Failed"</span><span class="p">)</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"danger"</span>
+</code></pre></div>
+<p>Set <code>background = True</code> to enqueue the action onto the existing durable job
+system instead of running it inline. The queued payload carries the action name,
+model, ids and cleaned prompt values, and <code>dashboard.run_action_job(payload)</code>
+executes it without an HTTP request.</p></article>
+</main></div><div id="footer"></div></body></html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Admin extensions with Teloce — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Admin extensions with Teloce — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Admin extensions with Teloce</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/admin-extensions.md">Framework source</a> · <a href="../../content/framework/docs/guides/admin-extensions.md" download>Markdown</a></p><h1 id="admin-extensions-with-teloce">Admin extensions with Teloce</h1>
+<p>An admin extension adds <strong>custom fields, dashboard cards, tools and pages</strong> to the
+Flaxon admin. The UI is written as Teloce <code>.vel</code> single-file components, which are
+compiled by <code>teloce-py</code> — Python only. Extension authors never need Node.js, npm,
+a bundler, or a CDN at build or run time.</p>
+<p>Extensions ship as ordinary Python packages named <code>flaxon-admin-*</code> and are found
+through the <code>flaxon.admin</code> entry-point group.</p>
+<h2 id="what-the-admin-does-for-you">What the admin does for you</h2>
+<ul>
+<li>Compiles every <code>ui/*.vel</code> file once at startup and serves it from
+  <code>&lt;admin&gt;/extensions/assets/&lt;name&gt;.js</code> as a same-origin ES module.</li>
+<li>Renders cards and pages on the server first, then mounts the component in the
+  browser (progressive enhancement).</li>
+<li>Escapes every prop it writes into HTML, and keeps the admin's session,
+  permission and CSRF rules for extension pages.</li>
+<li>Registers one dashboard card per model that uses your field, through the
+  <code>model_registered</code> hook.</li>
+</ul>
+<h2 id="build-a-custom-field-in-about-20-lines">Build a custom field in about 20 lines</h2>
+<p>A field is a <code>TeloceField</code>: a normal <code>Field</code> (so validation, sorting and
+permissions still work) plus a component and a plain-HTML fallback. The component
+receives <code>name</code>, <code>label</code>, <code>required</code> and the current <code>value</code> as props, and must
+render a real control carrying the <code>name</code> prop so the form submits.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">Component</span><span class="p">,</span> <span class="n">TeloceField</span>
+
+<span class="n">SENTIMENT</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">&lt;template&gt;</span>
+<span class="s2">  &lt;fieldset :data-field="name"&gt;&lt;legend&gt;{{ label }}&lt;/legend&gt;</span>
+<span class="s2">    &lt;label v-for="option in options" :key="option.value"&gt;&lt;input type="radio" :name="name" :value="option.value" @change="pick(option.value)"&gt;{{ option.label }}&lt;/label&gt;</span>
+<span class="s2">  &lt;/fieldset&gt;</span>
+<span class="s2">&lt;/template&gt;</span>
+<span class="s2">&lt;script lang="ts"&gt;</span>
+<span class="s2">export default { props: { name: String, label: String, value: String, options: Array }, methods: { pick(value: string) { this.value = value; this.$emit("change", value); } } };</span>
+<span class="s2">&lt;/script&gt;</span>
+<span class="s2">"""</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SentimentField</span><span class="p">(</span><span class="n">TeloceField</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">):</span>
+        <span class="n">choices</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"happy"</span><span class="p">,</span> <span class="s2">"Happy"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"neutral"</span><span class="p">,</span> <span class="s2">"Neutral"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"sad"</span><span class="p">,</span> <span class="s2">"Sad"</span><span class="p">)]</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">Component</span><span class="p">(</span><span class="s2">"sentiment"</span><span class="p">,</span> <span class="n">SENTIMENT</span><span class="p">),</span> <span class="n">fallback</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span> <span class="n">fallback_choices</span><span class="o">=</span><span class="n">choices</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
+
+
+<span class="n">field</span> <span class="o">=</span> <span class="n">SentimentField</span><span class="p">(</span><span class="s2">"sentiment"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"How was it?"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">field</span><span class="o">.</span><span class="n">schema_entry</span><span class="p">()[</span><span class="s2">"component"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"sentiment"</span>
+</code></pre></div>
+<p>Use it exactly like a built-in field:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Text</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Feedback</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Your Tortoise model, shown here as a placeholder."""</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">FeedbackResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Feedback</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"comment"</span><span class="p">),</span> <span class="n">SentimentField</span><span class="p">(</span><span class="s2">"sentiment"</span><span class="p">)</span><span class="o">.</span><span class="n">sortable</span><span class="p">()]</span>
+</code></pre></div>
+<p><code>fallback="select"</code> (or <code>"text"</code> / <code>"number"</code>) keeps the form usable before the
+bundle mounts and when JavaScript is disabled. Validate the value in Python by
+overriding <code>validation_field()</code> or passing <code>rules(...)</code>; the browser is never the
+only guard.</p>
+<h2 id="cards-pages-and-tools">Cards, pages and tools</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminExtension</span><span class="p">,</span> <span class="n">Component</span><span class="p">,</span> <span class="n">ExtensionPage</span><span class="p">,</span> <span class="n">TeloceCard</span><span class="p">,</span> <span class="n">Tool</span>
+
+<span class="n">CARD</span> <span class="o">=</span> <span class="s2">"""&lt;template&gt;&lt;p class="signups"&gt;{{ data.value }} signups&lt;/p&gt;&lt;/template&gt;"""</span>
+<span class="n">PAGE</span> <span class="o">=</span> <span class="s2">"""&lt;template&gt;&lt;h2&gt;{{ title }}&lt;/h2&gt;&lt;p&gt;{{ models.length }} models&lt;/p&gt;&lt;/template&gt;"""</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SignupsCard</span><span class="p">(</span><span class="n">TeloceCard</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">model</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">"Signups"</span><span class="p">,</span> <span class="n">Component</span><span class="p">(</span><span class="s2">"signups"</span><span class="p">,</span> <span class="n">CARD</span><span class="p">),</span> <span class="n">calculate</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">count</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="n">model</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">count</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">now</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">{</span><span class="s2">"value"</span><span class="p">:</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">()}</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ReportsPage</span><span class="p">(</span><span class="n">ExtensionPage</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="s2">"reports"</span><span class="p">,</span> <span class="n">Component</span><span class="p">(</span><span class="s2">"reports"</span><span class="p">,</span> <span class="n">PAGE</span><span class="p">),</span> <span class="n">permission</span><span class="o">=</span><span class="s2">"admin.view_reports"</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AnalyticsExtension</span><span class="p">(</span><span class="n">AdminExtension</span><span class="p">):</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"analytics"</span>
+    <span class="n">label</span> <span class="o">=</span> <span class="s2">"Analytics"</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">dashboard</span><span class="p">):</span>
+        <span class="n">dashboard</span><span class="o">.</span><span class="n">register_permission</span><span class="p">(</span><span class="s2">"admin.view_reports"</span><span class="p">,</span> <span class="s2">"View reports"</span><span class="p">,</span> <span class="n">category</span><span class="o">=</span><span class="s2">"Extensions"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">pages</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">ReportsPage</span><span class="p">()]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">tools</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[</span><span class="n">Tool</span><span class="p">(</span><span class="s2">"Reports"</span><span class="p">,</span> <span class="n">ReportsPage</span><span class="p">(),</span> <span class="n">icon</span><span class="o">=</span><span class="s2">"fa-chart-line"</span><span class="p">)]</span>
+</code></pre></div>
+<ul>
+<li><code>TeloceCard</code> calculates in Python (SQL through the ORM) and passes a
+  JSON-serialisable dict as the <code>data</code> prop. Rendering happens in the component.</li>
+<li><code>ExtensionPage</code> is mounted through <code>AdminDashboard.add_view</code>, so it keeps the
+  permission check, CSRF check and navigation entry. Set an explicit
+  <code>permission</code> — <code>admin.view_dashboard</code> is the default.</li>
+<li><code>Tool</code> is a dashboard shortcut to a page. It does no work on the index, so
+  adding tools cannot slow the dashboard down.</li>
+<li><code>model_registered(dashboard, admin_model)</code> runs for models registered <em>after</em>
+  the extension loaded. Use it to add per-model cards; that is how the example
+  plugin adds one card per rated model.</li>
+</ul>
+<h2 id="discovery-and-configuration">Discovery and configuration</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminConfig</span>
+
+<span class="n">config</span> <span class="o">=</span> <span class="n">AdminConfig</span><span class="p">(</span><span class="n">disabled_extensions</span><span class="o">=</span><span class="p">(</span><span class="s2">"analytics"</span><span class="p">,))</span>
+<span class="k">assert</span> <span class="n">config</span><span class="o">.</span><span class="n">enable_extensions</span> <span class="ow">and</span> <span class="n">config</span><span class="o">.</span><span class="n">disabled_extensions</span> <span class="o">==</span> <span class="p">(</span><span class="s2">"analytics"</span><span class="p">,)</span>
+</code></pre></div>
+<p>Only distributions whose name starts with <code>flaxon-admin-</code> are auto-discovered;
+other entry points in the <code>flaxon.admin</code> group are ignored with a warning. Pass
+explicit instances with <code>AdminConfig(extensions=[AnalyticsExtension()])</code>, or turn
+discovery off entirely with <code>AdminConfig(enable_extensions=False)</code>.</p>
+<h2 id="package-it">Package it</h2>
+<div class="highlight"><pre><span></span><code><span class="k">[project]</span>
+<span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flaxon-admin-analytics"</span>
+<span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"0.1.0"</span>
+<span class="n">dependencies</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"flaxon&gt;=0.3.2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"teloce-py&gt;=0.3.4"</span><span class="p">]</span>
+
+<span class="k">[project.entry-points.</span><span class="s2">"flaxon.admin"</span><span class="k">]</span>
+<span class="n">analytics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flaxon_admin_analytics:AnalyticsExtension"</span>
+
+<span class="k">[tool.setuptools.package-data]</span>
+<span class="n">flaxon_admin_analytics</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"ui/*.vel"</span><span class="p">]</span>
+</code></pre></div>
+<p>Place components in <code>&lt;package&gt;/ui/</code>; <code>AdminExtension.component("name.vel")</code> resolves
+them and refuses paths outside the package.</p>
+<h2 id="the-complete-example-plugin">The complete example plugin</h2>
+<p><code>examples/flaxon_admin_rating</code> is a working <code>flaxon-admin-rating</code> package:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon_admin_rating</span><span class="w"> </span><span class="kn">import</span> <span class="n">RatingExtension</span><span class="p">,</span> <span class="n">RatingField</span>
+
+<span class="n">extension</span> <span class="o">=</span> <span class="n">RatingExtension</span><span class="p">()</span>
+<span class="k">assert</span> <span class="n">extension</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"rating"</span>
+<span class="k">assert</span> <span class="n">RatingField</span><span class="p">(</span><span class="s2">"rating"</span><span class="p">)</span><span class="o">.</span><span class="n">component</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"rating"</span>
+</code></pre></div>
+<p>It contributes a 1–5 star <code>RatingField</code>, an average/distribution <code>RatingCard</code>, a
+"Rating insights" page and a dashboard tool, and registers the
+<code>admin.view_ratings</code> permission. Install and run it:</p>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>examples/flaxon_admin_rating
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+python<span class="w"> </span>-m<span class="w"> </span>flaxon<span class="w"> </span>run<span class="w"> </span>app:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+</code></pre></div>
+<p>Open <code>http://127.0.0.1:8000/admin/login</code> and sign in with <code>admin</code> / <code>Admin123!</code>.
+The Products form shows the star control, the dashboard shows the card and tool,
+and <code>/admin/ratings</code> lists every rated model.</p>
+<h2 id="limits-worth-knowing">Limits worth knowing</h2>
+<ul>
+<li><strong>Teloce's static renderer interpolates text and repeats <code>v-for</code> blocks, but it
+  does not evaluate dynamic attribute bindings</strong> (<code>:name</code>, <code>:checked</code>,
+  <code>:data-x</code>). Cards and pages therefore use interpolated attributes; form fields
+  rely on the HTML fallback until the component mounts. The browser bundle applies
+  the real bindings.</li>
+<li><strong>Extensions are trusted code.</strong> They run inside your process and can import
+  anything. Discovery is restricted to <code>flaxon-admin-*</code> packages, but installing
+  one is a deliberate act. There is no sandbox.</li>
+<li><strong>Assets are same-origin and authenticated.</strong> The bundle and components require
+  a signed-in user with <code>admin.view_dashboard</code>; nothing is fetched from a CDN.</li>
+<li><strong>Props are data, not markup.</strong> Values are JSON-encoded and HTML-escaped before
+  they reach an attribute, and Teloce renders text through text nodes.</li>
+<li>The extension bundle is one ES module per component plus a small loader. It is
+  loaded on every admin page (cached with an <code>ETag</code>), so keep components small.</li>
+</ul>
+<h2 id="verify-it">Verify it</h2>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/unit/test_admin_extensions.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/integration/test_admin_extensions_api.py<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>tests/browser/test_admin_extensions_browser.py<span class="w"> </span>-q<span class="w"> </span>--no-cov<span class="w"> </span>-o<span class="w"> </span><span class="nv">addopts</span><span class="o">=</span><span class="s2">""</span>
+python<span class="w"> </span>scripts/generate_admin_extension_docs.py<span class="w"> </span>--check
+</code></pre></div>
+<p>The browser test drives the real admin under uvicorn: it logs in, checks the
+server-rendered card, opens the extension page, clicks a star, submits the form,
+and asserts the saved value — with no console errors and no external requests.</p></article>
+</main></div><div id="footer"></div></body></html>

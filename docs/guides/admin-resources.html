@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Declarative admin resources — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Declarative admin resources — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Declarative admin resources</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/admin-resources.md">Framework source</a> · <a href="../../content/framework/docs/guides/admin-resources.md" download>Markdown</a></p><h1 id="declarative-admin-resources">Declarative admin resources</h1>
+<p>A <code>Resource</code> turns a model into a full admin without hand-writing views. It is
+<strong>additive</strong>: <code>admin.register(Model, list_display=[...], ...)</code> keeps working
+exactly as before, and every option below maps onto the existing registry.</p>
+<h2 id="a-model-becomes-an-admin-in-under-ten-lines">A model becomes an admin in under ten lines</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Text</span><span class="p">,</span> <span class="n">Email</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">CustomerResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Customer</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">searchable</span><span class="p">(),</span> <span class="n">Email</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)]</span>
+
+<span class="n">dashboard</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">CustomerResource</span><span class="p">)</span>
+</code></pre></div>
+<p><code>dashboard.register(CustomerResource)</code> derives <code>fields</code>, <code>list_display</code>,
+<code>search_fields</code>, <code>list_filter</code>, <code>readonly_fields</code> and the admin URL name from
+the declaration. The generated routes are the same ones the legacy registry
+uses: <code>/admin/customer</code>, <code>/admin/customer/add</code>, <code>/admin/customer/&lt;id&gt;/edit</code>.</p>
+<h2 id="fields-options-and-server-side-rules">Fields, options and server-side rules</h2>
+<p>Every field validates on the server with the same <code>flaxon.validation</code> field the
+JSON API uses. Declarations stay readable because options are fluent:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Number</span><span class="p">,</span> <span class="n">Select</span><span class="p">,</span> <span class="n">Text</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OrderResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Order</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Text</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">min_length</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">searchable</span><span class="p">()</span><span class="o">.</span><span class="n">sortable</span><span class="p">(),</span>
+        <span class="n">Select</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[(</span><span class="s2">"new"</span><span class="p">,</span> <span class="s2">"New"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"paid"</span><span class="p">,</span> <span class="s2">"Paid"</span><span class="p">)])</span><span class="o">.</span><span class="n">filterable</span><span class="p">(),</span>
+        <span class="n">Number</span><span class="p">(</span><span class="s2">"total"</span><span class="p">,</span> <span class="n">minimum</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">help</span><span class="p">(</span><span class="s2">"Order value"</span><span class="p">)</span><span class="o">.</span><span class="n">show_on_index</span><span class="p">(),</span>
+        <span class="n">Text</span><span class="p">(</span><span class="s2">"internal_note"</span><span class="p">)</span><span class="o">.</span><span class="n">readonly</span><span class="p">()</span><span class="o">.</span><span class="n">show_on_form</span><span class="p">(</span><span class="kc">False</span><span class="p">),</span>
+    <span class="p">]</span>
+
+<span class="n">cleaned</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="n">OrderResource</span><span class="p">()</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span>
+    <span class="p">{</span><span class="s2">"reference"</span><span class="p">:</span> <span class="s2">"ORD-1"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"new"</span><span class="p">,</span> <span class="s2">"total"</span><span class="p">:</span> <span class="s2">"42"</span><span class="p">}</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="n">errors</span> <span class="o">==</span> <span class="p">{}</span>
+<span class="k">assert</span> <span class="n">cleaned</span><span class="p">[</span><span class="s2">"total"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">42</span>
+</code></pre></div>
+<p>Available fluent options: <code>sortable()</code>, <code>searchable()</code>, <code>filterable()</code>,
+<code>readonly()</code>, <code>rules(*validators)</code>, <code>help(text)</code>, <code>show_on_index()</code>,
+<code>show_on_detail()</code>, <code>show_on_form()</code>, and <code>depends_on(field, value)</code>.
+<code>depends_on</code> hides and disables a control until another field has the required
+value; the server still validates every submitted field.</p>
+<h2 id="field-catalogue">Field catalogue</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td><code>Text</code>, <code>Textarea</code>, <code>Slug</code>, <code>Password</code>, <code>Code</code>, <code>Markdown</code> (sanitized)</td>
+</tr>
+<tr>
+<td>Numbers and choices</td>
+<td><code>Number</code>, <code>Currency</code>, <code>Boolean</code>, <code>Select</code>, <code>Badge</code>, <code>Color</code></td>
+</tr>
+<tr>
+<td>Dates and media</td>
+<td><code>Date</code>, <code>DateTime</code>, <code>Image</code>, <code>File</code></td>
+</tr>
+<tr>
+<td>Structured</td>
+<td><code>JSON</code>, <code>KeyValue</code>, <code>Tags</code></td>
+</tr>
+<tr>
+<td>Relations</td>
+<td><code>BelongsTo</code> (async searchable select), <code>HasMany</code> (related table + create), <code>ManyToMany</code> (attach/detach with <code>pivot_fields</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Output is HTML-escaped by default. <code>Markdown</code> additionally sanitizes HTML and
+strips dangerous URL schemes using Flaxon's existing <code>Sanitizer</code>.</p>
+<h2 id="relations-and-the-n1-guard">Relations and the N+1 guard</h2>
+<p>Index columns that follow relations are loaded eagerly, so a page of records
+does not issue one query per row:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">BelongsTo</span><span class="p">,</span> <span class="n">HasMany</span><span class="p">,</span> <span class="n">Text</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">OrderResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Order</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Text</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">)</span><span class="o">.</span><span class="n">show_on_index</span><span class="p">(),</span>
+        <span class="n">BelongsTo</span><span class="p">(</span><span class="s2">"customer"</span><span class="p">)</span><span class="o">.</span><span class="n">show_on_index</span><span class="p">(),</span>
+        <span class="n">HasMany</span><span class="p">(</span><span class="s2">"lines"</span><span class="p">)</span><span class="o">.</span><span class="n">show_on_index</span><span class="p">(),</span>
+    <span class="p">]</span>
+
+<span class="k">assert</span> <span class="n">OrderResource</span><span class="p">()</span><span class="o">.</span><span class="n">select_related_names</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"customer"</span><span class="p">]</span>
+<span class="k">assert</span> <span class="n">OrderResource</span><span class="p">()</span><span class="o">.</span><span class="n">prefetch_related_names</span><span class="p">()</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"lines"</span><span class="p">]</span>
+</code></pre></div>
+<p><code>BelongsTo</code> columns use <code>select_related</code>; <code>HasMany</code> and <code>ManyToMany</code> columns use
+<code>prefetch_related</code>. A query-count regression test asserts the statement count
+stays bounded as the number of rows grows.</p>
+<h2 id="validation-failures">Validation failures</h2>
+<p>A failed form re-renders with per-field messages and writes nothing:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Email</span><span class="p">,</span> <span class="n">Text</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SignupResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Customer</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"name"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span> <span class="n">Email</span><span class="p">(</span><span class="s2">"email"</span><span class="p">)]</span>
+
+<span class="n">cleaned</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="n">SignupResource</span><span class="p">()</span><span class="o">.</span><span class="n">validate</span><span class="p">({</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">:</span> <span class="s2">"bad"</span><span class="p">})</span>
+<span class="k">assert</span> <span class="s2">"email"</span> <span class="ow">in</span> <span class="n">errors</span>
+</code></pre></div></article>
+</main></div><div id="footer"></div></body></html>

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 14 — The SPA: types, API client, and app shell — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 14 — The SPA: types, API client, and app shell — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 14 — The SPA: types, API client, and app shell</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/14-spa.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/14-spa.md" download>Markdown</a></p><h1 id="lesson-14-the-spa-types-api-client-and-app-shell">Lesson 14 — The SPA: types, API client, and app shell</h1>
+<blockquote>
+<p><strong>Track position:</strong> the backend is complete. Now build the browser half with
+Teloce — server-rendered, compiled from <code>ui/</code>, no separate build step.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Three files that define the client contract: <code>ui/types.ts</code> (the JSON shapes),
+<code>ui/api.ts</code> (every endpoint in one place, CSRF included), and <code>ui/app.html</code> (the
+shell that owns application state).</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    T["ui/types.ts&lt;br/&gt;mirrors the API JSON"] --&gt; A["ui/api.ts&lt;br/&gt;endpoints + CSRF + ApiError"]
+    A --&gt; S["ui/app.html&lt;br/&gt;state: servers, channels, messages, socket"]
+    S --&gt; C1["components/AuthScreen.html"]
+    S --&gt; C2["components/ServerSidebar.html"]
+    S --&gt; C3["components/ChannelSidebar.html"]
+    S --&gt; C4["components/MessageView.html"]
+    S --&gt; C5["components/MemberList.html"]
+    S --&gt; C6["components/BotPanel.html"]
+    A --&gt;|"fetch()"| API["/api/*"]
+    S --&gt;|"WebSocket"| WS["/ws"]
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>graph LR
+    SERVER["Flaxon route"] --&gt;|"request.compile('app.html', ctx)"| TELOCE["Teloce compiler"]
+    TELOCE --&gt;|"typecheck + render"| HTML["HTML shipped to the browser"]
+</code></pre></div>
+<p>The shell owns <strong>all</strong> state; components are presentational and communicate with
+props down / events up. There is no client-side store to desync.</p>
+<h2 id="step-1-uitypests">Step 1 — <code>ui/types.ts</code></h2>
+<p>Every interface here mirrors a <code>to_public()</code> method on a model. If they drift,
+<code>python management.py typecheck</code> (Lesson 15) tells you.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// Shared types for the Discord-clone SPA.</span>
+<span class="c1">// These mirror the JSON shapes returned by the /api routes in modules/.</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">username</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">display_name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">avatar_color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">ServerPublic</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">icon_color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">owner_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">invite_code</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">ChannelPublic</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">server_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">topic</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">is_private</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">position</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">MemberView</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="kt">User</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">nickname</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">role_color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">RoleView</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">permissions</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">permission_names</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[];</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">MessagePublic</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">channel_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">author_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">author_bot_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">created_at</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">edited_at</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">BotPublic</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">owner_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">is_enabled</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">BotTokenView</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">label</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">revoked</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">last_used_at</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<h2 id="step-2-uiapits">Step 2 — <code>ui/api.ts</code></h2>
+<p>The header — note the <code>import type</code> block, which is what keeps the client and the
+server honest:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// API client for the Discord-clone example.</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">User</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ServerPublic</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">ChannelPublic</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">MemberView</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">RoleView</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">MessagePublic</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">BotPublic</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">BotTokenView</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./types.ts"</span><span class="p">;</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="nx">csrfToken</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">setCsrf</span><span class="p">(</span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">csrfToken</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">token</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">fetchCsrf</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s2">"/api/auth/csrf-token"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s2">"Could not fetch CSRF token"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">csrfToken</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">token</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">token</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>One request function carries the CSRF header, so no call site can forget it:</p>
+<div class="highlight"><pre><span></span><code><span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">ApiError</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="ne">Error</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">super</span><span class="p">(</span><span class="nx">message</span><span class="p">);</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="nx">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">status</span><span class="p">;</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="nx">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ApiError"</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">body?</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"Content-Type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"application/json"</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">body</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">undefined</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">csrfToken</span><span class="p">)</span><span class="w"> </span><span class="nx">headers</span><span class="p">[</span><span class="s2">"x-csrf-token"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">csrfToken</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">method</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">headers</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">body</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="kc">undefined</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">body</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">text</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">text</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">message</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">data</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">detail</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">message</span><span class="p">))</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="sb">`Request failed (</span><span class="si">${</span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="si">}</span><span class="sb">)`</span><span class="p">;</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">ApiError</span><span class="p">(</span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">T</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Then the grouped endpoints. <strong>Collection routes carry a trailing slash</strong> —
+Flaxon mounts module roots that way, and without it you hit the SPA catch-all
+and get HTML back:</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// NOTE: module root routes mount with a trailing slash, so collection endpoints</span>
+<span class="c1">// use "/api/servers/" / "/api/bots/".</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">servers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">list</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerPublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/api/servers/"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">create</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerPublic</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/api/servers/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">get</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerPublic</span><span class="p">;</span><span class="w"> </span><span class="nx">permissions</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="sb">`/api/servers/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">join</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">invite_code</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="kt">ServerPublic</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/api/servers/join"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">invite_code</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">members</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">MemberView</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="sb">`/api/servers/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">/members`</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">channels</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">ChannelPublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="sb">`/api/servers/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">/channels`</span><span class="p">),</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">history</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">channelId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">before?</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">limit?</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">q</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">before</span><span class="p">)</span><span class="w"> </span><span class="nx">q</span><span class="p">.</span><span class="nx">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">before</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">limit</span><span class="p">)</span><span class="w"> </span><span class="nx">q</span><span class="p">.</span><span class="nx">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">limit</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">qs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URLSearchParams</span><span class="p">(</span><span class="nx">q</span><span class="p">).</span><span class="nx">toString</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">MessagePublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="sb">`/api/channels/</span><span class="si">${</span><span class="nx">channelId</span><span class="si">}</span><span class="sb">/messages?</span><span class="si">${</span><span class="nx">qs</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">send</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">channelId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">MessagePublic</span><span class="p">;</span><span class="w"> </span><span class="nx">bot_messages</span><span class="o">:</span><span class="w"> </span><span class="kt">MessagePublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">      </span><span class="s2">"POST"</span><span class="p">,</span>
+<span class="w">      </span><span class="sb">`/api/channels/</span><span class="si">${</span><span class="nx">channelId</span><span class="si">}</span><span class="sb">/messages`</span><span class="p">,</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">content</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">bots</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">list</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">BotPublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"GET"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/api/bots/"</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">create</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">description?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">bot</span><span class="o">:</span><span class="w"> </span><span class="kt">BotPublic</span><span class="p">;</span><span class="w"> </span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="s2">"/api/bots/"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="p">,</span><span class="w"> </span><span class="nx">description</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">invoke</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">channel_id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">command</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">args?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">    </span><span class="nx">request</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">invocation</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">unknown</span><span class="o">&gt;</span><span class="p">;</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="kt">MessagePublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">      </span><span class="s2">"POST"</span><span class="p">,</span>
+<span class="w">      </span><span class="sb">`/api/bots/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">/invoke`</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">payload</span><span class="p">,</span>
+<span class="w">    </span><span class="p">),</span>
+<span class="p">};</span>
+</code></pre></div>
+<p><code>messages.send</code> returns <strong>both</strong> the user's message and any bot replies —
+Lesson 9's <code>bot_messages</code>. The client renders them identically.</p>
+<h2 id="step-3-uiapphtml-the-shell">Step 3 — <code>ui/app.html</code>, the shell</h2>
+<p>Template first — the whole layout is a set of components with explicit
+props/events:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">template</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">AuthScreen</span> <span class="na">v-if</span><span class="o">=</span><span class="s">"!currentUser"</span> <span class="err">@</span><span class="na">authenticated</span><span class="o">=</span><span class="s">"onAuthenticated"</span> <span class="p">/&gt;</span>
+
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">v-else</span> <span class="na">class</span><span class="o">=</span><span class="s">"app"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">ServerSidebar</span>
+      <span class="na">:servers</span><span class="o">=</span><span class="s">"servers"</span>
+      <span class="na">:current-server-id</span><span class="o">=</span><span class="s">"currentServerId"</span>
+      <span class="err">@</span><span class="na">select</span><span class="o">=</span><span class="s">"selectServer"</span>
+      <span class="err">@</span><span class="na">created</span><span class="o">=</span><span class="s">"onServerCreated"</span>
+      <span class="err">@</span><span class="na">joined</span><span class="o">=</span><span class="s">"onServerJoined"</span>
+    <span class="p">/&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">ChannelSidebar</span>
+      <span class="na">v-if</span><span class="o">=</span><span class="s">"currentServer"</span>
+      <span class="na">:server-id</span><span class="o">=</span><span class="s">"currentServer.id"</span>
+      <span class="na">:server-name</span><span class="o">=</span><span class="s">"currentServer.name"</span>
+      <span class="na">:channels</span><span class="o">=</span><span class="s">"channels"</span>
+      <span class="na">:current-channel-id</span><span class="o">=</span><span class="s">"currentChannelId"</span>
+      <span class="err">@</span><span class="na">select</span><span class="o">=</span><span class="s">"selectChannel"</span>
+      <span class="err">@</span><span class="na">created</span><span class="o">=</span><span class="s">"onChannelCreated"</span>
+    <span class="p">/&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">MessageView</span>
+      <span class="na">v-if</span><span class="o">=</span><span class="s">"currentChannel"</span>
+      <span class="na">:messages</span><span class="o">=</span><span class="s">"messages"</span>
+      <span class="na">:current-user</span><span class="o">=</span><span class="s">"currentUser"</span>
+      <span class="na">:channel-name</span><span class="o">=</span><span class="s">"currentChannel.name"</span>
+      <span class="na">:channel-topic</span><span class="o">=</span><span class="s">"currentChannel.topic"</span>
+      <span class="na">:typing-names</span><span class="o">=</span><span class="s">"typingNames"</span>
+      <span class="na">:name-by-id</span><span class="o">=</span><span class="s">"nameById"</span>
+      <span class="err">@</span><span class="na">send</span><span class="o">=</span><span class="s">"sendMessage"</span>
+      <span class="err">@</span><span class="na">delete</span><span class="o">=</span><span class="s">"deleteMessage"</span>
+      <span class="err">@</span><span class="na">typing</span><span class="o">=</span><span class="s">"notifyTyping"</span>
+      <span class="err">@</span><span class="na">open-bots</span><span class="o">=</span><span class="s">"botPanelOpen = true"</span>
+    <span class="p">/&gt;</span>
+
+    <span class="p">&lt;</span><span class="nt">MemberList</span> <span class="na">v-if</span><span class="o">=</span><span class="s">"members.length"</span> <span class="na">:members</span><span class="o">=</span><span class="s">"members"</span> <span class="na">:online-ids</span><span class="o">=</span><span class="s">"onlineIds"</span> <span class="p">/&gt;</span>
+    <span class="p">&lt;</span><span class="nt">BotPanel</span> <span class="na">v-if</span><span class="o">=</span><span class="s">"botPanelOpen"</span> <span class="na">:server-id</span><span class="o">=</span><span class="s">"currentServerId"</span> <span class="na">:channel-id</span><span class="o">=</span><span class="s">"currentChannelId"</span>
+              <span class="err">@</span><span class="na">close</span><span class="o">=</span><span class="s">"botPanelOpen = false"</span> <span class="p">/&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
+</code></pre></div>
+<p>Script header — every component and every API group is imported once, here:</p>
+<div class="highlight"><pre><span></span><code><span class="o">&lt;</span><span class="nx">script</span><span class="w"> </span><span class="nx">lang</span><span class="o">=</span><span class="s2">"ts"</span><span class="o">&gt;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">AuthScreen</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/AuthScreen.html"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">ServerSidebar</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/ServerSidebar.html"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">ChannelSidebar</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/ChannelSidebar.html"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">MessageView</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/MessageView.html"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">MemberList</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/MemberList.html"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">BotPanel</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./components/BotPanel.html"</span><span class="p">;</span>
+
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">auth</span><span class="p">,</span><span class="w"> </span><span class="nx">servers</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">serverApi</span><span class="p">,</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">msgApi</span><span class="p">,</span><span class="w"> </span><span class="nx">bots</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">botApi</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchCsrf</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./api.ts"</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">User</span><span class="p">,</span><span class="w"> </span><span class="nx">ServerPublic</span><span class="p">,</span><span class="w"> </span><span class="nx">ChannelPublic</span><span class="p">,</span><span class="w"> </span><span class="nx">MemberView</span><span class="p">,</span><span class="w"> </span><span class="nx">MessagePublic</span><span class="p">,</span><span class="w"> </span><span class="nx">BotPublic</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"./types.ts"</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">components</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">AuthScreen</span><span class="p">,</span><span class="w"> </span><span class="nx">ServerSidebar</span><span class="p">,</span><span class="w"> </span><span class="nx">ChannelSidebar</span><span class="p">,</span><span class="w"> </span><span class="nx">MessageView</span><span class="p">,</span><span class="w"> </span><span class="nx">MemberList</span><span class="p">,</span><span class="w"> </span><span class="nx">BotPanel</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">data</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">currentUser</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">servers</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">ServerPublic</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">currentServerId</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">channels</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">ChannelPublic</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">currentChannelId</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">members</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">MemberView</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">MessagePublic</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">nameById</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Record</span><span class="o">&lt;</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">onlineIds</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">typingNames</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">string</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">botPanelOpen</span><span class="o">:</span><span class="w"> </span><span class="kt">false</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">bots</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">BotPublic</span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">socket</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">WebSocket</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">reconnectTimer</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">lastTypingAt</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="p">,</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">computed</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">currentServer</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nx">ServerPublic</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">servers</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">currentServerId</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">currentChannel</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nx">ChannelPublic</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">channels</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">currentChannelId</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+</code></pre></div>
+<p>State loading, in order: <strong>authenticate → fetch CSRF → connect socket → load
+data</strong>:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="nx">onAuthenticated</span><span class="p">(</span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="kt">User</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">currentUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">user</span><span class="p">;</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="nx">fetchCsrf</span><span class="p">();</span><span class="w">            </span><span class="c1">// required before ANY mutation</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">connectWs</span><span class="p">();</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">loadBots</span><span class="p">();</span>
+<span class="w">      </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">loadServers</span><span class="p">();</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="nx">selectServer</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">currentServerId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">id</span><span class="p">;</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">chRes</span><span class="p">,</span><span class="w"> </span><span class="nx">memRes</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">([</span>
+<span class="w">        </span><span class="nx">serverApi</span><span class="p">.</span><span class="nx">channels</span><span class="p">(</span><span class="nx">id</span><span class="p">),</span>
+<span class="w">        </span><span class="nx">serverApi</span><span class="p">.</span><span class="nx">members</span><span class="p">(</span><span class="nx">id</span><span class="p">),</span>
+<span class="w">      </span><span class="p">]);</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">channels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">chRes</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">ChannelPublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}).</span><span class="nx">items</span><span class="p">;</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">members</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">memRes</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">MemberView</span><span class="p">[]</span><span class="w"> </span><span class="p">}).</span><span class="nx">items</span><span class="p">;</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">rebuildNameMap</span><span class="p">();</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">channels</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">selectChannel</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">channels</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">      </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="nx">currentChannelId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="nx">selectChannel</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">currentChannelId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">id</span><span class="p">;</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[];</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">msgApi</span><span class="p">.</span><span class="nx">history</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="kc">undefined</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">);</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">res</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="kt">MessagePublic</span><span class="p">[]</span><span class="w"> </span><span class="p">}).</span><span class="nx">items</span><span class="p">;</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">subscribeChannel</span><span class="p">();</span><span class="w">       </span><span class="c1">// attach the socket to the new channel</span>
+<span class="w">    </span><span class="p">},</span>
+</code></pre></div>
+<p><code>nameById</code> is built from members <em>and</em> bots, so a bot reply renders with a name
+and colour using the same code path as a human message:</p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nx">rebuildNameMap</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">map</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">members</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">map</span><span class="p">[</span><span class="nx">m</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">m.user.display_name</span><span class="p">,</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="kt">m.user.avatar_color</span><span class="w"> </span><span class="p">};</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">      </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">b</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">bots</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">map</span><span class="p">[</span><span class="nx">b</span><span class="p">.</span><span class="nx">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">b.name</span><span class="p">,</span><span class="w"> </span><span class="nx">color</span><span class="o">:</span><span class="w"> </span><span class="s2">"#5865f2"</span><span class="w"> </span><span class="p">};</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="nx">nameById</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">map</span><span class="p">;</span>
+<span class="w">    </span><span class="p">},</span>
+</code></pre></div>
+<h2 id="step-4-register-teloce-and-the-catch-all">Step 4 — Register Teloce and the catch-all</h2>
+<p>In <code>app.py</code>, <strong>before</strong> the <code>is_management</code> guard so <code>typecheck</code>/<code>build</code> still
+work:</p>
+<div class="highlight"><pre><span></span><code>    <span class="n">app</span><span class="o">.</span><span class="n">use_teloce</span><span class="p">(</span>
+        <span class="n">project_root</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
+        <span class="n">ui_dir</span><span class="o">=</span><span class="s2">"ui"</span><span class="p">,</span>
+        <span class="n">title</span><span class="o">=</span><span class="s2">"Discord Clone — System Design Course"</span><span class="p">,</span>
+        <span class="n">description</span><span class="o">=</span><span class="s2">"A teaching Discord clone built on Flaxon + Teloce."</span><span class="p">,</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>The catch-all goes <strong>last</strong>, and refuses to serve HTML for API/asset paths:</p>
+<div class="highlight"><pre><span></span><code>    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/&lt;path:spa_path&gt;"</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">spa</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">spa_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">spa_path</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"api/"</span><span class="p">,</span> <span class="s2">"admin"</span><span class="p">,</span> <span class="s2">"_flaxon"</span><span class="p">,</span> <span class="s2">"static"</span><span class="p">)):</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotFound</span>
+
+            <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="s2">"Not found"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"app.html"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Discord Clone"</span><span class="p">})</span>
+</code></pre></div>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /</code></td>
+<td>the compiled SPA shell</td>
+</tr>
+<tr>
+<td><code>GET /api/nope</code></td>
+<td><strong>404 JSON</strong>, not the SPA HTML</td>
+</tr>
+<tr>
+<td><code>GET /admin/</code></td>
+<td>Admin, not the SPA</td>
+</tr>
+<tr>
+<td>Register in the UI</td>
+<td>chat layout appears</td>
+</tr>
+<tr>
+<td>Open the browser console on load</td>
+<td>no failed <code>/api/</code> request</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Types mirror <code>to_public()</code>.</strong> The API contract is one place per side, and the
+  typechecker keeps them aligned.</li>
+<li><strong>CSRF is fetched once and attached centrally.</strong> A component cannot accidentally
+  issue an unauthenticated mutation.</li>
+<li><strong>The shell owns state.</strong> No client store means no cache-invalidation bugs;
+  the server is the only source of truth.</li>
+<li><strong>The catch-all is guarded.</strong> A missing API route returns 404 JSON instead of
+  HTML, which turns silent client-side <code>JSON.parse</code> failures into obvious ones.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="15-wiring-ui.html">Lesson 15 — Wiring the UI: components and the WebSocket layer</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

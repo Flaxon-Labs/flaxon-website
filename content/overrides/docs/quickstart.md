@@ -5,9 +5,9 @@ explicit mounts in `app.py`, and `management.py` workflow. See [ORM and project 
 for Python migrations, model registration, permission hooks, relationship editing,
 and Admin/CMS metadata storage. Backend-only and legacy adapter examples remain supported.
 
-## Updated starter workflow (next release)
+## Starter workflow
 
-The changes in [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
+The project layout changes from [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) are included in the published package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
 
 After creating the project, use its interpreter directly; activation is optional:
 
@@ -48,7 +48,7 @@ flaxon new my-project --no-venv
 The updated starter disables automatic background type checking; run `python management.py typecheck` explicitly when needed.
 
 
-## Start from the published 0.3.0 project CLI
+## Start from the published 0.4.0 project CLI
 
 ```bash
 python -m pip install "flaxon[standard,admin]"

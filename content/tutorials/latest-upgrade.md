@@ -1,11 +1,11 @@
 # Upgrade to the latest Flaxon workflow
 
-Use **Flaxon 0.3.0** with **Teloce-Py 0.3.0**, both published on PyPI. The version is 0.3.0, not 3.0.0. Review the [changelog](../changelog.html) and test your application's JSON and authentication consumers before upgrading.
+Use **Flaxon 0.4.0** with **Teloce-Py 0.4.0**, both published on PyPI. The version is 0.4.0, not 3.0.0. Review the [changelog](../changelog.html) and test your application's JSON and authentication consumers before upgrading.
 
 ## Install the published packages
 
 ```bash
-python -m pip install --upgrade "flaxon[standard,admin]==0.3.0" "teloce-py==0.3.0"
+python -m pip install --upgrade "flaxon[standard,admin]==0.4.0" "teloce-py==0.4.0"
 python -m pip check
 ```
 
@@ -32,9 +32,9 @@ You can build a Teloce full-stack app, a Jinax server-rendered app, or use
 Flaxon as a [backend-only API](backend-only.html). Existing lessons for those
 choices remain available.
 
-## Updated starter workflow (next release)
+## Starter workflow
 
-The changes in [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
+The project layout changes from [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) are included in the published package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
 
 After creating the project, use its interpreter directly; activation is optional:
 
@@ -142,7 +142,7 @@ deployment or third-party integration.
 
 ## Teloce SSR, hydration, and browser debugging
 
-These integrations are included in the published 0.3.0 packages. Use the installation above; preview Git commits are no longer needed.
+These integrations are included in the published 0.4.0 packages. Use the installation above; preview Git commits are no longer needed.
 
 Follow the [Flaxon SSR and debugger guide](teloce-ssr-debugging.html) for a complete scoped-CSS component, explicit public props, metadata, and error policies. Read the [Teloce renderer reference](teloce-ssr-reference.html) for supported expressions, hydration, slots, prerendering, and limits.
 
@@ -160,8 +160,8 @@ The generated project's manual command checks registered application and module 
 
 PyTSCheck is included with Flaxon. The checker inherits the project's `tsconfig.json` for strictness, JSX and aliases; without one, it uses strict ES2022/bundler defaults. Imported npm packages still need their installed declarations. Supported statically imported TypeScript child components validate required props and prop types. Dynamic components, some import forms and heuristic template positions remain limitations. See the [checking guide](typecheck.html).
 
-## Project manager course for Flaxon 0.3.0
+## Project manager course for Flaxon 0.4.0
 
-The [recording ebook](../fullstack/project-manager/index.html) uses published 0.3.0 dependencies and teaches incremental edits, modules, scoped CSS, ORM models, migrations, Admin/CMS, PWA and deployment. Its companion PDF follows the same release instructions. Start with chapter 1; do not install old vendored preview wheels from a historical course checkout.
+The [recording ebook](../fullstack/project-manager/index.html) uses published 0.4.0 dependencies and teaches incremental edits, modules, scoped CSS, ORM models, migrations, Admin/CMS, PWA and deployment. Its companion PDF follows the same release instructions. Start with chapter 1; do not install old vendored preview wheels from a historical course checkout.
 
 Admin setup now accepts your chosen nonempty password up to 128 characters. In development it does not warn about strength; in production it recommends a stronger password without blocking creation. Confirmation must match. This applies to `setup-admin` and `createsuperuser`; web password validation remains separate. See [Admin setup](admin-cms.html#generated-project-admin-setup).

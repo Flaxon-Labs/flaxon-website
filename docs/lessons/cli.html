@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>CLI Reference</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/lessons/Cli.md">Framework source</a> · <a href="../../content/overrides/docs/lessons/Cli.md" download>Markdown</a></p><h1 id="cli-reference">CLI Reference</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/lessons/Cli.md">Framework source</a> · <a href="../../content/overrides/docs/lessons/Cli.md" download>Markdown</a></p><h1 id="cli-reference">CLI Reference</h1>
 <p>The <code>flaxon</code> command is installed automatically with the framework. Every command that takes an <code>application</code> argument expects it in <code>module:variable</code> form — the Python file (without <code>.py</code>) before the colon, the <code>Flaxon(...)</code> instance's variable name after it. Run these from the directory containing that file, or the app won't be importable.</p>
 <div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>--help<span class="w">          </span><span class="c1"># list every command</span>
 flaxon<span class="w"> </span>--version<span class="w">       </span><span class="c1"># show the installed Flaxon version</span>
@@ -187,8 +187,8 @@ flaxon<span class="w"> </span>migrate<span class="w"> </span>--direction<span cl
 <div class="highlight"><pre><span></span><code>$<span class="w"> </span>flaxon<span class="w"> </span>--version
 Flaxon<span class="w"> </span><span class="m">0</span>.1.4
 </code></pre></div>
-<h2 id="updated-starter-workflow-next-release">Updated starter workflow (next release)</h2>
-<p>The changes in <a href="https://github.com/aldanedev-create/flaxon/pull/34">Flaxon PR #34</a> require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate <code>requirements.txt</code> instead of <code>pyproject.toml</code>.</p>
+<h2 id="starter-workflow">Starter workflow</h2>
+<p>The project layout changes from <a href="https://github.com/aldanedev-create/flaxon/pull/34">Flaxon PR #34</a> are included in the published package. Both the full-stack and basic starters generate <code>requirements.txt</code> instead of <code>pyproject.toml</code>.</p>
 <p>After creating the project, use its interpreter directly; activation is optional:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>my-project
 .venv/bin/python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements.txt

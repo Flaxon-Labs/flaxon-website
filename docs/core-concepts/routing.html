@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Routing</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/guides/routing.md">Framework source</a> · <a href="../../content/framework/docs/guides/routing.md" download>Markdown</a></p><h1 id="routing">Routing</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/routing.md">Framework source</a> · <a href="../../content/framework/docs/guides/routing.md" download>Markdown</a></p><h1 id="routing">Routing</h1>
 <h2 id="overview">Overview</h2>
 <p>Flaxon provides a fast, flexible, and familiar routing system for building web applications and APIs. Routes are registered using decorators on your application or on reusable routers.</p>
 <p><strong>Features</strong></p>
@@ -523,5 +523,8 @@ GET      /about                    about
 authorization and privileged operations on the server; components call those
 endpoints and present their results. Follow the <a href="../fullstack/index.html">full-stack lessons</a>
 and <a href="../api/teloce.html">Teloce integration reference</a> to connect this capability
-to pages, components and application modules.</p></article>
+to pages, components and application modules.</p>
+<h2 id="route-collision-logging">Route collision logging</h2>
+<p>Expected overlaps such as <code>/admin/users</code> and <code>/admin/&lt;model_name&gt;</code> are logged at DEBUG when specificity determines the winner. Built-in Admin/CMS registration therefore does not emit warnings for these normal overlaps. Distinct literal paths such as <code>/admin/cms</code> and <code>/admin/cms/</code> are not collisions.</p>
+<p>Detected overlapping routes with equal specificity and a shared HTTP method still emit an <code>Ambiguous route collision</code> WARNING: registration order breaks the tie. This includes duplicate paths and equivalent dynamic shapes such as <code>/users/&lt;id&gt;</code> and <code>/users/&lt;name&gt;</code>. Rename, remove, or constrain those routes when the overlap is unintended. These diagnostics do not change route matching or reject registrations.</p></article>
 </main></div><div id="footer"></div></body></html>

@@ -25,10 +25,10 @@ class DocumentationTests(unittest.TestCase):
         expected = {"/docs/guides/teloce-ssr-debugging.html", "/docs/guides/teloce-ssr-reference.html", "/docs/projects/teloce-ssr/index.html"}
         self.assertTrue(expected.issubset({entry["url"] for entry in self.search}))
         guide = self.html[ROOT / "docs/guides/teloce-ssr-debugging.html"]
-        self.assertIn("Available in Flaxon 0.3.0", guide.get_text(" ", strip=True))
+        self.assertIn("Available in Flaxon 0.4.0", guide.get_text(" ", strip=True))
         self.assertIn("teloce-ssr-reference.html", {a["href"] for a in guide.select("a[href]")})
         install = self.html[ROOT / "docs/guides/latest-upgrade.html"].get_text(" ", strip=True)
-        for commit in ("flaxon[standard,admin]==0.3.0", "teloce-py==0.3.0"):
+        for commit in ("flaxon[standard,admin]==0.4.0", "teloce-py==0.4.0"):
             self.assertIn(commit, install)
         for page in ("12-teloce-flaxon-apis", "13-html-spa-routing"):
             links = {a["href"] for a in self.html[ROOT / f"docs/fullstack/{page}.html"].select("a[href]")}
@@ -37,8 +37,8 @@ class DocumentationTests(unittest.TestCase):
     def test_release_examples_and_course_overrides(self):
         import zipfile
         requirements = (ROOT / "examples/guessing-game/requirements.txt").read_text()
-        self.assertIn("flaxon[standard,admin]==0.3.0", requirements)
-        self.assertIn("teloce-py==0.3.0", requirements)
+        self.assertIn("flaxon[standard,admin]==0.4.0", requirements)
+        self.assertIn("teloce-py==0.4.0", requirements)
         self.assertNotIn("git+", requirements)
         with zipfile.ZipFile(ROOT / "downloads/flaxon-guessing-game.zip") as archive:
             for path in ("requirements.txt", "management.py", "modules/game/ui/client.ts"):
@@ -64,7 +64,7 @@ class DocumentationTests(unittest.TestCase):
         self.assertIn("still creates the account", admin)
         self.assertNotIn('"password": "change-me"', admin)
         release = self.html[ROOT / "docs/fullstack/project-manager/01.html"].get_text(" ", strip=True)
-        self.assertIn("published Flaxon 0.3.0", release)
+        self.assertIn("published Flaxon 0.4.0", release)
 
     def test_pwa_course_and_plugin_guide_are_discoverable(self):
         urls = {entry["url"] for entry in self.search}
@@ -180,7 +180,7 @@ class DocumentationTests(unittest.TestCase):
         sitemap = ET.parse(ROOT / "sitemap.xml").getroot()
         urls = {node.text for node in sitemap.findall("{*}url/{*}loc")}
         for entry in self.manifest["pages"]:
-            self.assertIn("https://flaxon.dev/" + entry["url"], urls)
+            self.assertIn("https://flaxon-website.vercel.app/" + entry["url"], urls)
         for url in urls:
             target = ROOT / (unquote(urlsplit(url).path).lstrip("/") or "index.html")
             if target.is_dir():
@@ -198,7 +198,7 @@ class DocumentationTests(unittest.TestCase):
         for entry in self.source["pages"]:
             notices = self.html[ROOT / entry["url"]].select(".doc-version-note")
             self.assertEqual(len(notices), 1)
-            self.assertIn("0.3.0 are available on PyPI", notices[0].get_text())
+            self.assertIn("0.4.0 are available on PyPI", notices[0].get_text())
 
     def test_api_directives_are_rendered_from_real_source(self):
         self.assertTrue(self.source["api_symbols"])
@@ -206,6 +206,15 @@ class DocumentationTests(unittest.TestCase):
             with self.subTest(symbol=name):
                 self.assertNotIn("not exported", fragment)
                 self.assertIn("View implementation", fragment)
+
+    def test_ai_files_are_current_and_link_to_real_pages(self):
+        index = (ROOT / "llms.txt").read_text()
+        self.assertIn("Flaxon 0.4.0", index)
+        self.assertIn("0.4.0", (ROOT / "llms-full.txt").read_text()[:2000])
+        links = [line.split("](")[1].rstrip(")") for line in index.splitlines() if line.startswith("- [")]
+        self.assertTrue(links)
+        for link in links:
+            self.assertTrue((ROOT / unquote(urlsplit(link).path).lstrip("/")).is_file(), link)
 
 
 if __name__ == "__main__":

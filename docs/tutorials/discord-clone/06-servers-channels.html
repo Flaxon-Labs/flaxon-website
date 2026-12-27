@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 6 — Servers, channels, and permissions — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 6 — Servers, channels, and permissions — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 6 — Servers, channels, and permissions</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/06-servers-channels.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/06-servers-channels.md" download>Markdown</a></p><h1 id="lesson-6-servers-channels-and-permissions">Lesson 6 — Servers, channels, and permissions</h1>
+<blockquote>
+<p><strong>Track position:</strong> users can register and log in. Now give them somewhere to talk.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Authorization: a permission bitmask, server membership, and private channels
+that are <strong>excluded at query time</strong> rather than hidden in the UI.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    REQ["Request: may user U do action F in server S?"] --&gt; OWN{"is U the owner?"}
+    OWN --&gt;|yes| ADM["ADMINISTRATOR (all bits)"]
+    OWN --&gt;|no| MEM{"membership row exists?"}
+    MEM --&gt;|no| ZERO["0 — no permissions at all"]
+    MEM --&gt;|yes| ROLE{"has an assigned role?"}
+    ROLE --&gt;|no| DEF["DEFAULT_EVERYONE"]
+    ROLE --&gt;|yes| OR["DEFAULT_EVERYONE | role.permissions"]
+    ADM --&gt; HF{"has_flag(perms, F)"}
+    DEF --&gt; HF
+    OR --&gt; HF
+    ZERO --&gt; HF
+    HF --&gt;|true| ALLOW["200 proceed"]
+    HF --&gt;|false| DENY["403 Forbidden"]
+</code></pre></div>
+<p>The resolution order is the whole policy, and it fits in one function:
+<strong>owner → ADMINISTRATOR; non-member → 0; otherwise @everyone ORed with the
+assigned role.</strong></p>
+<p>Channel visibility is a separate decision, made in the query:</p>
+<div class="highlight"><pre><span></span><code>graph TD
+    LIST["GET /api/servers/{id}/channels"] --&gt; M{"is member?"}
+    M --&gt;|no| NONE["[] — not a member, see nothing"]
+    M --&gt;|yes| P{"channel.is_private?"}
+    P --&gt;|no| SHOW["include"]
+    P --&gt;|yes| GRANT{"ChannelAccess row for (user, channel)?"}
+    GRANT --&gt;|yes| SHOW
+    GRANT --&gt;|no| HIDE["exclude — never returned"]
+</code></pre></div>
+<p>This is the payoff of Lesson 3: a private channel is absent from the result set
+because <strong>no grant row exists</strong>, not because a template forgot to hide it.</p>
+<h2 id="step-1-create-servicespermissionspy">Step 1 — Create <code>services/permissions.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Permission bitmask constants and helpers."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="n">VIEW_CHANNEL</span> <span class="o">=</span> <span class="mi">1</span>
+<span class="n">SEND_MESSAGES</span> <span class="o">=</span> <span class="mi">2</span>
+<span class="n">MANAGE_MESSAGES</span> <span class="o">=</span> <span class="mi">4</span>
+<span class="n">MANAGE_CHANNELS</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">MANAGE_MEMBERS</span> <span class="o">=</span> <span class="mi">16</span>
+<span class="n">KICK_MEMBERS</span> <span class="o">=</span> <span class="mi">32</span>
+<span class="n">BAN_MEMBERS</span> <span class="o">=</span> <span class="mi">64</span>
+<span class="n">MANAGE_ROLES</span> <span class="o">=</span> <span class="mi">128</span>
+<span class="n">MANAGE_SERVER</span> <span class="o">=</span> <span class="mi">256</span>
+<span class="n">ADMINISTRATOR</span> <span class="o">=</span> <span class="mi">512</span>
+
+<span class="n">DEFAULT_EVERYONE</span> <span class="o">=</span> <span class="n">VIEW_CHANNEL</span> <span class="o">|</span> <span class="n">SEND_MESSAGES</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">has_flag</span><span class="p">(</span><span class="n">permissions</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">flag</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="n">permissions</span> <span class="o">&amp;</span> <span class="n">flag</span><span class="p">)</span>
+</code></pre></div>
+<p>Adding a permission later is a new constant — no migration, no join table, no
+query change. That is the entire argument for a bitmask here.</p>
+<h2 id="step-2-create-servicesaccesspy">Step 2 — Create <code>services/access.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">get_membership</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Membership</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">Membership</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span> <span class="n">server_id</span><span class="o">=</span><span class="n">server_id</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">effective_permissions</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Bitmask of what `user_id` may do in `server_id`."""</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Server</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">server_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">server</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="k">if</span> <span class="n">server</span><span class="o">.</span><span class="n">owner_id</span> <span class="o">==</span> <span class="n">user_id</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">ADMINISTRATOR</span>          <span class="c1"># owner bypasses every check</span>
+    <span class="n">membership</span> <span class="o">=</span> <span class="k">await</span> <span class="n">get_membership</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">membership</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>                      <span class="c1"># not a member: no permissions at all</span>
+    <span class="n">permissions</span> <span class="o">=</span> <span class="n">DEFAULT_EVERYONE</span>
+    <span class="k">if</span> <span class="n">membership</span><span class="o">.</span><span class="n">role_id</span><span class="p">:</span>
+        <span class="n">role</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Role</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">membership</span><span class="o">.</span><span class="n">role_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">role</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">permissions</span> <span class="o">|=</span> <span class="n">role</span><span class="o">.</span><span class="n">permissions</span>
+    <span class="k">return</span> <span class="n">permissions</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">check_permission</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">flag</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">has_flag</span><span class="p">(</span><span class="k">await</span> <span class="n">effective_permissions</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">),</span> <span class="n">flag</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">is_member</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">get_membership</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">can_view_channel</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">is_private</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A member can view any channel; private channels still require membership."""</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">is_member</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
+</code></pre></div>
+<p>Note the deliberate split of responsibility: <code>can_view_channel</code> answers
+"membership", while <strong>private-channel exclusion happens in the channel query</strong>
+in <code>modules/servers.py</code>. Keeping the grant check in the query is what makes it
+impossible to forget.</p>
+<h2 id="step-3-create-modulesserverspy">Step 3 — Create <code>modules/servers.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="n">servers</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span><span class="s2">"servers"</span><span class="p">)</span>
+<span class="n">servers</span><span class="o">.</span><span class="n">requires</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">)</span>
+
+
+<span class="nd">@servers</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>                                  <span class="c1"># POST /api/servers/</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_server</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="k">await</span> <span class="n">json_body</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Server</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="n">body</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">owner_id</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">Membership</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">server_id</span><span class="o">=</span><span class="n">server</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>   <span class="c1"># owner joins</span>
+    <span class="k">await</span> <span class="n">Channel</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">server_id</span><span class="o">=</span><span class="n">server</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"general"</span><span class="p">)</span>       <span class="c1"># never empty</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"server"</span><span class="p">:</span> <span class="n">public_server</span><span class="p">(</span><span class="n">server</span><span class="p">)}</span>
+
+
+<span class="nd">@servers</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/</span><span class="si">{server_id}</span><span class="s2">/channels"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_channel</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">authorize_server</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">,</span> <span class="n">MANAGE_CHANNELS</span><span class="p">)</span>     <span class="c1"># 403 otherwise</span>
+    <span class="o">...</span>
+
+
+<span class="nd">@servers</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/join"</span><span class="p">)</span>                             <span class="c1"># join by invite code</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">join_server</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Server</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="n">invite_code</span><span class="o">=</span><span class="n">body</span><span class="p">[</span><span class="s2">"invite_code"</span><span class="p">])</span>
+    <span class="k">await</span> <span class="n">Membership</span><span class="o">.</span><span class="n">get_or_create</span><span class="p">(</span><span class="n">server_id</span><span class="o">=</span><span class="n">server</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">user_id</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+    <span class="o">...</span>
+
+
+<span class="nd">@servers</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/</span><span class="si">{server_id}</span><span class="s2">/roles"</span><span class="p">)</span>                <span class="c1"># create + assign roles</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_role</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">authorize_server</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">,</span> <span class="n">MANAGE_ROLES</span><span class="p">)</span>
+    <span class="o">...</span>
+</code></pre></div>
+<p>Mount it: <code>app.mount_module(servers, prefix="/api/servers")</code>.</p>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create a server</td>
+<td>200, owner auto-joined, a default channel exists</td>
+</tr>
+<tr>
+<td>Member (non-owner) creates a channel</td>
+<td><strong>403</strong></td>
+</tr>
+<tr>
+<td>Private channel, member without a grant</td>
+<td>absent from the channel list</td>
+</tr>
+<tr>
+<td>Join by invite code</td>
+<td>200, appears in the member list</td>
+</tr>
+<tr>
+<td>Create role + assign to a member</td>
+<td>200, <code>effective_permissions</code> reflects it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Owner ⇒ ADMINISTRATOR</strong> rather than a special-cased <code>if owner</code> scattered
+  across routes: one resolution function, no drift.</li>
+<li><strong>Non-member ⇒ 0</strong>, not "some default". Membership is the gate; everything
+  else is a refinement of it.</li>
+<li><strong>Private channels excluded in the query.</strong> UI hiding is a courtesy; query
+  exclusion is a guarantee. If someone adds a new endpoint that lists channels,
+  they must go through the same filtered query.</li>
+<li><strong><code>MANAGE_CHANNELS</code> / <code>MANAGE_ROLES</code> checked server-side</strong> — the UI hiding a
+  "create channel" button is UX, not authorization.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="07-messages.html">Lesson 7 — Messages</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

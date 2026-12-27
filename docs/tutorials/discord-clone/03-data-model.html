@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 3 — The data model and migrations — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 3 — The data model and migrations — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 3 — The data model and migrations</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/03-data-model.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/03-data-model.md" download>Markdown</a></p><h1 id="lesson-3-the-data-model-and-migrations">Lesson 3 — The data model and migrations</h1>
+<blockquote>
+<p><strong>Track position:</strong> the app boots. Now give it something to remember.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Encode the <strong>authorization model</strong> in the schema, so a bug in one route cannot
+leak data that another route is allowed to see.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>erDiagram
+    USER ||--o{ MEMBERSHIP : "joins"
+    SERVER ||--o{ MEMBERSHIP : "has"
+    SERVER ||--o{ CHANNEL : "contains"
+    SERVER ||--o{ ROLE : "defines"
+    ROLE ||--o{ MEMBERSHIP : "assigned to"
+    CHANNEL ||--o{ MESSAGE : "holds"
+    USER ||--o{ MESSAGE : "authors"
+    CHANNEL ||--o{ CHANNEL_ACCESS : "private grant"
+    USER ||--o{ CHANNEL_ACCESS : "granted"
+    BOT ||--o{ BOT_TOKEN : "has"
+    BOT ||--o{ SLASH_COMMAND : "declares"
+    BOT ||--o{ EVENT_SUBSCRIPTION : "subscribes"
+    BOT ||--o{ EVENT_DELIVERY : "receives"
+    BOT ||--o{ BOT_MEMBERSHIP : "installed in"
+</code></pre></div>
+<p>Two categories of state, and the split is deliberate:</p>
+<ul>
+<li><strong>Durable</strong> — users, servers, channels, roles, memberships, messages, bots,
+  tokens, commands, subscriptions, deliveries.</li>
+<li><strong>Ephemeral</strong> — presence and typing are <strong>not modelled</strong>. They live in the
+  realtime hub and are rebuilt from history on reconnect. Persisting them would
+  buy you nothing and cost you a write on every keystroke.</li>
+</ul>
+<h2 id="step-1-model-servers-channels-and-private-access">Step 1 — Model servers, channels, and private access</h2>
+<p>Every model file starts the same way — <code>models.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Domain models for the Discord-clone example."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">fields</span><span class="p">,</span> <span class="n">Model</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Channel</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Server"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"channels"</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
+    <span class="n">is_private</span> <span class="o">=</span> <span class="n">BooleanField</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ChannelAccess</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Explicit grant letting a member read a private channel."""</span>
+    <span class="n">channel</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Channel"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"access_grants"</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.User"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"channel_access"</span><span class="p">)</span>
+</code></pre></div>
+<p>The critical design point: a private channel is <strong>invisible because there is no
+<code>ChannelAccess</code> row</strong>, not because a UI forgot to hide it. Isolation is enforced
+in the database. Any new read path that skips the access check still cannot see
+the channel, because the query itself joins against grants.</p>
+<h2 id="step-2-model-roles-as-a-permission-bitmask">Step 2 — Model roles as a permission bitmask</h2>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Role</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">server</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Server"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"roles"</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>
+    <span class="n">permissions</span> <span class="o">=</span> <span class="n">IntField</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>      <span class="c1"># bitmask, see services/permissions.py</span>
+</code></pre></div>
+<p>A single integer column carries every permission. Adding a permission is a new
+bit constant — no migration, no join table, no query change.</p>
+<h2 id="step-3-store-bot-tokens-one-way-hashed">Step 3 — Store bot tokens one-way hashed</h2>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">BotToken</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">bot</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Bot"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"tokens"</span><span class="p">)</span>
+    <span class="n">token_hash</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">64</span><span class="p">)</span>     <span class="c1"># SHA-256 hex</span>
+    <span class="n">token_prefix</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>   <span class="c1"># display-only prefix</span>
+    <span class="n">revoked_at</span> <span class="o">=</span> <span class="n">DatetimeField</span><span class="p">(</span><span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>The plaintext token is returned to the owner <strong>exactly once</strong> and never
+persisted. If your database leaks, every bot token in it is still unusable.</p>
+<h2 id="step-4-give-event-deliveries-an-idempotency-key">Step 4 — Give event deliveries an idempotency key</h2>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">EventDelivery</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">bot</span> <span class="o">=</span> <span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Bot"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"deliveries"</span><span class="p">)</span>
+    <span class="n">event_type</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+    <span class="n">idempotency_key</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">db_index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">status</span> <span class="o">=</span> <span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"pending"</span><span class="p">)</span>
+    <span class="n">attempt_count</span> <span class="o">=</span> <span class="n">IntField</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</code></pre></div>
+<p>Retries are inevitable in a distributed system. The idempotency key is what
+makes a retry safe: the same event delivered twice produces one row, not two
+side effects.</p>
+<h2 id="step-5-generate-and-apply-migrations">Step 5 — Generate and apply migrations</h2>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>makemigrations
+python<span class="w"> </span>management.py<span class="w"> </span>migrate
+</code></pre></div>
+<h2 id="verify">Verify</h2>
+<p><code>migrate</code> applies two migration sets: <code>models.0001_initial</code> and
+<code>flaxon_admin.0001_initial</code>. Run it twice — the second run must be a clean no-op.
+That no-op property is what lets the test suite (Lesson 18) run migrations in a
+subprocess on every session without corrupting state.</p>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Authorization in the schema</strong> beats authorization in the view layer, because
+  views get copied and drift. A new endpoint inherits safety by default.</li>
+<li><strong><code>ChannelAccess</code> is deliberately not registered in Admin</strong> (Lesson 12). It is
+  pure authorization; exposing it as an editable admin form would let staff grant
+  channel access without any of the permission checks the API enforces.</li>
+<li><strong>Bitmask permissions</strong> trade readability of the raw integer for zero-migration
+  extensibility. <code>services/permissions.py</code> restores readability with named
+  constants and an <code>expand()</code> helper.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="04-context-and-di.html">Lesson 4 — App context and dependency injection</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

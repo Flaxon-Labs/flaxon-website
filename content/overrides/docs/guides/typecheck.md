@@ -1,9 +1,9 @@
 # Type-check Teloce interfaces
 
-Flaxon 0.3.0 includes PyTSCheck and integrates with Teloce-Py 0.3.0:
+Flaxon 0.4.0 includes PyTSCheck and integrates with Teloce-Py 0.4.0:
 
 ```sh
-python -m pip install "flaxon[standard]==0.3.0" "teloce-py==0.3.0"
+python -m pip install "flaxon[standard]==0.4.0" "teloce-py==0.4.0"
 python management.py typecheck
 python management.py typecheck --json
 python management.py typecheck --no-templates
@@ -34,7 +34,7 @@ Disable automatic checking while retaining the manual command:
 app.use_teloce(typecheck=False)
 ```
 
-Production (`DEBUG = False`) never starts the watcher. Shutdown stops polling and waits for an active compiler call to finish. Automatic checking is advisory; keep the explicit `typecheck` command as a deployment gate. Use Teloce-Py 0.3.0 for the project-context and component-prop checks described here.
+Production (`DEBUG = False`) never starts the watcher. Shutdown stops polling and waits for an active compiler call to finish. Automatic checking is advisory; keep the explicit `typecheck` command as a deployment gate. Use Teloce-Py 0.4.0 for the project-context and component-prop checks described here.
 
 ## Checker dependency
 

@@ -12,14 +12,14 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Contributing to Flaxon</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/CONTRIBUTING.md">Framework source</a> · <a href="../../content/framework/CONTRIBUTING.md" download>Markdown</a></p><h1 id="contributing-to-flaxon">Contributing to Flaxon</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/CONTRIBUTING.md">Framework source</a> · <a href="../../content/framework/CONTRIBUTING.md" download>Markdown</a></p><h1 id="contributing-to-flaxon">Contributing to Flaxon</h1>
 <p>Thank you for your interest in contributing to Flaxon! 🎉</p>
 <h2 id="code-of-conduct">Code of Conduct</h2>
 <p>By participating in this project, you agree to abide by our <a href="code-of-conduct.html">Code of Conduct</a>.</p>
 <h2 id="how-to-contribute">How to Contribute</h2>
 <h3 id="report-a-bug">Report a Bug</h3>
 <ol>
-<li>Check if the bug is already reported in <a href="https://github.com/aldanedev-create/Flaxon-Backend-Framework/issues">Issues</a></li>
+<li>Check if the bug is already reported in <a href="https://github.com/aldanedev-create/flaxon/issues">Issues</a></li>
 <li>If not, create a new issue with:</li>
 <li>Clear title and description</li>
 <li>Steps to reproduce</li>
@@ -48,8 +48,8 @@
 </ol>
 <h2 id="development-setup">Development Setup</h2>
 <div class="highlight"><pre><span></span><code><span class="c1"># Clone the repository</span>
-git<span class="w"> </span>clone<span class="w"> </span>https://github.com/aldanedev-create/Flaxon-Backend-Framework.git
-<span class="nb">cd</span><span class="w"> </span>Flaxon-Backend-Framework
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/aldanedev-create/flaxon.git
+<span class="nb">cd</span><span class="w"> </span>flaxon
 
 <span class="c1"># Create a virtual environment</span>
 python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
@@ -104,10 +104,9 @@ use the pinned development version so the legacy budget is reproducible.
 baseline when fixing old findings; do not increase it to accept new warnings.</p>
 <h2 id="type-checking">Type Checking</h2>
 <p>Flaxon uses mypy for static type checking. Configuration is in <code>mypy.ini</code>.
-<code>python scripts/typecheck.py</code> checks 11 core modules with the strict configuration.
-Imports from unchecked modules are not followed by this gate. Run
-<code>python scripts/typecheck.py --full</code> to audit the whole package; that command
-currently fails on existing typing debt. See <a href="../quality-audit.html">the audit</a>.</p>
+<code>python scripts/typecheck.py</code> checks the whole <code>src/flaxon</code> package with the strict configuration and
+must report no errors. Use <code>python scripts/typecheck.py --core</code> for a faster pass over the core modules only.
+Do not add <code># type: ignore</code> without an error code and a reason; unused ignores are reported.</p>
 <h2 id="test-organization">Test Organization</h2>
 <ul>
 <li>Unit tests in <code>tests/unit/</code> -- test individual components</li>
@@ -120,6 +119,7 @@ currently fails on existing typing debt. See <a href="../quality-audit.html">the
 <div class="highlight"><pre><span></span><code><span class="c1"># tests/unit/test_example.py</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.testing.client</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncTestClient</span>
+
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">test_route</span><span class="p">():</span>
     <span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="p">(</span><span class="s2">"test"</span><span class="p">)</span>
@@ -143,7 +143,7 @@ currently fails on existing typing debt. See <a href="../quality-audit.html">the
 <ol>
 <li>Update version in <code>src/flaxon/version.py</code></li>
 <li>Update <code>CHANGELOG.md</code></li>
-<li>Tag the release: <code>git tag v0.2.4</code></li>
+<li>Tag the release: <code>git tag vX.Y.Z   # match src/flaxon/version.py, e.g. v0.3.3</code></li>
 <li>Push tags: <code>git push --tags</code></li>
 <li>GitHub Actions will build and publish to PyPI</li>
 </ol>

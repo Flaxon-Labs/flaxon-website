@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Discord Clone — Engineering Research Notebook (Phase 0) — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Discord Clone — Engineering Research Notebook (Phase 0) — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Discord Clone — Engineering Research Notebook (Phase 0)</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/examples/discord_clone/RESEARCH.md">Framework source</a> · <a href="../../../content/framework/examples/discord_clone/RESEARCH.md" download>Markdown</a></p><h1 id="discord-clone-engineering-research-notebook-phase-0">Discord Clone — Engineering Research Notebook (Phase 0)</h1>
+<blockquote>
+<p>Verified against repo <code>aldanedev-create/flaxon</code> @ <code>e0ed04c</code> (branch <code>main</code>),
+flaxon package <code>src/flaxon/</code>, <code>teloce-py</code> 0.3.0, tortoise-orm 1.1.7, argon2 available.
+All claims below were read from source or a working example/test — not from docs alone.</p>
+</blockquote>
+<h2 id="flaxon-orm-flaxondb-tortoise-117-wrapper">Flaxon ORM (<code>flaxon.db</code> = Tortoise 1.1.7 wrapper)</h2>
+<ul>
+<li>Base: <code>from flaxon.db import Model, fields</code>. Root <code>models.py</code> is auto-discovered via <code>optional_module("models")</code> (app label <code>"models"</code>).</li>
+<li>PK: <code>id = fields.IntField(primary_key=True)</code> (auto-increment).</li>
+<li>Fields: <code>CharField(max_length=)</code>, <code>IntField</code>, <code>BooleanField(default=)</code>, <code>DatetimeField(auto_now_add=True / auto_now=True)</code>, <code>TextField</code>, <code>JSONField()</code>, <code>ForeignKeyField("models.User", related_name="x")</code>.</li>
+<li>FK target string form: <code>"models.&lt;ClassName&gt;"</code>.</li>
+<li><code>class Meta: table = "dc_users"</code> (snake_case table name).</li>
+<li>Queries (async): <code>await User.create(...)</code>, <code>.get(id=)</code>, <code>.get_or_none(...)</code>, <code>.filter(...)</code>, <code>.all()</code>, <code>.count()</code>, <code>.update(...)</code>, <code>.delete()</code>, <code>.order_by("created_at")</code>, <code>.limit(n).offset(m)</code>, <code>.exists()</code>.</li>
+<li>Reverse FK: <code>await server.fetch_related("channels")</code> then <code>server.channels</code> (list). Filter by FK col: <code>.filter(server_id=sid)</code>.</li>
+<li><code>app.db.initialize()</code> / <code>app.db.close()</code>; <code>DatabaseMiddleware</code> binds Tortoise context per request. Migrations via <code>management.py makemigrations</code> + <code>migrate</code> (Tortoise <code>Migration</code>/<code>ops.CreateModel</code>).</li>
+<li><code>app.is_management</code> is True during management commands → skip templates/admin/cms in app.py.</li>
+</ul>
+<h2 id="websocket-srcflaxonwebsocket">WebSocket (<code>src/flaxon/websocket/</code>)</h2>
+<ul>
+<li>Declare: <code>@app.websocket("/ws/chat/&lt;room_id&gt;") async def chat(socket: WebSocket, room_id: str)</code>.</li>
+<li>Handler API (from whatsapp_chat example + connection.py): <code>await socket.accept()</code>, <code>await socket.join(room_id)</code>, <code>async for payload in socket.iter_json():</code>, <code>await socket.send_json({...})</code>, <code>await socket.leave(room_id)</code>. Exceptions: <code>WebSocketDisconnect</code>, <code>asyncio.CancelledError</code>.</li>
+<li>Handshake auth: read <code>socket.scope.get("query_string")</code> or headers (no first-class request object).</li>
+<li><code>app.websocket_manager.broadcast_json(room_id, event)</code> → <strong>process-local</strong> RoomManager (rooms.py). This is the multi-worker failure.</li>
+<li><code>RedisBroadcaster</code> exists (<code>websocket/redis_backend.py</code>, uses <code>redis.asyncio</code>): <code>publish(channel, message)</code>, async <code>subscribe(channel)</code> iterator.</li>
+<li>Gotcha: <code>WebSocketManager.configure_broadcaster(broadcaster, rooms)</code> only spawns listeners for <code>rooms</code> present AT CALL TIME. Dynamic per-channel rooms miss events.</li>
+<li>Decision: build own <code>ChannelHub</code> with pluggable broadcaster (Memory for dev/test, Redis for prod) to teach the pattern cleanly.</li>
+</ul>
+<h2 id="security-srcflaxonsecurity">Security (<code>src/flaxon/security/</code>)</h2>
+<ul>
+<li>Password: module-level <code>hash_password(pw) -&gt; str</code> (argon2 default), <code>verify_password(pw, hashed) -&gt; bool</code>, <code>needs_rehash(hashed)</code>. MAINTAINED impl. USE THESE.</li>
+<li>Sessions: <code>request.session</code> is a dict-like object in route handlers (<code>request.session["uid"] = ...</code>, <code>request.session.get("uid")</code>). Signed-cookie session (ServerSideSessionStore? actually signed cookie) — no server-side store by default.</li>
+<li>CSRF: <code>CSRFMiddleware(app, secret_key)</code> validates <code>x-csrf-token</code> header (HMAC w/ secret_key, 1h validity). NOT auto-applied to app routes (only Admin mounts it). <code>CSRF(secret_key).generate_token()</code> issues a stateless token. Plan: mount middleware myself + <code>/api/csrf</code> GET to issue token to SPA.</li>
+<li>Rate limiting: <code>RateLimiter</code> is in-process, per client IP (<code>check(request.scope)</code>). Use directly in routes for login/register.</li>
+<li>API keys: <code>APIKeyManager</code> is in-memory, NOT persistent → bot tokens MUST be stored in ORM as SHA-256 hashes (one-way).</li>
+</ul>
+<h2 id="teloce-frontend-srcflaxontelocepy">Teloce frontend (<code>src/flaxon/teloce.py</code>)</h2>
+<ul>
+<li>Mount: <code>app.use_teloce(ui_dir=BASE_DIR / "ui", title=..., description=...)</code> (called within app.py non-management mode). Compiled assets served under <code>/_flaxon</code>.</li>
+<li>Render shell: <code>await request.compile("app.html", context)</code> (or <code>teloce.render</code>).</li>
+<li>Components: <code>&lt;template&gt;/&lt;script&gt;/&lt;style&gt;</code> blocks. Syntax: <code>{{x}}</code>, <code>:prop</code>, <code>@click</code>, <code>v-if/v-else-if/v-else</code>, <code>v-for="item in items" :key="item.id"</code>, <code>v-model</code>. <code>data()</code>, <code>computed</code>, <code>methods</code>, <code>mounted</code>. Child import + <code>components: { Name }</code> kebab-case tags.</li>
+<li>Plain JS modules importable from components (island_architect imports <code>../static/js/*.js</code>). Use <code>fetch</code> for API.</li>
+</ul>
+<h2 id="admin-srcflaxonadmin">Admin (<code>src/flaxon/admin/</code>)</h2>
+<ul>
+<li><code>ADMIN_ENABLED = True</code>, <code>ADMIN_STORE_BACKEND = "orm"</code> (shares DATABASE_URL). <code>admin.py</code> with <code>def register(admin): admin.register(Model, list_display=[...], search_fields=[...], fields=[...], ordering=[...], list_filter=[...])</code> auto-discovered.</li>
+<li><code>configure_admin(app)</code> returns the admin object; auto-loads admin.py's <code>register</code>.</li>
+<li>Use Admin to manage User/Server/Channel/Message/Bot (CRUD) — NOT websockets/bot-token secrets.</li>
+</ul>
+<h2 id="cms-srcflaxonadmincmspy">CMS (<code>src/flaxon/admin/cms.py</code>)</h2>
+<ul>
+<li><code>CMS_ENABLED = True</code>; content stored as JSON dicts in Admin store (no public front-end, Admin-only). NOT suitable for chat messages (durable, high-volume, per-user). Use CMS for <em>course/static marketing pages</em> only, kept off the SPA routes.</li>
+</ul>
+<h2 id="app-skeleton-from-school_portal-island_architect">App skeleton (from school_portal / island_architect)</h2>
+<ul>
+<li><code>management.py</code>: <code>from flaxon.management import execute; execute(argv, project_root=Path(__file__).resolve().parent)</code>.</li>
+<li><code>settings.py</code>: <code>env.load(BASE_DIR/".env")</code>, <code>SECRET_KEY</code>, <code>DATABASE_URL</code>, <code>ALLOWED_HOSTS</code> (include "testserver"), <code>DEBUG</code>, <code>ADMIN_ENABLED</code>, <code>ADMIN_STORE_BACKEND="orm"</code>.</li>
+<li><code>app.py</code>: <code>app = Flaxon.from_settings()</code>; <code>if app.is_management: return app</code>; then mount static + teloce + admin.</li>
+<li><code>app.db.initialize()</code> must run before ORM queries (tests call it explicitly).</li>
+</ul>
+<h2 id="test-client">Test client</h2>
+<ul>
+<li><code>from flaxon.testing import TestClient, WebSocketClient</code>. <code>c = TestClient(app)</code>; <code>c.get/post/put/delete(path, json_data=...)</code>. <code>WebSocketClient(app).connect("/ws/...", headers={...})</code> / <code>.send_json</code> / <code>.receive_json</code> / <code>.disconnect()</code>.</li>
+<li><code>redis</code>/<code>fakeredis</code>/<code>redis-server</code> are NOT installed → multi-worker test uses shared <code>MemoryBroadcaster</code> instance across two manager objects (single process) to simulate two workers without Redis.</li>
+</ul>
+<h2 id="design-decisions-locked">Design decisions (locked)</h2>
+<ol>
+<li>Auth users are app <code>User</code> rows, SEPARATE from Admin staff. Ordinary users cannot reach <code>/admin/*</code> (Admin own auth).</li>
+<li>Bot tokens: plaintext shown once at creation, stored as SHA-256 (<code>token_hash</code>) + display <code>prefix</code>; revocation sets <code>revoked_at</code>.</li>
+<li>Bot execution: handler functions registered in-process (safe, no arbitrary code exec).</li>
+<li>Permissions: bitmask IntField on Role; ADMINISTRATOR implies all.</li>
+<li>Presence/typing = ephemeral, in ChannelHub memory only; Messages = durable ORM.</li>
+<li>Multi-worker lesson: naive <code>broadcast_json</code> (process-local) fails test #2; fix with RedisBroadcaster-backed ChannelHub.</li>
+</ol></article>
+</main></div><div id="footer"></div></body></html>

@@ -17,18 +17,18 @@
     </section>
 </template>
 
-<script>
+<script lang="ts">
 import { loadRounds, readResult } from "../../../game/ui/client.ts";
 
 export default {
     data() {
-        return { results: [], loading: false, error: "" };
+        return { results: [] as any[], loading: false, error: "" };
     },
     mounted() {
         this.refreshResults();
     },
     methods: {
-        describeResult(result) {
+        describeResult(result: any) {
             const outcome = result.outcome === "won" ? "Won" : "Lost";
             const unit = result.attempts === 1 ? "guess" : "guesses";
             const completed = new Date(result.completed_at * 1000).toLocaleString();
@@ -38,16 +38,16 @@ export default {
             if (this.loading) return;
             this.loading = true;
             this.error = "";
-            this.results = [];
+            this.results = [] as any[];
             try {
                 const savedRounds = loadRounds().filter((round) => round.outcome !== "playing");
-                const verifiedResults = [];
+                const verifiedResults: any[] = [];
                 for (const round of savedRounds) {
                     verifiedResults.push(await readResult(round));
                 }
                 this.results = verifiedResults;
             } catch (error) {
-                this.error = error.message;
+                this.error = error instanceof Error ? error.message : String(error);
             } finally {
                 this.loading = false;
             }

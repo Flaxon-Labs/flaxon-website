@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 13 — CMS: an editorial layer beside the app data — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 13 — CMS: an editorial layer beside the app data — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 13 — CMS: an editorial layer beside the app data</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/13-cms.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/13-cms.md" download>Markdown</a></p><h1 id="lesson-13-cms-an-editorial-layer-beside-the-app-data">Lesson 13 — CMS: an editorial layer beside the app data</h1>
+<blockquote>
+<p><strong>Track position:</strong> staff can moderate rows. Now give them somewhere to write
+prose that users actually read.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Register one CMS content type — <strong>announcement</strong> — so release notes and server
+news are authored in <code>/admin/cms/</code> and rendered in the SPA, entirely separate
+from chat data.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    ED["Editor"] --&gt;|"/admin/cms/"| CMS["Flaxon CMS"]
+    CMS --&gt;|"validates against ContentType fields"| STORE[("CMS store")]
+    APP["app.py: cms.register(ContentType(...))"] --&gt; CMS
+    SPA["SPA"] --&gt;|"reads via the app shell / API"| CMS
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>graph LR
+    subgraph Type["ContentType: announcement"]
+        T["title — text, required"]
+        B["body — richtext, required"]
+        P["pinned — boolean"]
+        S["status — select: draft | published"]
+    end
+</code></pre></div>
+<p>The distinction that matters:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Chat data</th>
+<th>CMS content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authored by</td>
+<td>users, at runtime</td>
+<td>editors, ahead of time</td>
+</tr>
+<tr>
+<td>Lives in</td>
+<td><code>dc_messages</code> (ORM)</td>
+<td>CMS store</td>
+</tr>
+<tr>
+<td>Shape</td>
+<td>fixed (<code>Message</code>)</td>
+<td>declared by a <code>ContentType</code></td>
+</tr>
+<tr>
+<td>Read by</td>
+<td>paginated queries</td>
+<td>list display + filters</td>
+</tr>
+</tbody>
+</table>
+<p>Two storage systems is not duplication — it is two different lifecycles. Chat is
+append-only traffic; announcements are drafted, reviewed, and published.</p>
+<h2 id="step-1-register-the-content-type">Step 1 — Register the content type</h2>
+<p>In <code>app.py</code>, the import and the registration:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.cms</span><span class="w"> </span><span class="kn">import</span> <span class="n">CMSField</span><span class="p">,</span> <span class="n">ContentType</span>
+
+    <span class="c1"># -- CMS: an editorial "announcements" channel ---------------------------</span>
+    <span class="n">cms</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">cms</span>
+    <span class="n">cms</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+        <span class="n">ContentType</span><span class="p">(</span>
+            <span class="n">name</span><span class="o">=</span><span class="s2">"announcement"</span><span class="p">,</span>
+            <span class="n">label</span><span class="o">=</span><span class="s2">"Announcement"</span><span class="p">,</span>
+            <span class="n">label_plural</span><span class="o">=</span><span class="s2">"Announcements"</span><span class="p">,</span>
+            <span class="n">fields</span><span class="o">=</span><span class="p">[</span>
+                <span class="n">CMSField</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"Title"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                <span class="n">CMSField</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="s2">"Body"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"richtext"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                <span class="n">CMSField</span><span class="p">(</span><span class="s2">"pinned"</span><span class="p">,</span> <span class="s2">"Pin to top"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"boolean"</span><span class="p">),</span>
+                <span class="n">CMSField</span><span class="p">(</span>
+                    <span class="s2">"status"</span><span class="p">,</span>
+                    <span class="s2">"Status"</span><span class="p">,</span>
+                    <span class="nb">type</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span>
+                    <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"draft"</span><span class="p">,</span> <span class="s2">"published"</span><span class="p">],</span>
+                <span class="p">),</span>
+            <span class="p">],</span>
+            <span class="n">list_display</span><span class="o">=</span><span class="p">[</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"pinned"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"updated_at"</span><span class="p">],</span>
+            <span class="n">list_filter</span><span class="o">=</span><span class="p">[</span><span class="s2">"status"</span><span class="p">,</span> <span class="s2">"pinned"</span><span class="p">],</span>
+            <span class="n">search_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">],</span>
+        <span class="p">)</span>
+    <span class="p">)</span>
+</code></pre></div>
+<p>Enable it in <code>settings.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="n">CMS_ENABLED</span> <span class="o">=</span> <span class="kc">True</span>
+</code></pre></div>
+<h2 id="step-2-seed-one-announcement-idempotently">Step 2 — Seed one announcement (idempotently)</h2>
+<p>In <code>seed.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">seed_cms</span><span class="p">(</span><span class="n">app</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+    <span class="n">cms</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="s2">"cms"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">cms</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="n">content_type</span> <span class="o">=</span> <span class="n">cms</span><span class="o">.</span><span class="n">content_types</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"announcement"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">content_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="n">existing</span> <span class="o">=</span> <span class="p">{</span><span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"title"</span><span class="p">)</span> <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">content_type</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+    <span class="k">if</span> <span class="s2">"Welcome to Flaxon HQ"</span> <span class="ow">in</span> <span class="n">existing</span><span class="p">:</span>
+        <span class="k">return</span> <span class="mi">0</span>                      <span class="c1"># already seeded; never duplicate</span>
+    <span class="n">content_type</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="p">{</span>
+            <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Welcome to Flaxon HQ"</span><span class="p">,</span>
+            <span class="s2">"body"</span><span class="p">:</span> <span class="s2">"&lt;p&gt;This is a demo server seeded by &lt;code&gt;seed.py&lt;/code&gt;. "</span>
+            <span class="s2">"Try the Greeter bot with &lt;code&gt;/ping&lt;/code&gt; or mention it by name.&lt;/p&gt;"</span><span class="p">,</span>
+            <span class="s2">"pinned"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+            <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"published"</span><span class="p">,</span>
+        <span class="p">}</span>
+    <span class="p">)</span>
+    <span class="n">cms</span><span class="o">.</span><span class="n">_save</span><span class="p">(</span><span class="n">content_type</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">1</span>
+</code></pre></div>
+<p>The <code>existing</code> set is the same idea as the ORM seeding in Lesson 17: <strong>a seed
+script must be safe to run twice.</strong></p>
+<h2 id="step-3-show-it-in-the-spa-shell">Step 3 — Show it in the SPA shell</h2>
+<p>Pass the CMS URL into the compiled template so the shell can link to the
+editorial surface:</p>
+<div class="highlight"><pre><span></span><code>    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/&lt;path:spa_path&gt;"</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">spa</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">Request</span><span class="p">,</span> <span class="n">spa_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">object</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">spa_path</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"api/"</span><span class="p">,</span> <span class="s2">"admin"</span><span class="p">,</span> <span class="s2">"_flaxon"</span><span class="p">,</span> <span class="s2">"static"</span><span class="p">)):</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">NotFound</span>
+
+            <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="s2">"Not found"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+            <span class="s2">"app.html"</span><span class="p">,</span>
+            <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Discord Clone"</span><span class="p">,</span> <span class="s2">"admin_url"</span><span class="p">:</span> <span class="s2">"/admin/"</span><span class="p">,</span> <span class="s2">"cms_url"</span><span class="p">:</span> <span class="s2">"/admin/cms/"</span><span class="p">},</span>
+        <span class="p">)</span>
+</code></pre></div>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /admin/cms/</code></td>
+<td>"Announcements" appears in the content-type list</td>
+</tr>
+<tr>
+<td>Create an announcement, <code>status=draft</code></td>
+<td>saved, not shown to users</td>
+</tr>
+<tr>
+<td>Flip to <code>published</code></td>
+<td>appears in the published list</td>
+</tr>
+<tr>
+<td>Filter by <code>pinned</code></td>
+<td>only pinned items</td>
+</tr>
+<tr>
+<td>Run <code>python seed.py</code> twice</td>
+<td><code>CMS items created: 1</code>, then <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>A <code>ContentType</code> is a schema you can change without a migration.</strong> Editorial
+  fields evolve with the newsroom, not with the chat schema.</li>
+<li><strong><code>status</code> as a select, not a delete.</strong> Un-publishing is reversible and
+  keeps the history of what was said.</li>
+<li><strong>Richtext is editor-authored only.</strong> Users never supply HTML; only the CMS
+  body does. Chat content stays plain text, which is why no sanitiser is needed
+  there.</li>
+<li><strong>Separate store, separate lifecycle, separate permissions</strong> — an editor who
+  can publish an announcement cannot edit a message.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="14-spa.html">Lesson 14 — The SPA shell</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

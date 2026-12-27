@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Flaxon Admin Dashboard Guide</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/admin-guide.md">Framework source</a> · <a href="../content/framework/docs/admin-guide.md" download>Markdown</a></p><p>For generated projects, use the shared <code>settings.py</code>, <code>Flaxon.from_settings()</code>,
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/admin-guide.md">Framework source</a> · <a href="../content/framework/docs/admin-guide.md" download>Markdown</a></p><p>For generated projects, use the shared <code>settings.py</code>, <code>Flaxon.from_settings()</code>,
 explicit mounts in <code>app.py</code>, and <code>management.py</code> workflow. See <a href="guides/orm.html">ORM and project management</a>
 for Python migrations, model registration, permission hooks, relationship editing,
 and Admin/CMS metadata storage. Backend-only and legacy adapter examples remain supported.</p>
@@ -1995,5 +1995,21 @@ scheduled-job status and retry, taxonomies, comments, and menu editing. The
 backend remains authoritative: every mutation still requires the session and
 CSRF header, and each content type receives exact model capabilities. A
 publisher worker should run for scheduled releases; Redis locking is required
-when more than one worker can publish the same CMS.</p></article>
+when more than one worker can publish the same CMS.</p>
+<h2 id="browser-hardening">Browser hardening</h2>
+<p>Admin pages are served with a nonce-based Content-Security-Policy and related headers (Referrer-Policy,
+Permissions-Policy, Cross-Origin-Opener-Policy, and <code>Cache-Control: no-store</code> for HTML and JSON).</p>
+<div class="highlight"><pre><span></span><code><span class="n">AdminConfig</span><span class="p">(</span>
+    <span class="n">security_headers</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>            <span class="c1"># set False to manage headers yourself</span>
+    <span class="n">content_security_policy</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>     <span class="c1"># custom policy; "{nonce}" is replaced per request</span>
+<span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>Templates and extensions must not use inline event handlers (<code>onclick=</code>). Use <code>data-*</code> attributes and a
+  script served from <code>/static/</code> instead. Inline <code>&lt;script&gt;</code> and <code>&lt;style&gt;</code> blocks need
+  <code>nonce="{{ csp_nonce() }}"</code>.</li>
+<li>The default policy allows <code>'unsafe-eval'</code> because the bundled Alpine.js evaluates expressions. Supply your
+  own policy if you replace it.</li>
+<li>Logging out is <code>POST /admin/logout</code> with a CSRF token; a GET request does not end the session.</li>
+</ul></article>
 </main></div><div id="footer"></div></body></html>

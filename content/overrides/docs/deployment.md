@@ -366,4 +366,4 @@ step and use shared session, media and CMS storage.
 
 ### Compiler release and CI
 
-Flaxon 0.3.0 requires `teloce-py>=0.3.0`. For reproducible course deployments, pin both packages to 0.3.0. SSR, hydration and development type checking are available in these published packages. Run application tests and `python management.py typecheck` before building production assets; source-only tests do not validate the packages your deployment installs.
+Flaxon 0.4.0 requires `teloce-py>=0.4.0`. For reproducible course deployments, pin both packages to 0.4.0. SSR, hydration and development type checking are available in these published packages. Run application tests and `python management.py typecheck` before building production assets; source-only tests do not validate the packages your deployment installs.

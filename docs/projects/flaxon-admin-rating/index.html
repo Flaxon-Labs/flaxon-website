@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="flaxon-admin-rating — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>flaxon-admin-rating — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>flaxon-admin-rating</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/examples/flaxon_admin_rating/README.md">Framework source</a> · <a href="../../../content/framework/examples/flaxon_admin_rating/README.md" download>Markdown</a></p><h1 id="flaxon-admin-rating">flaxon-admin-rating</h1>
+<p>A complete example <a href="../../reference/framework-overview.html">Flaxon</a> admin extension. It adds a 1–5 star
+field, a dashboard card, a page and a tool to the admin — all UI written as
+<a href="../../api/teloce.html">Teloce</a> <code>.vel</code> components, compiled in Python. No Node.js,
+npm, bundler or CDN is involved.</p>
+<h2 id="install-and-run">Install and run</h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>examples/flaxon_admin_rating
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>.
+python<span class="w"> </span>-m<span class="w"> </span>flaxon<span class="w"> </span>run<span class="w"> </span>app:app<span class="w"> </span>--port<span class="w"> </span><span class="m">8000</span>
+</code></pre></div>
+<p>Open <a href="http://127.0.0.1:8000/admin/login">http://127.0.0.1:8000/admin/login</a> and sign in with <code>admin</code> / <code>Admin123!</code>.
+<code>app.py</code> defines a <code>Product</code> model with a <code>rating</code> column and a
+<code>ProductResource</code> that uses <code>RatingField</code>.</p>
+<h2 id="what-it-contributes">What it contributes</h2>
+<table>
+<thead>
+<tr>
+<th>Contribution</th>
+<th>Where it appears</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RatingField</code></td>
+<td>Product create/edit forms, with a five-star control and an HTML <code>select</code> fallback</td>
+</tr>
+<tr>
+<td><code>RatingCard</code></td>
+<td>Dashboard card with the average rating and 1–5 distribution</td>
+</tr>
+<tr>
+<td><code>RatingPage</code></td>
+<td><code>/admin/ratings</code>, listing every model that uses <code>RatingField</code></td>
+</tr>
+<tr>
+<td><code>Tool</code></td>
+<td>"Rating insights" shortcut on the dashboard</td>
+</tr>
+<tr>
+<td><code>admin.view_ratings</code></td>
+<td>Permission required by the page</td>
+</tr>
+</tbody>
+</table>
+<p>The card is added per model through <code>model_registered</code>, so registering another
+resource with <code>RatingField("rating")</code> adds its own card.</p>
+<h2 id="use-it-in-your-app">Use it in your app</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Text</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon_admin_rating</span><span class="w"> </span><span class="kn">import</span> <span class="n">RatingField</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">ProductResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Product</span>
+    <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"name"</span><span class="p">)</span><span class="o">.</span><span class="n">searchable</span><span class="p">(),</span> <span class="n">RatingField</span><span class="p">(</span><span class="s2">"rating"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+</code></pre></div>
+<p>The package is discovered through the <code>flaxon.admin</code> entry point declared in
+<code>pyproject.toml</code>; nothing needs to be imported in the application module. Pass
+<code>AdminConfig(disabled_extensions=("rating",))</code> to keep it installed but off.</p>
+<h2 id="files">Files</h2>
+<div class="highlight"><pre><span></span><code>flaxon_admin_rating/
+├── __init__.py          # RatingField, RatingCard, RatingPage, RatingExtension
+└── ui/
+    ├── rating.vel           # interactive star control (form field)
+    ├── rating-summary.vel   # dashboard card
+    └── ratings.vel          # insights page
+app.py                   # runnable demo app
+</code></pre></div>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>Values are validated in Python (<code>IntField(minimum=1, maximum=5)</code>), not only in
+  the browser.</li>
+<li>The page requires <code>admin.view_ratings</code>; the admin superuser has it implicitly.</li>
+<li>Aggregation uses one grouped SQL query, not a Python row loop.</li>
+<li>Teloce's static renderer interpolates text and repeats <code>v-for</code> blocks; dynamic
+  attribute bindings are applied when the component mounts. The field therefore
+  ships a real <code>&lt;select&gt;</code> fallback for the no-JavaScript path.</li>
+</ul></article>
+</main></div><div id="footer"></div></body></html>

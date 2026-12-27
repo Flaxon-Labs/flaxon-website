@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/aldanedev-create/flaxon",
-  "commit": "d1b811fa604fb91aa3bddbef11b0513008022e00",
+  "commit": "8555c0d3d163239ad921b5655bb8469fc525b644",
   "pages": [
     {
       "source": "CHANGELOG.md",
@@ -23,7 +23,7 @@
     {
       "source": "README.md",
       "url": "docs/reference/framework-overview.html",
-      "title": "Readme",
+      "title": "main.py",
       "section": "Operations and reference"
     },
     {
@@ -111,9 +111,69 @@
       "section": "Admin and CMS"
     },
     {
+      "source": "docs/ai/api-reference.md",
+      "url": "docs/ai/api-reference.html",
+      "title": "Flaxon public API reference (0.4.0)",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/pitfalls.md",
+      "url": "docs/ai/pitfalls.html",
+      "title": "Verified Flaxon pitfalls (0.4.0)",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/action.md",
+      "url": "docs/ai/recipes/action.html",
+      "title": "Recipe: a class-based admin action",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/admin-resource.md",
+      "url": "docs/ai/recipes/admin-resource.html",
+      "title": "Recipe: a declarative admin resource",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/ai/recipes/api.md",
+      "url": "docs/ai/recipes/api.html",
+      "title": "Recipe: a minimal API",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/database.md",
+      "url": "docs/ai/recipes/database.html",
+      "title": "Recipe: a Tortoise model and query",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/metric.md",
+      "url": "docs/ai/recipes/metric.html",
+      "title": "Recipe: a dashboard metric",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/teloce-field.md",
+      "url": "docs/ai/recipes/teloce-field.html",
+      "title": "Recipe: a Teloce admin field",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/ai/recipes/websocket-room.md",
+      "url": "docs/ai/recipes/websocket-room.html",
+      "title": "Recipe: a WebSocket chat room",
+      "section": "Operations and reference"
+    },
+    {
       "source": "docs/api/admin-cms.md",
       "url": "docs/api/admin-cms.html",
       "title": "Admin and CMS API Reference",
+      "section": "API reference"
+    },
+    {
+      "source": "docs/api/admin-extensions.md",
+      "url": "docs/api/admin-extensions.html",
+      "title": "Admin extension API",
       "section": "API reference"
     },
     {
@@ -216,6 +276,12 @@
       "source": "docs/contributing.md",
       "url": "docs/contributing.html",
       "title": "Contributing to Flaxon",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/cookbook.md",
+      "url": "docs/cookbook.html",
+      "title": "Flaxon cookbook",
       "section": "Operations and reference"
     },
     {
@@ -537,15 +603,45 @@
       "section": "Feature guides"
     },
     {
+      "source": "docs/guides/admin-actions.md",
+      "url": "docs/guides/admin-actions.html",
+      "title": "Admin actions",
+      "section": "Admin and CMS"
+    },
+    {
       "source": "docs/guides/admin-cms.md",
       "url": "docs/guides/admin-cms.html",
       "title": "Admin and CMS Production Guide",
       "section": "Admin and CMS"
     },
     {
+      "source": "docs/guides/admin-extensions.md",
+      "url": "docs/guides/admin-extensions.html",
+      "title": "Admin extensions with Teloce",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/guides/admin-filters-and-safety.md",
+      "url": "docs/guides/admin-filters-and-safety.html",
+      "title": "Filters, lenses, discovery and safety",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/guides/admin-metrics.md",
+      "url": "docs/guides/admin-metrics.html",
+      "title": "Metrics and dashboard cards",
+      "section": "Admin and CMS"
+    },
+    {
       "source": "docs/guides/admin-production.md",
       "url": "docs/guides/admin-production.html",
       "title": "Flaxon Admin in Production",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/guides/admin-resources.md",
+      "url": "docs/guides/admin-resources.html",
+      "title": "Declarative admin resources",
       "section": "Admin and CMS"
     },
     {
@@ -621,6 +717,12 @@
       "section": "Feature guides"
     },
     {
+      "source": "docs/guides/orm-admin-custom-pages.md",
+      "url": "docs/guides/orm-admin-custom-pages.html",
+      "title": "ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce)",
+      "section": "Admin and CMS"
+    },
+    {
       "source": "docs/guides/orm.md",
       "url": "docs/guides/orm.html",
       "title": "Models, settings, and management commands",
@@ -630,6 +732,12 @@
       "source": "docs/guides/plugins.md",
       "url": "docs/guides/plugins.html",
       "title": "Plugins",
+      "section": "Feature guides"
+    },
+    {
+      "source": "docs/guides/project-templates.md",
+      "url": "docs/guides/project-templates.html",
+      "title": "Project templates",
       "section": "Feature guides"
     },
     {
@@ -837,9 +945,141 @@
       "section": "Operations and reference"
     },
     {
+      "source": "docs/studio.md",
+      "url": "docs/studio.html",
+      "title": "Data Studio",
+      "section": "Operations and reference"
+    },
+    {
       "source": "docs/tech-passport.md",
       "url": "docs/tech-passport.html",
       "title": "Flaxon Technical Passport",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorial-ladder.md",
+      "url": "docs/tutorial-ladder.html",
+      "title": "Tutorial ladder: build a Flask-free Flaxon app in five steps",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/01-overview.md",
+      "url": "docs/tutorials/discord-clone/01-overview.html",
+      "title": "Lesson 1 — Overview: the system you are about to build",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/02-scaffold.md",
+      "url": "docs/tutorials/discord-clone/02-scaffold.html",
+      "title": "Lesson 2 — Scaffold the app with flaxon new",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/03-data-model.md",
+      "url": "docs/tutorials/discord-clone/03-data-model.html",
+      "title": "Lesson 3 — The data model and migrations",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/04-context-and-di.md",
+      "url": "docs/tutorials/discord-clone/04-context-and-di.html",
+      "title": "Lesson 4 — App context and dependency injection",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/05-authentication.md",
+      "url": "docs/tutorials/discord-clone/05-authentication.html",
+      "title": "Lesson 5 — Authentication",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/06-servers-channels.md",
+      "url": "docs/tutorials/discord-clone/06-servers-channels.html",
+      "title": "Lesson 6 — Servers, channels, and permissions",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/07-messages.md",
+      "url": "docs/tutorials/discord-clone/07-messages.html",
+      "title": "Lesson 7 — Messages: durable history and cursor pagination",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/08-bot-tokens-commands.md",
+      "url": "docs/tutorials/discord-clone/08-bot-tokens-commands.html",
+      "title": "Lesson 8 — Bot tokens and slash commands",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/09-bot-events.md",
+      "url": "docs/tutorials/discord-clone/09-bot-events.html",
+      "title": "Lesson 9 — Bot events: subscriptions, idempotency, retries",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/10-realtime-hub.md",
+      "url": "docs/tutorials/discord-clone/10-realtime-hub.html",
+      "title": "Lesson 10 — Realtime: ChannelHub and the WebSocket module",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/11-multi-worker.md",
+      "url": "docs/tutorials/discord-clone/11-multi-worker.html",
+      "title": "Lesson 11 — Multi-worker: making realtime survive more than one process",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/12-admin.md",
+      "url": "docs/tutorials/discord-clone/12-admin.html",
+      "title": "Lesson 12 — Flaxon Admin: moderation without custom CRUD",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/13-cms.md",
+      "url": "docs/tutorials/discord-clone/13-cms.html",
+      "title": "Lesson 13 — CMS: an editorial layer beside the app data",
+      "section": "Admin and CMS"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/14-spa.md",
+      "url": "docs/tutorials/discord-clone/14-spa.html",
+      "title": "Lesson 14 — The SPA: types, API client, and app shell",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/15-wiring-ui.md",
+      "url": "docs/tutorials/discord-clone/15-wiring-ui.html",
+      "title": "Lesson 15 — Wiring the UI: components and the WebSocket layer",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/16-security.md",
+      "url": "docs/tutorials/discord-clone/16-security.html",
+      "title": "Lesson 16 — Security review: audit what you actually built",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/17-seed-and-run.md",
+      "url": "docs/tutorials/discord-clone/17-seed-and-run.html",
+      "title": "Lesson 17 — Seed it and run it",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/18-testing.md",
+      "url": "docs/tutorials/discord-clone/18-testing.html",
+      "title": "Lesson 18 — Testing the whole system",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/19-deployment.md",
+      "url": "docs/tutorials/discord-clone/19-deployment.html",
+      "title": "Lesson 19 — Deployment and hardening",
+      "section": "Operations and reference"
+    },
+    {
+      "source": "docs/tutorials/discord-clone/index.md",
+      "url": "docs/tutorials/discord-clone/index.html",
+      "title": "Build a Discord Clone + Bot Platform on Flaxon",
       "section": "Operations and reference"
     },
     {
@@ -873,9 +1113,27 @@
       "section": "VS Code extension"
     },
     {
+      "source": "examples/discord_clone/README.md",
+      "url": "docs/projects/discord-clone/index.html",
+      "title": "Discord Clone + Bot Platform (Flaxon course project)",
+      "section": "Runnable projects"
+    },
+    {
+      "source": "examples/discord_clone/RESEARCH.md",
+      "url": "docs/projects/discord-clone/research.html",
+      "title": "Discord Clone — Engineering Research Notebook (Phase 0)",
+      "section": "Runnable projects"
+    },
+    {
       "source": "examples/fastmcp_app/README.md",
       "url": "docs/projects/fastmcp-app/index.html",
       "title": "FastMCP integration",
+      "section": "Runnable projects"
+    },
+    {
+      "source": "examples/flaxon_admin_rating/README.md",
+      "url": "docs/projects/flaxon-admin-rating/index.html",
+      "title": "flaxon-admin-rating",
       "section": "Runnable projects"
     },
     {
@@ -909,6 +1167,12 @@
       "section": "Runnable projects"
     },
     {
+      "source": "examples/island_architect/README.md",
+      "url": "docs/projects/island-architect/index.html",
+      "title": "Island Architect — Teloce interface over the Flaxon ORM",
+      "section": "Runnable projects"
+    },
+    {
       "source": "examples/pydantic_api/README.md",
       "url": "docs/projects/pydantic-api/index.html",
       "title": "Pydantic API",
@@ -918,6 +1182,18 @@
       "source": "examples/school_portal/README.md",
       "url": "docs/projects/school-portal/index.html",
       "title": "Northstar Academy school portal",
+      "section": "Runnable projects"
+    },
+    {
+      "source": "examples/school_portal_orm/README.md",
+      "url": "docs/projects/school-portal-orm/index.html",
+      "title": "Northstar Academy school portal — ORM edition",
+      "section": "Runnable projects"
+    },
+    {
+      "source": "examples/school_portal_teloce/README.md",
+      "url": "docs/projects/school-portal-teloce/index.html",
+      "title": "Northstar Academy — Teloce interface on the Flaxon ORM",
       "section": "Runnable projects"
     },
     {

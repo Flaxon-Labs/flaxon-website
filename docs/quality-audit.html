@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Routing and quality audit</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/quality-audit.md">Framework source</a> · <a href="../content/framework/docs/quality-audit.md" download>Markdown</a></p><h1 id="routing-and-quality-audit">Routing and quality audit</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/quality-audit.md">Framework source</a> · <a href="../content/framework/docs/quality-audit.md" download>Markdown</a></p><h1 id="routing-and-quality-audit">Routing and quality audit</h1>
 <p>This audit starts from commit <code>f4ab3cd440234750f6220ee2fc107dde58b93132</code>.
 It improves HTTP route lookup and error visibility, fixes the whole-package
 mypy invocation, and adds gates against new lint debt. The historical measurements below precede the complete lint cleanup documented
@@ -128,8 +128,8 @@ This audit is not an independent security assessment of every subsystem.</p>
 <p><code>mypy_path</code> now points to the repository's <code>src</code> directory. The whole-package
 command no longer stops because <code>src.flaxon.exceptions</code> and <code>flaxon.exceptions</code>
 are discovered as different modules.</p>
-<div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/typecheck.py<span class="w">        </span><span class="c1"># Required core gate</span>
-python<span class="w"> </span>scripts/typecheck.py<span class="w"> </span>--full<span class="w"> </span><span class="c1"># Report wider debt; currently fails</span>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>scripts/typecheck.py<span class="w">        </span><span class="c1"># Required gate: the whole package, strict, no errors</span>
+python<span class="w"> </span>scripts/typecheck.py<span class="w"> </span>--core<span class="w"> </span><span class="c1"># Faster pass over the core modules only</span>
 </code></pre></div>
 <p>The strict core gate grew from three to 11 modules: route preparation,
 converters, parameters, definitions and matching, dependency resolution, task

@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Application API</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/api/application.md">Framework source</a> · <a href="../../content/framework/docs/api/application.md" download>Markdown</a></p><h1 id="application-api">Application API</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/api/application.md">Framework source</a> · <a href="../../content/framework/docs/api/application.md" download>Markdown</a></p><h1 id="application-api">Application API</h1>
 <p>For generated projects, use the shared <code>settings.py</code>, <code>Flaxon.from_settings()</code>,
 explicit mounts in <code>app.py</code>, and <code>management.py</code> workflow. See <a href="../guides/orm.html">ORM and project management</a>
 for Python migrations, model registration, permission hooks, relationship editing,
@@ -183,10 +183,14 @@ guards, and CLI validation.</p>
     <span class="n">docs_guard</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">Request</span><span class="p">],</span> <span class="n">Any</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">protect_docs</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
     <span class="n">persist_authorization</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">swagger_asset_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">redoc_asset_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span>
 </code></pre></div>
 <p>Register the generated OpenAPI JSON endpoint and interactive Swagger UI and
-ReDoc pages. This is equivalent to passing <code>openapi=True</code> or an options mapping
+ReDoc pages. By default (<code>swagger_asset_url=None</code>, <code>redoc_asset_url=None</code>) Flaxon
+serves the Swagger UI and ReDoc files that ship with it, so both pages work
+offline; pass a URL to use your own copy. This is equivalent to passing <code>openapi=True</code> or an options mapping
 to the constructor. See the <a href="../guides/openapi.html">OpenAPI guide</a>.</p>
 <hr/>
 <h2 id="middleware-methods">Middleware Methods</h2>

@@ -1,6 +1,6 @@
 # Models, settings, and management commands
 
-Flaxon 0.3.0 integrates Tortoise ORM 1.1.7. `flaxon.db` exports its models, fields,
+Flaxon 0.4.0 integrates Tortoise ORM 1.1.7. `flaxon.db` exports its models, fields,
 and transaction helpers. Existing `flaxon.database` adapters and JSON migration
 runners remain available for existing applications; new full-stack starters use
 Python migrations.
@@ -10,7 +10,7 @@ Python migrations.
 Install the published release:
 
 ```bash
-python -m pip install "flaxon[standard,admin]==0.3.0"
+python -m pip install "flaxon[standard,admin]==0.4.0"
 flaxon new project_manager
 cd project_manager
 python -m pip install -e .
@@ -302,4 +302,4 @@ Do not pass the lifecycle object as `database=` to AdminDashboard or CMS.
 
 ## Learn the ORM by building an application
 
-The [project manager models chapter](../fullstack/project-manager/03.md) supplies complete models and exact migration commands, then explains `flaxon.db.Model`, `fields`, async ownership-scoped queries and `in_transaction`. Continue through authentication, projects, tasks and staff registration. The [course contents](../fullstack/project-manager/index.md) uses the published Flaxon 0.3.0 installation.
+The [project manager models chapter](../fullstack/project-manager/03.md) supplies complete models and exact migration commands, then explains `flaxon.db.Model`, `fields`, async ownership-scoped queries and `in_transaction`. Continue through authentication, projects, tasks and staff registration. The [course contents](../fullstack/project-manager/index.md) uses the published Flaxon 0.4.0 installation.

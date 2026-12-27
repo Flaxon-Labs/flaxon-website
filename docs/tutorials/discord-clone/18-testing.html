@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 18 — Testing the whole system — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 18 — Testing the whole system — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 18 — Testing the whole system</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/18-testing.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/18-testing.md" download>Markdown</a></p><h1 id="lesson-18-testing-the-whole-system">Lesson 18 — Testing the whole system</h1>
+<blockquote>
+<p><strong>Track position:</strong> the app runs. Now pin down every promise with a test, so a
+future change cannot quietly break one.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>A suite that covers auth, authorization, messages, bots, security, admin/CMS, the
+compiled SPA, multi-worker fan-out, and one end-to-end user journey — with a
+<code>conftest.py</code> that makes async + ORM + cookies actually work.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    CONF["conftest.py&lt;br/&gt;migrate in a subprocess, temp SQLite, session client"]
+    CONF --&gt; FIX1["app — initialises/closes the ORM connection"]
+    CONF --&gt; FIX2["_clean_db — truncates children→parents after each test"]
+    CONF --&gt; FIX3["make_session — isolated cookie jar per user"]
+    FIX3 --&gt; T1["test_auth.py"]
+    FIX3 --&gt; T2["test_servers.py"]
+    FIX3 --&gt; T3["test_messages.py"]
+    FIX3 --&gt; T4["test_bots.py"]
+    FIX3 --&gt; T5["test_security.py"]
+    FIX3 --&gt; T6["test_admin_cms.py"]
+    FIX3 --&gt; T7["test_journey.py"]
+    FIX1 --&gt; T8["test_teloce.py"]
+    T9["test_multiworker.py"] --&gt; HUB["ChannelHub + MemoryBroadcaster (no app)"]
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Test file</th>
+<th>Layer</th>
+<th>Needs the app?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_auth.py</code></td>
+<td>registration, login, session</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_servers.py</code></td>
+<td>membership, roles, private channels</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_messages.py</code></td>
+<td>history, pagination, delete rules</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_bots.py</code></td>
+<td>tokens, commands, events, idempotency</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_security.py</code></td>
+<td>CSRF, 401s, isolation</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_admin_cms.py</code></td>
+<td>Admin index, CMS content type</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_teloce.py</code></td>
+<td>the SPA compiles</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_journey.py</code></td>
+<td>one scripted end-to-end flow</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>test_multiworker.py</code></td>
+<td>hub fan-out</td>
+<td><strong>no</strong> — pure units</td>
+</tr>
+</tbody>
+</table>
+<p><code>test_multiworker.py</code> deliberately needs no app: it proves the hub/broadcaster
+contract in isolation, which is why it runs in milliseconds.</p>
+<h2 id="step-1-testsconftestpy">Step 1 — <code>tests/conftest.py</code></h2>
+<p>Header and the aiosqlite daemon patch:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Shared pytest fixtures for the Discord-clone example tests."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">tempfile</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+
+<span class="c1"># aiosqlite's per-connection worker thread is created without daemon=True, so</span>
+<span class="c1"># Python's interpreter shutdown joins it forever unless the connection is</span>
+<span class="c1"># explicitly closed (which the admin store's ORM facade never is in-process).</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">aiosqlite.core</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">_aiosqlite_core</span>
+
+<span class="n">_aiosqlite_Connection_init</span> <span class="o">=</span> <span class="n">_aiosqlite_core</span><span class="o">.</span><span class="n">Connection</span><span class="o">.</span><span class="fm">__init__</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_daemon_aiosqlite_connection_init</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+    <span class="n">_aiosqlite_Connection_init</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"_thread"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_thread</span><span class="o">.</span><span class="n">daemon</span> <span class="o">=</span> <span class="kc">True</span>
+
+
+<span class="n">_aiosqlite_core</span><span class="o">.</span><span class="n">Connection</span><span class="o">.</span><span class="fm">__init__</span> <span class="o">=</span> <span class="n">_daemon_aiosqlite_connection_init</span>
+
+<span class="n">ROOT</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+</code></pre></div>
+<blockquote>
+<p>Without that patch, the suite passes and then <strong>hangs at exit</strong>. The admin
+store opens an ORM connection it never closes; the non-daemon worker thread
+keeps the interpreter alive. Marking it daemon changes shutdown behaviour only.</p>
+</blockquote>
+<p>Migrations in a <strong>subprocess</strong>, against a throwaway database:</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">scope</span><span class="o">=</span><span class="s2">"session"</span><span class="p">,</span> <span class="n">autouse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_configure_and_migrate</span><span class="p">():</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"DATABASE_URL"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"sqlite://"</span> <span class="o">+</span> <span class="n">tempfile</span><span class="o">.</span><span class="n">mktemp</span><span class="p">(</span><span class="nb">dir</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">ROOT</span> <span class="o">/</span> <span class="s2">"data"</span><span class="p">),</span> <span class="n">suffix</span><span class="o">=</span><span class="s2">".sqlite3"</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"FLAXON_SECRET_KEY"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"test-secret-key-please-rotate-0123456789"</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"FLAXON_DEBUG"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"true"</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"REDIS_URL"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">""</span>              <span class="c1"># force the in-process MemoryBroadcaster</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"RATE_LIMIT_ENABLED"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"false"</span>  <span class="c1"># tests share one client IP</span>
+    <span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">"management.py"</span><span class="p">,</span> <span class="s2">"migrate"</span><span class="p">],</span> <span class="n">cwd</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">ROOT</span><span class="p">),</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">yield</span>
+</code></pre></div>
+<p>Why a subprocess: importing <code>app</code> builds the <strong>live</strong> app (with Admin, which
+queries its store at construction), so tables must exist first — and importing
+in-process would cache the management-mode app (no routes) in <code>sys.modules</code>.</p>
+<p>The <code>app</code> fixture binds the ORM explicitly:</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">app</span><span class="p">():</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">app</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span> <span class="k">as</span> <span class="n">application</span>
+
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">_initialize</span><span class="p">(</span><span class="n">application</span><span class="p">))</span>
+    <span class="k">yield</span> <span class="n">application</span>
+    <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">_close</span><span class="p">(</span><span class="n">application</span><span class="p">))</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_initialize</span><span class="p">(</span><span class="n">application</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">application</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">bind</span><span class="p">():</span>
+        <span class="k">await</span> <span class="n">application</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">initialize</span><span class="p">()</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_close</span><span class="p">(</span><span class="n">application</span><span class="p">):</span>
+    <span class="k">with</span> <span class="n">application</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">bind</span><span class="p">():</span>
+        <span class="k">await</span> <span class="n">application</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">(</span><span class="n">autouse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_clean_db</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+    <span class="k">yield</span>
+    <span class="n">_truncate</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+</code></pre></div>
+<p><code>_truncate</code> deletes <strong>children before parents</strong> — otherwise SQLite's foreign keys
+reject the delete halfway through:</p>
+<div class="highlight"><pre><span></span><code>        <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="p">(</span>
+            <span class="n">ChannelAccess</span><span class="p">,</span> <span class="n">Message</span><span class="p">,</span> <span class="n">Membership</span><span class="p">,</span> <span class="n">BotMembership</span><span class="p">,</span> <span class="n">EventDelivery</span><span class="p">,</span>
+            <span class="n">CommandInvocation</span><span class="p">,</span> <span class="n">SlashCommand</span><span class="p">,</span> <span class="n">EventSubscription</span><span class="p">,</span> <span class="n">BotToken</span><span class="p">,</span>
+            <span class="n">Channel</span><span class="p">,</span> <span class="n">Role</span><span class="p">,</span> <span class="n">Bot</span><span class="p">,</span> <span class="n">Server</span><span class="p">,</span> <span class="n">User</span><span class="p">,</span>
+        <span class="p">):</span>
+            <span class="k">await</span> <span class="n">model</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="step-2-a-cookie-aware-client">Step 2 — A cookie-aware client</h2>
+<p>Flaxon's <code>TestClient</code> does not persist cookies between requests. Real browsers
+do, so wrap it:</p>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">SessionClient</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Cookie- and CSRF-aware wrapper around the synchronous Flaxon TestClient."""</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">app</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestClient</span>
+
+        <span class="bp">self</span><span class="o">.</span><span class="n">client</span> <span class="o">=</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">cookies</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_headers</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">extra</span><span class="p">):</span>
+        <span class="n">headers</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">extra</span> <span class="ow">or</span> <span class="p">{})</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">cookies</span><span class="p">:</span>
+            <span class="n">headers</span><span class="p">[</span><span class="s2">"Cookie"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">=</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">cookies</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span> <span class="ow">and</span> <span class="s2">"x-csrf-token"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">headers</span><span class="p">:</span>
+            <span class="n">headers</span><span class="p">[</span><span class="s2">"x-csrf-token"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span>
+        <span class="k">return</span> <span class="n">headers</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_save</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">response</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">sc</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"set-cookie"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">sc</span><span class="p">:</span>
+            <span class="n">name</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">value</span> <span class="o">=</span> <span class="n">sc</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">";"</span><span class="p">,</span> <span class="mi">1</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">partition</span><span class="p">(</span><span class="s2">"="</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">cookies</span><span class="p">[</span><span class="n">name</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span> <span class="o">=</span> <span class="n">value</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">method</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"post"</span><span class="p">,</span> <span class="s2">"patch"</span><span class="p">,</span> <span class="s2">"delete"</span><span class="p">)</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">fetch_csrf</span><span class="p">()</span>
+        <span class="n">headers</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_headers</span><span class="p">(</span><span class="n">kw</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"headers"</span><span class="p">,</span> <span class="kc">None</span><span class="p">))</span>
+        <span class="n">r</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="p">,</span> <span class="n">method</span><span class="p">)(</span><span class="n">path</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="n">headers</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_save</span><span class="p">(</span><span class="n">r</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">r</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">get</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">(</span><span class="s2">"get"</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">(</span><span class="s2">"post"</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">patch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">(</span><span class="s2">"patch"</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span> <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_request</span><span class="p">(</span><span class="s2">"delete"</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">username</span><span class="p">,</span> <span class="n">email</span><span class="p">,</span> <span class="n">password</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/auth/register"</span><span class="p">,</span>
+                         <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"username"</span><span class="p">:</span> <span class="n">username</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">:</span> <span class="n">email</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="n">password</span><span class="p">})</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">fetch_csrf</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/auth/csrf-token"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"token"</span><span class="p">]</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">client</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">SessionClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span><span class="p">()</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">make_session</span><span class="p">(</span><span class="n">app</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Factory for an independent, cookie-isolated session against the same app."""</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">_factory</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">SessionClient</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">SessionClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">_factory</span>
+</code></pre></div>
+<p><code>make_session</code> is what makes multi-user tests honest: two users, two cookie jars,
+one app — exactly like two browsers.</p>
+<h2 id="step-3-tests-that-assert-the-interesting-property">Step 3 — Tests that assert the interesting property</h2>
+<p>Bot tokens are stored as hashes — checked through the ORM, not through the API:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">BotToken</span><span class="p">,</span> <span class="n">EventDelivery</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_token_is_hashed_not_stored_plaintext</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">make_session</span><span class="p">()</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"alice"</span><span class="p">,</span> <span class="s2">"alice@example.com"</span><span class="p">,</span> <span class="s2">"password123"</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">fetch_csrf</span><span class="p">()</span>
+    <span class="n">token</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/bots/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Helper"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"token"</span><span class="p">]</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">():</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">BotToken</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">token_prefix</span><span class="o">=</span><span class="n">token</span><span class="p">[:</span><span class="mi">12</span><span class="p">])</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+
+    <span class="k">with</span> <span class="n">app</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">bind</span><span class="p">():</span>
+        <span class="k">assert</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">_check</span><span class="p">())</span> <span class="o">==</span> <span class="mi">1</span>
+</code></pre></div>
+<p>Event idempotency, end to end:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_event_delivery_is_idempotent</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">make_session</span><span class="p">()</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"alice"</span><span class="p">,</span> <span class="s2">"alice@example.com"</span><span class="p">,</span> <span class="s2">"password123"</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">fetch_csrf</span><span class="p">()</span>
+    <span class="n">sid</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Guild"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"server"</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+    <span class="n">cid</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/servers/</span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2">/channels"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"general"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"channel"</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+    <span class="n">bot</span> <span class="o">=</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/bots/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Echo"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"bot"</span><span class="p">]</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/bots/</span><span class="si">{</span><span class="n">bot</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">/join"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"server_id"</span><span class="p">:</span> <span class="n">sid</span><span class="p">})</span>
+
+    <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/channels/</span><span class="si">{</span><span class="n">cid</span><span class="si">}</span><span class="s2">/messages"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"hi </span><span class="si">{</span><span class="n">bot</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">})</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/channels/</span><span class="si">{</span><span class="n">cid</span><span class="si">}</span><span class="s2">/messages"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"content"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"hi </span><span class="si">{</span><span class="n">bot</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">})</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_count</span><span class="p">():</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">bot_id</span><span class="o">=</span><span class="n">bot</span><span class="p">[</span><span class="s2">"id"</span><span class="p">])</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+
+    <span class="k">with</span> <span class="n">app</span><span class="o">.</span><span class="n">db</span><span class="o">.</span><span class="n">bind</span><span class="p">():</span>
+        <span class="k">assert</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">_count</span><span class="p">())</span> <span class="o">==</span> <span class="mi">2</span>      <span class="c1"># two messages → exactly two deliveries</span>
+</code></pre></div>
+<p>The journey test ties the whole system together: register → create a server →
+create a channel → add a bot → subscribe it → post a message → assert the bot
+replied → revoke the token → assert the next invoke is refused.</p>
+<h2 id="step-4-run-it">Step 4 — Run it</h2>
+<div class="highlight"><pre><span></span><code>python3.11<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/<span class="w"> </span>-p<span class="w"> </span>no:asyncio<span class="w"> </span>-o<span class="w"> </span><span class="nv">addopts</span><span class="o">=</span><span class="s2">""</span><span class="w"> </span>-q
+</code></pre></div>
+<p>Expected:</p>
+<div class="highlight"><pre><span></span><code>41 passed in ~5s
+</code></pre></div>
+<ul>
+<li><code>-p no:asyncio</code> disables pytest-asyncio, which would otherwise try to collect
+  the <code>async def</code> helpers as coroutine tests.</li>
+<li><code>-o addopts=""</code> clears inherited options from the repo's root config.</li>
+<li>Coverage artifacts (<code>htmlcov/</code>, <code>coverage.xml</code>) are gitignored — delete them
+  before running <code>python management.py typecheck</code>, or the typechecker will try to
+  parse generated HTML as TypeScript.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full suite</td>
+<td>green</td>
+</tr>
+<tr>
+<td>Run twice in a row</td>
+<td>green both times (no leaked state)</td>
+</tr>
+<tr>
+<td>Delete a single test file</td>
+<td>suite still green (no hidden coupling)</td>
+</tr>
+<tr>
+<td>Set <code>RATE_LIMIT_ENABLED=true</code></td>
+<td>rate-limit tests fail — proving the flag is real</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>One temp database per session, truncated per test.</strong> Tests never see each
+  other's rows, and the schema is always fresh.</li>
+<li><strong>A cookie-aware client, not per-request auth headers.</strong> The tests exercise the
+  same session machinery a browser uses.</li>
+<li><strong>Unit tests where units exist.</strong> The hub/broadcaster contract needs no app, so
+  it gets none — fast and deterministic.</li>
+<li><strong>Assertions target invariants, not status codes.</strong> "1 token row, holding a
+  hash" would catch a regression that "200 OK" never would.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="19-deployment.html">Lesson 19 — Deployment and hardening</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

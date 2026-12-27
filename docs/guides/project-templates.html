@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Project templates — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Project templates — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Project templates</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/project-templates.md">Framework source</a> · <a href="../../content/framework/docs/guides/project-templates.md" download>Markdown</a></p><h1 id="project-templates">Project templates</h1>
+<p><code>flaxon new</code> can start from the smallest template that fits. You are never locked
+in: every template is ordinary Flaxon code, and you can add a database, admin or
+frontend later.</p>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>new<span class="w"> </span>--list-templates
+flaxon<span class="w"> </span>new<span class="w"> </span>my-project<span class="w"> </span>--template<span class="w"> </span>api
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th>Use it for</th>
+<th>Includes</th>
+<th>Does not include</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>basic</code></td>
+<td>Learning, scripts, one-file services</td>
+<td>Routes, health endpoint</td>
+<td>Tests, modules, database</td>
+</tr>
+<tr>
+<td><code>api</code></td>
+<td>A JSON API without persistence</td>
+<td>Modules, OpenAPI docs, trusted hosts, pytest</td>
+<td>Database, admin, frontend tooling</td>
+</tr>
+<tr>
+<td><code>api-db</code></td>
+<td>A JSON API with persistence</td>
+<td><code>api</code> + Tortoise ORM, migrations, <code>management.py</code>, pytest</td>
+<td>Admin, frontend tooling</td>
+</tr>
+<tr>
+<td><code>web</code></td>
+<td>A server-rendered website</td>
+<td>Jinax templates, static files, HTML escaping, pytest</td>
+<td>Database, admin, JavaScript build</td>
+</tr>
+<tr>
+<td><code>fullstack</code> (default)</td>
+<td>An interactive app with admin</td>
+<td>Teloce UI, Jinax, ORM, migrations, Admin/CMS</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-each-one-installs">What each one installs</h2>
+<p>Each template's <code>requirements.txt</code> names only the extras it needs, and
+<code>requirements-dev.txt</code> adds test tools. The lean templates never import Teloce,
+MinifyJS or pytscheck (a test in the framework's own suite enforces this).</p>
+<table>
+<thead>
+<tr>
+<th>Template</th>
+<th><code>requirements.txt</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>basic</code>, <code>api</code>, <code>web</code></td>
+<td><code>flaxon[standard]&gt;=0.4.0</code></td>
+</tr>
+<tr>
+<td><code>api-db</code></td>
+<td><code>flaxon[standard,orm]&gt;=0.4.0</code></td>
+</tr>
+<tr>
+<td><code>fullstack</code></td>
+<td><code>flaxon[standard,admin]&gt;=0.4.0</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="first-run">First run</h2>
+<p><code>flaxon new</code> prints the exact commands for the template you chose. For <code>api</code>
+and <code>web</code>:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-r<span class="w"> </span>requirements-dev.txt
+python<span class="w"> </span>-m<span class="w"> </span>flaxon<span class="w"> </span>run<span class="w"> </span>app:app<span class="w"> </span>--reload
+python<span class="w"> </span>-m<span class="w"> </span>pytest
+</code></pre></div>
+<p>For <code>api-db</code>, create and apply the first migration before running:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>check
+python<span class="w"> </span>management.py<span class="w"> </span>makemigrations
+python<span class="w"> </span>management.py<span class="w"> </span>migrate
+python<span class="w"> </span>management.py<span class="w"> </span>runserver
+</code></pre></div>
+<h2 id="settings-and-production">Settings and production</h2>
+<p><code>api</code> and <code>web</code> default to <code>DEBUG=false</code>. <code>api-db</code> and <code>fullstack</code> default to
+<code>DEBUG=true</code> for local development; in production set <code>FLAXON_DEBUG=false</code> and a
+persistent <code>FLAXON_SECRET_KEY</code> of at least 32 characters, or Flaxon refuses to
+start. Every template restricts the <code>Host</code> header to <code>FLAXON_ALLOWED_HOSTS</code>, so
+set it to your real hostnames before deploying.</p>
+<h2 id="moving-up">Moving up</h2>
+<ul>
+<li><code>api</code> to <code>api-db</code>: copy your modules over and add <code>models.py</code>, <code>settings.py</code>,
+  <code>management.py</code> and <code>migrations/</code> from an <code>api-db</code> project.</li>
+<li>Any template to <code>fullstack</code>: see <a href="teloce-spa.html">Teloce SPA</a> and
+  <a href="admin-cms.html">Admin and CMS</a>; add them to the app factory when you need them.</li>
+</ul>
+<p>Resume interrupted environment setup with
+<code>flaxon new PATH --resume-venv</code>; Flaxon detects which template the project uses
+from its files.</p></article>
+</main></div><div id="footer"></div></body></html>

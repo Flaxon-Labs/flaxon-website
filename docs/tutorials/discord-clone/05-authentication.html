@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 5 — Authentication — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 5 — Authentication — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 5 — Authentication</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/05-authentication.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/05-authentication.md" download>Markdown</a></p><h1 id="lesson-5-authentication">Lesson 5 — Authentication</h1>
+<blockquote>
+<p><strong>Track position:</strong> the DI container is wired. Now let people sign up.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Real accounts: argon2 password hashing, server-side sessions, CSRF on every
+mutation, and errors that do not leak which usernames exist.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>sequenceDiagram
+    participant C as Client
+    participant A as accounts module
+    participant S as services/auth
+    participant DB as Database
+
+    C-&gt;&gt;A: GET /api/auth/csrf-token
+    A--&gt;&gt;C: csrf_token
+    C-&gt;&gt;A: POST /api/auth/register (username, password, x-csrf-token)
+    A-&gt;&gt;A: require_csrf(ctx, request)
+    A-&gt;&gt;S: register_user(...)
+    S-&gt;&gt;S: argon2 hash the password
+    S-&gt;&gt;DB: INSERT user — password_hash only
+    S--&gt;&gt;A: User
+    A-&gt;&gt;A: login_session(request, user)
+    A--&gt;&gt;C: 200 + session cookie
+</code></pre></div>
+<p>Note what is <strong>absent</strong> from that flow: the plaintext password is never written
+anywhere and never echoes back in a response.</p>
+<p>The login path deliberately collapses its failure modes:</p>
+<div class="highlight"><pre><span></span><code>graph TD
+    L["POST /api/auth/login"] --&gt; G{"rate limit ok?"}
+    G --&gt;|no| E429["429 Too Many Requests"]
+    G --&gt;|yes| Q{"user exists?"}
+    Q --&gt;|no| E401["401 Invalid credentials"]
+    Q --&gt;|yes| V{"argon2 verify ok?"}
+    V --&gt;|no| E401
+    V --&gt;|yes| OK["200 + session cookie"]
+</code></pre></div>
+<p>Unknown user and wrong password return the <strong>same</strong> 401. That is
+user-enumeration resistance: an attacker cannot harvest valid usernames by
+reading error text.</p>
+<h2 id="step-1-create-servicesauthpy">Step 1 — Create <code>services/auth.py</code></h2>
+<p><code>services/auth.py</code> — imports first:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Authentication and session helpers."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Unauthorized</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.password</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_password</span><span class="p">,</span> <span class="n">verify_password</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">User</span>
+
+<span class="n">SESSION_KEY</span> <span class="o">=</span> <span class="s2">"uid"</span>
+<span class="n">MIN_PASSWORD_LENGTH</span> <span class="o">=</span> <span class="mi">8</span>
+<span class="n">MAX_USERNAME_LENGTH</span> <span class="o">=</span> <span class="mi">40</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">register_user</span><span class="p">(</span><span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">email</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span><span class="p">:</span>
+    <span class="n">_validate_username</span><span class="p">(</span><span class="n">username</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">password</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">MIN_PASSWORD_LENGTH</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"password must be at least </span><span class="si">{</span><span class="n">MIN_PASSWORD_LENGTH</span><span class="si">}</span><span class="s2"> characters"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="k">await</span> <span class="n">User</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"username_taken"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">User</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
+        <span class="n">email</span><span class="o">=</span><span class="n">email</span><span class="p">,</span>
+        <span class="n">password_hash</span><span class="o">=</span><span class="n">hash_password</span><span class="p">(</span><span class="n">password</span><span class="p">),</span>   <span class="c1"># argon2 — never plaintext</span>
+    <span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">authenticate</span><span class="p">(</span><span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">User</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>                            <span class="c1"># unknown user</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">verify_password</span><span class="p">(</span><span class="n">password</span><span class="p">,</span> <span class="n">user</span><span class="o">.</span><span class="n">password_hash</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>                            <span class="c1"># wrong password</span>
+    <span class="k">return</span> <span class="n">user</span>                                <span class="c1"># both failures collapse upstream</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">login_session</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="n">User</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="n">SESSION_KEY</span><span class="p">]</span> <span class="o">=</span> <span class="n">user</span><span class="o">.</span><span class="n">id</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">logout_session</span><span class="p">(</span><span class="n">request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">SESSION_KEY</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">current_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">uid</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">SESSION_KEY</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">uid</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">User</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">uid</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span><span class="p">:</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">current_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">Unauthorized</span><span class="p">(</span><span class="s2">"Authentication required"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">user</span>
+</code></pre></div>
+<p>The split between <code>current_user</code> (returns <code>None</code>) and <code>require_user</code> (raises
+401) gives you optional-auth and strict-auth from one primitive. Every other
+module calls <code>require_user</code>.</p>
+<h2 id="step-2-create-modulesaccountspy">Step 2 — Create <code>modules/accounts.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Accounts: registration, login, session lifecycle."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BadRequest</span><span class="p">,</span> <span class="n">Unauthorized</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlaxonModule</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">context</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules._common</span><span class="w"> </span><span class="kn">import</span> <span class="n">json_body</span><span class="p">,</span> <span class="n">require_csrf</span><span class="p">,</span> <span class="n">public_user</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services</span><span class="w"> </span><span class="kn">import</span> <span class="n">auth</span> <span class="k">as</span> <span class="n">auth_service</span>
+
+<span class="n">accounts</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span><span class="s2">"accounts"</span><span class="p">)</span>
+<span class="n">accounts</span><span class="o">.</span><span class="n">requires</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">)</span>
+
+
+<span class="nd">@accounts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/csrf-token"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">csrf_token</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"csrf_token"</span><span class="p">:</span> <span class="n">ctx</span><span class="o">.</span><span class="n">csrf</span><span class="o">.</span><span class="n">generate</span><span class="p">(</span><span class="n">request</span><span class="p">)}</span>
+
+
+<span class="nd">@accounts</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/register"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="k">await</span> <span class="n">json_body</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">register_user</span><span class="p">(</span>
+            <span class="n">body</span><span class="p">[</span><span class="s2">"username"</span><span class="p">],</span> <span class="n">body</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"email"</span><span class="p">,</span> <span class="s2">""</span><span class="p">),</span> <span class="n">body</span><span class="p">[</span><span class="s2">"password"</span><span class="p">]</span>
+        <span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">BadRequest</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>           <span class="c1"># username_taken · password too short</span>
+    <span class="n">auth_service</span><span class="o">.</span><span class="n">login_session</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"user"</span><span class="p">:</span> <span class="n">public_user</span><span class="p">(</span><span class="n">user</span><span class="p">)}</span>
+
+
+<span class="nd">@accounts</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/login"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">login</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">guard</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"login"</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">60</span><span class="p">))</span>      <span class="c1"># 5 attempts / minute / IP</span>
+    <span class="n">body</span> <span class="o">=</span> <span class="k">await</span> <span class="n">json_body</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">authenticate</span><span class="p">(</span><span class="n">body</span><span class="p">[</span><span class="s2">"username"</span><span class="p">],</span> <span class="n">body</span><span class="p">[</span><span class="s2">"password"</span><span class="p">])</span>
+    <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">Unauthorized</span><span class="p">(</span><span class="s2">"Invalid credentials"</span><span class="p">)</span>    <span class="c1"># generic on purpose</span>
+    <span class="n">auth_service</span><span class="o">.</span><span class="n">login_session</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">user</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"user"</span><span class="p">:</span> <span class="n">public_user</span><span class="p">(</span><span class="n">user</span><span class="p">)}</span>
+
+
+<span class="nd">@accounts</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/logout"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">logout</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">auth_service</span><span class="o">.</span><span class="n">logout_session</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+
+
+<span class="nd">@accounts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/me"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">me</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"user"</span><span class="p">:</span> <span class="n">public_user</span><span class="p">(</span><span class="n">user</span><span class="p">)}</span>
+</code></pre></div>
+<p>Mount it:</p>
+<div class="highlight"><pre><span></span><code><span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">accounts</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/auth"</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="verify">Verify</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># 1. fetch a CSRF token (the SPA does this automatically before any mutation)</span>
+curl<span class="w"> </span>-c<span class="w"> </span>cookies.txt<span class="w"> </span>http://127.0.0.1:8000/api/auth/csrf-token
+
+<span class="c1"># 2. register</span>
+curl<span class="w"> </span>-b<span class="w"> </span>cookies.txt<span class="w"> </span>-c<span class="w"> </span>cookies.txt<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>http://127.0.0.1:8000/api/auth/register<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s1">'x-csrf-token: &lt;token&gt;'</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"username":"alice","email":"a@e.com","password":"password123"}'</span>
+
+<span class="c1"># 3. the session now authenticates</span>
+curl<span class="w"> </span>-b<span class="w"> </span>cookies.txt<span class="w"> </span>http://127.0.0.1:8000/api/auth/me
+</code></pre></div>
+<p>Confirm all of these: register 200 · <code>me</code> 200 · wrong password 401 · unknown
+user 401 (identical message) · duplicate username 400 (<code>username_taken</code>) ·
+short password 400 · logout clears the session (subsequent <code>me</code> → 401).</p>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>argon2, not SHA-256</strong> — password hashing must be slow and memory-hard so a
+  stolen database cannot be brute-forced on GPUs.</li>
+<li><strong>Generic 401</strong> — distinct "no such user" and "bad password" messages turn
+  your login endpoint into a username oracle.</li>
+<li><strong>Server-side session cookie</strong> — the session holds only the user id; there is
+  no client-readable token to tamper with, and logout is authoritative because
+  it destroys server state.</li>
+<li><strong>Rate limit on login specifically</strong> — credentials are the one endpoint where
+  brute force is cheap and catastrophic.</li>
+<li><strong>Minimum length enforced server-side</strong> — client validation is a UX
+  affordance, never a security control.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="06-servers-channels.html">Lesson 6 — Servers, channels, and permissions</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

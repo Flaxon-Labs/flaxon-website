@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Data Studio — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Data Studio — Flaxon Docs</title>
+<link rel="icon" href="../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/docs.css">
+<script src="../assets/js/dark-mode.js"></script>
+<script defer src="../assets/js/site-shell.js"></script>
+<script defer src="../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Data Studio</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/studio.md">Framework source</a> · <a href="../content/framework/docs/studio.md" download>Markdown</a></p><h1 id="data-studio">Data Studio</h1>
+<p>Flaxon can mount <a href="https://github.com/aldanedev-create/tortoise-orm-studio">tortoise-orm-studio</a>, a browser data
+viewer and editor for your Tortoise models, next to Admin.</p>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[studio]"</span>
+</code></pre></div>
+<p>The <code>fullstack</code> starter enables it in debug mode at <code>/studio</code>. To add it to any project:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_admin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.integrations.studio</span><span class="w"> </span><span class="kn">import</span> <span class="n">mount_studio</span>
+
+<span class="n">dashboard</span> <span class="o">=</span> <span class="n">configure_admin</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+<span class="n">mount_studio</span><span class="p">(</span><span class="n">app</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/studio"</span><span class="p">,</span> <span class="n">read_only</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">dashboard</span><span class="o">=</span><span class="n">dashboard</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="behaviour">Behaviour</h2>
+<ul>
+<li><strong>Same login as Admin.</strong> Studio accepts the Admin session cookie, limited to users holding <code>admin.superuser</code>
+  (change with <code>permission=</code>). The signed-in user is recorded as the actor in Studio's audit log.</li>
+<li><strong>Read-only by default.</strong> Pass <code>read_only=False</code> (starter: <code>FLAXON_STUDIO_READ_ONLY=false</code>) to allow edits.</li>
+<li><strong>Your database.</strong> Studio runs inside the application's own Tortoise context, so it sees the same models
+  and connection as the rest of the app. Flaxon's internal <code>flaxon_admin</code> models are hidden (<code>hide_internal=False</code>
+  to show them).</li>
+<li><strong>Fails closed.</strong> Outside debug mode <code>mount_studio</code> raises unless Admin or an <code>auth=</code> hook is provided.
+  In debug with neither, Studio's own localhost-only default applies.</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<ul>
+<li><code>mount_asgi</code> does not run Flaxon middleware for the mounted app, so trusted-host checks and Flaxon's security
+  headers do not apply under <code>/studio</code>. Studio sends its own CSP and <code>nosniff</code> headers.</li>
+<li>Set <code>FLAXON_STUDIO=false</code> to switch it off. It defaults to <code>FLAXON_DEBUG</code>.</li>
+</ul></article>
+</main></div><div id="footer"></div></body></html>

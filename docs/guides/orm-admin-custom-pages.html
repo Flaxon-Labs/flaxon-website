@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce) — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce) — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce)</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/orm-admin-custom-pages.md">Framework source</a> · <a href="../../content/framework/docs/guides/orm-admin-custom-pages.md" download>Markdown</a></p><h1 id="orm-admincms-setup-every-url-and-custom-pages-jinax-and-teloce">ORM + Admin/CMS: setup, every URL, and custom pages (Jinax and Teloce)</h1>
+<p>A single end-to-end guide: how the ORM works, how Admin and CMS are wired to it,
+which URL every Admin screen lives at, who is allowed to open it, and how to add
+your own Admin pages rendered either with Jinax templates or with Teloce
+components.</p>
+<p>Every route, slug and permission key in this document was read out of a running
+<code>examples/school_portal_orm</code> application, not inferred from the docs.</p>
+<p>Written against <strong>flaxon 0.3.2</strong> (<code>a7fff8d</code>) and <strong>teloce-py 0.3.0</strong>.</p>
+<hr/>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#1-the-three-layers">The three layers</a></li>
+<li><a href="#2-settingspy">settings.py</a></li>
+<li><a href="#3-the-orm-complete">The ORM, complete</a></li>
+<li><a href="#4-wiring-admin-and-cms">Wiring Admin and CMS</a></li>
+<li><a href="#5-registering-orm-models">Registering ORM models</a></li>
+<li><a href="#6-every-admin-url-and-who-may-open-it">Every Admin URL, and who may open it</a></li>
+<li><a href="#7-custom-admin-pages-with-jinax">Custom Admin pages with Jinax</a></li>
+<li><a href="#8-custom-admin-pages-with-teloce">Custom Admin pages with Teloce</a></li>
+<li><a href="#9-dashboard-widgets-and-mounted-modules">Dashboard widgets and mounted modules</a></li>
+<li><a href="#10-gotchas">Gotchas</a></li>
+<li><a href="#11-source-reference">Source reference</a></li>
+</ol>
+<hr/>
+<h2 id="1-the-three-layers">1. The three layers</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Import</th>
+<th>Owns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ORM</strong></td>
+<td><code>flaxon.db</code> (Tortoise 1.x)</td>
+<td>Your tables, fields, queries, transactions, migrations</td>
+</tr>
+<tr>
+<td><strong>Admin</strong></td>
+<td><code>flaxon.admin</code></td>
+<td>Staff login/roles/permissions, CRUD screens, media, settings, audit, operations</td>
+</tr>
+<tr>
+<td><strong>CMS</strong></td>
+<td><code>flaxon.admin.cms</code></td>
+<td>Content types, entries, revisions, taxonomy, comments, menus, scheduling, import/export</td>
+</tr>
+</tbody>
+</table>
+<p>The seam is <code>model_adapter()</code>: when you register a Tortoise model, Admin reads
+<code>model._meta.fields_map</code> and generates a CRUD class for it. That is why ORM
+models need no boilerplate — form fields, search, filters, SQL pagination,
+transactions, optimistic locking and cascade checks are all derived.</p>
+<p>One thing to internalise early: <strong>CMS content does not live in your ORM tables.</strong>
+Entries, staff accounts, sessions, media metadata and the audit log live in the
+Admin store (its own SQLite file by default, or the same database when you set
+<code>ADMIN_STORE_BACKEND = "orm"</code>). Public pages read CMS content through the API;
+your business rows stay in your own tables.</p>
+<hr/>
+<h2 id="2-settingspy">2. settings.py</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">env</span>
+
+<span class="n">BASE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">env</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">".env"</span><span class="p">)</span>
+
+<span class="n">PROJECT_NAME</span> <span class="o">=</span> <span class="s2">"school_portal"</span>
+<span class="n">DEBUG</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">bool</span><span class="p">(</span><span class="s2">"FLAXON_DEBUG"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">SECRET_KEY</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"FLAXON_SECRET_KEY"</span><span class="p">)</span>
+
+<span class="n">DATABASE_URL</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="sa">f</span><span class="s2">"sqlite://</span><span class="si">{</span><span class="n">BASE_DIR</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'data/app.sqlite3'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">ALLOWED_HOSTS</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"FLAXON_ALLOWED_HOSTS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="p">[</span><span class="s2">"localhost"</span><span class="p">,</span> <span class="s2">"127.0.0.1"</span><span class="p">])</span>
+<span class="n">CSRF_TRUSTED_ORIGINS</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"FLAXON_CSRF_TRUSTED_ORIGINS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="p">[])</span>
+<span class="n">TIME_ZONE</span> <span class="o">=</span> <span class="s2">"UTC"</span>
+
+<span class="n">ADMIN_ENABLED</span> <span class="o">=</span> <span class="kc">True</span>            <span class="c1"># staff Admin</span>
+<span class="n">CMS_ENABLED</span> <span class="o">=</span> <span class="kc">True</span>              <span class="c1"># editorial CMS at /admin/cms/</span>
+<span class="n">ADMIN_SERVICES_ENABLED</span> <span class="o">=</span> <span class="kc">False</span>  <span class="c1"># optional microservices control plane</span>
+<span class="n">ADMIN_STORAGE_PATH</span> <span class="o">=</span> <span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">"data/admin.sqlite3"</span>
+<span class="c1"># ADMIN_STORE_BACKEND = "orm"   # put Admin/CMS metadata in DATABASE_URL instead</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>Tortoise DSN. SQLite for dev; <code>postgres://…</code> with <code>flaxon[postgres]</code> in prod. Use absolute paths.</td>
+</tr>
+<tr>
+<td><code>ADMIN_ENABLED</code></td>
+<td><code>configure_admin()</code> returns <code>None</code> when false — no Admin routes at all.</td>
+</tr>
+<tr>
+<td><code>CMS_ENABLED</code></td>
+<td>Creates <code>app.cms</code> with a default <code>page</code> content type.</td>
+</tr>
+<tr>
+<td><code>ADMIN_STORE_BACKEND = "orm"</code></td>
+<td>Staff/CMS metadata moves into <code>DATABASE_URL</code> (tables <code>flaxon_admin_entries</code>, <code>flaxon_admin_operation_records</code>; migrations land in <code>admin_migrations/</code>). <strong>Set this before <code>makemigrations</code>.</strong> It does not move existing data — use <code>python management.py migrate-admin-store &lt;path/to/admin.sqlite3&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>ADMIN_STORAGE_PATH</code></td>
+<td>Where the default SQLite Admin store lives.</td>
+</tr>
+<tr>
+<td><code>ADMIN_SERVICES_ENABLED</code></td>
+<td>Adds <code>/admin/services</code> and <code>/admin/health</code>.</td>
+</tr>
+</tbody>
+</table>
+<p>There is no module list in settings. Modules are mounted explicitly in <code>app.py</code>,
+and the same mounts are used by the web server and by management commands.</p>
+<hr/>
+<h2 id="3-the-orm-complete">3. The ORM, complete</h2>
+<h3 id="31-models">3.1 Models</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># models.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">fields</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Student</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">IntField</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+    <span class="n">grade</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">IntField</span><span class="p">(</span><span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">email</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">200</span><span class="p">,</span> <span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">enrolled_on</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">DateField</span><span class="p">(</span><span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">created_at</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">DatetimeField</span><span class="p">(</span><span class="n">auto_now_add</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Course</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">IntField</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">code</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">16</span><span class="p">,</span> <span class="n">unique</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">160</span><span class="p">)</span>
+    <span class="n">seats</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">IntField</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+    <span class="n">teacher</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">ForeignKeyField</span><span class="p">(</span><span class="s2">"models.Staff"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"courses"</span><span class="p">,</span> <span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">students</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">ManyToManyField</span><span class="p">(</span><span class="s2">"models.Student"</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"courses"</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">code</span><span class="si">}</span><span class="s2"> · </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">title</span><span class="si">}</span><span class="s2">"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Staff</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="nb">id</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">IntField</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+    <span class="n">role</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">80</span><span class="p">,</span> <span class="n">null</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+</code></pre></div>
+<p>Commonly used fields (Tortoise, re-exported by <code>flaxon.db</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IntField(primary_key=True)</code></td>
+<td>Explicit primary key; also <code>BigIntField</code></td>
+</tr>
+<tr>
+<td><code>CharField(max_length=…)</code></td>
+<td><code>unique=</code>, <code>null=</code>, <code>default=</code>, <code>index=</code></td>
+</tr>
+<tr>
+<td><code>TextField</code></td>
+<td>Long text; Admin renders a <code>textarea</code></td>
+</tr>
+<tr>
+<td><code>BooleanField(default=False)</code></td>
+<td>Admin renders a checkbox</td>
+</tr>
+<tr>
+<td><code>IntField</code> / <code>FloatField</code> / <code>DecimalField(max_digits, decimal_places)</code></td>
+<td>Numeric</td>
+</tr>
+<tr>
+<td><code>DateField</code> / <code>DatetimeField(auto_now=, auto_now_add=)</code></td>
+<td><code>auto_now*</code> become read-only in Admin</td>
+</tr>
+<tr>
+<td><code>JSONField</code></td>
+<td>Structured payloads</td>
+</tr>
+<tr>
+<td><code>ForeignKeyField("models.X", related_name=…)</code></td>
+<td>The <strong>app label is the module name</strong>; root models use <code>models</code></td>
+</tr>
+<tr>
+<td><code>ManyToManyField("models.X", related_name=…)</code></td>
+<td>Admin renders a multi-select</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-queries">3.2 Queries</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># create / read / update / delete</span>
+<span class="n">student</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Ada Lovelace"</span><span class="p">,</span> <span class="n">grade</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+<span class="n">one</span>     <span class="o">=</span> <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">student</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">grade</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">grade</span><span class="o">=</span><span class="mi">11</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">student</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+
+<span class="c1"># filtering, ordering, slicing</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">name__icontains</span><span class="o">=</span><span class="s2">"ada"</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"-created_at"</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">20</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">grade__gte</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">name__startswith</span><span class="o">=</span><span class="s2">"A"</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">grade__in</span><span class="o">=</span><span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">])</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span>
+</code></pre></div>
+<p>Field lookups use Tortoise's double-underscore syntax (<code>icontains</code>, <code>gte</code>, <code>in</code>,
+<code>isnull</code>, <code>startswith</code>, …). Combine conditions with <code>Q</code> objects:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tortoise.expressions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Q</span>
+
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Q</span><span class="p">(</span><span class="n">grade__gte</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">name__icontains</span><span class="o">=</span><span class="s2">"ada"</span><span class="p">))</span>
+</code></pre></div>
+<p>Follow relations without N+1:</p>
+<div class="highlight"><pre><span></span><code><span class="n">courses</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Course</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">prefetch_related</span><span class="p">(</span><span class="s2">"students"</span><span class="p">,</span> <span class="s2">"teacher"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">course</span> <span class="ow">in</span> <span class="n">courses</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">student</span> <span class="ow">in</span> <span class="k">await</span> <span class="n">course</span><span class="o">.</span><span class="n">students</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+        <span class="o">...</span>
+</code></pre></div>
+<p>Aggregation:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">tortoise.functions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Count</span><span class="p">,</span> <span class="n">Avg</span>
+
+<span class="k">await</span> <span class="n">Course</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">taken</span><span class="o">=</span><span class="n">Count</span><span class="p">(</span><span class="s2">"students"</span><span class="p">))</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">taken__gt</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">avg_grade</span><span class="o">=</span><span class="n">Avg</span><span class="p">(</span><span class="s2">"grade"</span><span class="p">))</span><span class="o">.</span><span class="n">values</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"avg_grade"</span><span class="p">)</span>
+</code></pre></div>
+<h3 id="33-transactions-and-the-orm-context">3.3 Transactions and the ORM context</h3>
+<p>Queries inside HTTP/WebSocket requests run in Flaxon's application-local ORM
+context — no setup needed. Outside a request (scripts, background tasks, tests),
+bind it yourself:</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">with</span> <span class="n">app</span><span class="o">.</span><span class="n">db</span><span class="p">:</span>                     <span class="c1"># standalone async work</span>
+    <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"Grace"</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">with</span> <span class="n">in_transaction</span><span class="p">():</span>           <span class="c1"># explicit transaction around writes</span>
+    <span class="n">course</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Course</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">code</span><span class="o">=</span><span class="s2">"MATH1"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"Algebra"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">course</span><span class="o">.</span><span class="n">students</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">student</span><span class="p">)</span>
+</code></pre></div>
+<p><code>flaxon.db</code> exports <code>Model</code>, <code>fields</code>, <code>in_transaction</code>, <code>atomic</code>, <code>Database</code>.
+Do <strong>not</strong> reach for a process-global Tortoise fallback to share connections
+between applications, and do not pass <code>app.db</code> where an old SQL adapter
+(<code>execute</code>/<code>fetch_all</code>) is expected — <code>app.db</code> is the ORM lifecycle object.</p>
+<h3 id="34-module-owned-models">3.4 Module-owned models</h3>
+<div class="highlight"><pre><span></span><code><span class="c1"># modules/academics.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlaxonModule</span>
+
+<span class="n">academics</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span>
+    <span class="s2">"academics"</span><span class="p">,</span>
+    <span class="n">models_module</span><span class="o">=</span><span class="s2">"modules.academics.models"</span><span class="p">,</span>
+    <span class="n">admin_module</span><span class="o">=</span><span class="s2">"modules.academics.admin"</span><span class="p">,</span>      <span class="c1"># defaults to a sibling admin.py</span>
+    <span class="n">migrations_module</span><span class="o">=</span><span class="s2">"modules.academics.migrations"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Module names are ORM app labels and must be unique; relations reference them
+(<code>fields.ForeignKeyField("academics.Course")</code>). Mounts happen in <code>app.py</code>.</p>
+<h3 id="35-migrations-and-management-commands">3.5 Migrations and management commands</h3>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>check<span class="w">                 </span><span class="c1"># settings + models + Admin registrations</span>
+python<span class="w"> </span>management.py<span class="w"> </span>makemigrations<span class="w">        </span><span class="c1"># generate Python migrations</span>
+python<span class="w"> </span>management.py<span class="w"> </span>migrate<span class="w"> </span>--plan<span class="w">        </span><span class="c1"># preview</span>
+python<span class="w"> </span>management.py<span class="w"> </span>migrate<span class="w">               </span><span class="c1"># apply</span>
+python<span class="w"> </span>management.py<span class="w"> </span>migrate<span class="w"> </span>--status<span class="w">      </span><span class="c1"># applied history</span>
+python<span class="w"> </span>management.py<span class="w"> </span>sqlmigrate<span class="w"> </span>models<span class="w"> </span>0001_initial
+python<span class="w"> </span>management.py<span class="w"> </span>setup-admin<span class="w">           </span><span class="c1"># interactive staff account (hidden password)</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w">             </span><span class="c1"># dev server (--host/--port/--no-reload)</span>
+python<span class="w"> </span>management.py<span class="w"> </span>shell<span class="w">                 </span><span class="c1"># ORM shell (needs tortoise-orm[ipython])</span>
+</code></pre></div>
+<p>Commit generated migration files; review them before deploying. Startup opens
+connections, never migrates.</p>
+<hr/>
+<h2 id="4-wiring-admin-and-cms">4. Wiring Admin and CMS</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># app.py (skeleton)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.cms</span><span class="w"> </span><span class="kn">import</span> <span class="n">CMSField</span><span class="p">,</span> <span class="n">ContentType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_admin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.jinax</span><span class="w"> </span><span class="kn">import</span> <span class="n">Jinax</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.jinax.loaders</span><span class="w"> </span><span class="kn">import</span> <span class="n">CompositeLoader</span><span class="p">,</span> <span class="n">FileSystemLoader</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_app</span><span class="p">():</span>
+    <span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="o">.</span><span class="n">from_settings</span><span class="p">()</span>
+    <span class="n">settings</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">settings</span>
+
+    <span class="c1"># Management mode only needs settings/models/migrations: skip templates,</span>
+    <span class="c1"># Admin and CMS so commands never open the AdminStore.</span>
+    <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">is_management</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">app</span>
+
+    <span class="n">app</span><span class="o">.</span><span class="n">use_templates</span><span class="p">(</span><span class="n">Jinax</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"templates"</span><span class="p">),</span> <span class="n">auto_reload</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">DEBUG</span><span class="p">))</span>
+
+    <span class="n">admin</span> <span class="o">=</span> <span class="n">configure_admin</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>           <span class="c1"># Registry + admin.py registrars + CMS</span>
+    <span class="n">admin</span><span class="o">.</span><span class="n">jinax</span><span class="o">.</span><span class="n">environment</span><span class="o">.</span><span class="n">loader</span> <span class="o">=</span> <span class="n">CompositeLoader</span><span class="p">(</span>   <span class="c1"># let Admin pages use project templates</span>
+        <span class="p">[</span><span class="n">FileSystemLoader</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">root</span> <span class="o">/</span> <span class="s2">"templates"</span><span class="p">)),</span> <span class="n">admin</span><span class="o">.</span><span class="n">jinax</span><span class="o">.</span><span class="n">environment</span><span class="o">.</span><span class="n">loader</span><span class="p">]</span>
+    <span class="p">)</span>
+
+    <span class="n">cms</span> <span class="o">=</span> <span class="n">app</span><span class="o">.</span><span class="n">cms</span>                          <span class="c1"># present when CMS_ENABLED</span>
+    <span class="n">cms</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">ContentType</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"news"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"News item"</span><span class="p">,</span> <span class="n">label_plural</span><span class="o">=</span><span class="s2">"News"</span><span class="p">,</span>
+                             <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="n">CMSField</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+                                     <span class="n">CMSField</span><span class="p">(</span><span class="s2">"body"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"richtext"</span><span class="p">),</span>
+                                     <span class="n">CMSField</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="nb">type</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span>
+                                              <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"draft"</span><span class="p">,</span> <span class="s2">"published"</span><span class="p">])],</span>
+                             <span class="n">list_display</span><span class="o">=</span><span class="p">[</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"updated_at"</span><span class="p">],</span>
+                             <span class="n">list_filter</span><span class="o">=</span><span class="p">[</span><span class="s2">"status"</span><span class="p">],</span> <span class="n">search_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"title"</span><span class="p">,</span> <span class="s2">"body"</span><span class="p">]))</span>
+
+    <span class="c1"># Modules that declare requires("cms") must be mounted after cms exists.</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="s2">"cms"</span><span class="p">,</span> <span class="n">cms</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">website</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">app</span>
+
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">create_app</span><span class="p">()</span>
+</code></pre></div>
+<p><code>configure_admin()</code> (<code>src/flaxon/db/admin.py</code>) does five things:</p>
+<ol>
+<li>Builds a project-local <code>Registry()</code>.</li>
+<li>Imports root <code>admin.py</code> plus every mounted module's <code>admin_module</code> and calls
+   <code>register(registry)</code> on each.</li>
+<li>Creates the <code>AdminDashboard</code> with <code>strict_permissions=True</code> and
+   <code>session_bound_csrf=True</code>, <code>upload_dir=&lt;root&gt;/data/uploads</code>.</li>
+<li>Creates the <code>CMS</code> (when <code>CMS_ENABLED</code>) with a default <code>page</code> content type and
+   exposes it as <code>app.cms</code>.</li>
+<li>Leaves <code>dashboard.database = None</code> — Admin metadata uses the Admin store, not
+   the ORM lifecycle object.</li>
+</ol>
+<p>Bootsrapping a project:</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>migrate
+python<span class="w"> </span>management.py<span class="w"> </span>setup-admin
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w">     </span><span class="c1"># /admin/login</span>
+</code></pre></div>
+<hr/>
+<h2 id="5-registering-orm-models">5. Registering ORM models</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># admin.py (root and/or per module)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Course</span><span class="p">,</span> <span class="n">Staff</span><span class="p">,</span> <span class="n">Student</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">register</span><span class="p">(</span><span class="n">admin</span><span class="p">):</span>
+    <span class="n">admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+        <span class="n">Student</span><span class="p">,</span>
+        <span class="n">list_display</span><span class="o">=</span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"grade"</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">],</span>
+        <span class="n">search_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"name"</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">],</span>
+        <span class="n">list_filter</span><span class="o">=</span><span class="p">[</span><span class="s2">"grade"</span><span class="p">],</span>
+        <span class="n">ordering</span><span class="o">=</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span>
+        <span class="n">queryset</span><span class="o">=</span><span class="k">lambda</span> <span class="n">user</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">grade__gte</span><span class="o">=</span><span class="mi">9</span><span class="p">),</span>   <span class="c1"># row-level scoping</span>
+    <span class="p">)</span>
+    <span class="n">admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+        <span class="n">Course</span><span class="p">,</span>
+        <span class="n">list_display</span><span class="o">=</span><span class="p">[</span><span class="s2">"code"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">,</span> <span class="s2">"seats"</span><span class="p">],</span>
+        <span class="n">search_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"code"</span><span class="p">,</span> <span class="s2">"title"</span><span class="p">],</span>
+        <span class="n">inlines</span><span class="o">=</span><span class="p">{</span><span class="s2">"students"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"model"</span><span class="p">:</span> <span class="n">Student</span><span class="p">,</span> <span class="s2">"fk"</span><span class="p">:</span> <span class="s2">"course_id"</span><span class="p">}},</span>
+    <span class="p">)</span>
+    <span class="n">admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Staff</span><span class="p">,</span> <span class="n">search_fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">icon</span><span class="o">=</span><span class="s2">"fa-chalkboard-user"</span><span class="p">)</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list_display</code></td>
+<td>Columns; entries may be callables (<code>lambda obj: …</code>)</td>
+</tr>
+<tr>
+<td><code>list_filter</code></td>
+<td>Exact-match filters rendered as a sidebar</td>
+</tr>
+<tr>
+<td><code>search_fields</code></td>
+<td><code>icontains</code> OR-combination across the listed columns</td>
+</tr>
+<tr>
+<td><code>ordering</code></td>
+<td>Default sort</td>
+</tr>
+<tr>
+<td><code>fields</code> / <code>readonly_fields</code></td>
+<td>Form field order and forced read-only fields</td>
+</tr>
+<tr>
+<td><code>fieldsets</code></td>
+<td>Named headings, e.g. <code>{"Details": ["name", "description"]}</code></td>
+</tr>
+<tr>
+<td><code>widgets</code></td>
+<td><code>{"body": "admin/widgets/body.html"}</code> — trusted template names only</td>
+</tr>
+<tr>
+<td><code>inlines</code></td>
+<td>Edit registered children inside the parent form (<code>fk</code> is the child's FK <strong>column</strong>)</td>
+</tr>
+<tr>
+<td><code>queryset</code></td>
+<td><code>fn(user, query) -&gt; QuerySet</code> — tenant/ownership scoping, used for lists, lookups, relationship choices, search and export</td>
+</tr>
+<tr>
+<td><code>can_view</code> / <code>can_add</code> / <code>can_change</code> / <code>can_delete</code></td>
+<td>Extra business rules; signature <code>(user)</code> or <code>(user, obj)</code></td>
+</tr>
+<tr>
+<td><code>actions</code></td>
+<td>Bulk actions, exposed at <code>POST /admin/&lt;slug&gt;/actions/&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>Overrides the URL slug (default <code>Model.__name__.lower()</code>)</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>Font Awesome class for the sidebar</td>
+</tr>
+<tr>
+<td><code>validate_import</code></td>
+<td>Runs during import preview</td>
+</tr>
+</tbody>
+</table>
+<p>What the generated adapter gives you for free:</p>
+<ul>
+<li>Primary keys and <code>auto_now*</code> fields become read-only.</li>
+<li>Field types map to <code>text / number / checkbox / textarea / date / datetime-local</code>.</li>
+<li>FKs become a permission-filtered dropdown (≤100 rows) or a searchable paginated
+  selector; M2M becomes a multi-select.</li>
+<li>Lists are <strong>paginated in SQL</strong>; writes run inside <code>in_transaction()</code>.</li>
+<li>Every edit form carries a <code>_version</code> fingerprint (field values + relation keys,
+  sha256). Missing or stale → 400/409; concurrent saves cannot silently win.</li>
+<li>Deletion previews dependent counts and recursively checks delete permissions on
+  registered children; protected relations produce a readable conflict.</li>
+<li>Imports are atomic by default (<code>?allow_partial=true</code> for per-row transactions).</li>
+</ul>
+<p><strong>Only registered models are exposed.</strong> Related models you want to pick from must
+be registered too.</p>
+<hr/>
+<h2 id="6-every-admin-url-and-who-may-open-it">6. Every Admin URL, and who may open it</h2>
+<p>Prefix is <code>/admin</code> (<code>AdminDashboard.url_prefix</code>); CMS is <code>/admin/cms</code>.</p>
+<h3 id="identity-and-session">Identity and session</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/admin/login</code>, <code>/admin/logout</code></td>
+<td>Sign in/out (GET form + POST)</td>
+</tr>
+<tr>
+<td><code>/admin/password-reset</code>, <code>/admin/verify-email</code></td>
+<td>Recovery flows (need a mail sender)</td>
+</tr>
+<tr>
+<td><code>/admin/profile</code></td>
+<td>Own profile, password, MFA</td>
+</tr>
+<tr>
+<td><code>/admin/profile/webauthn/register/begin</code> · <code>/finish</code> · <code>/authenticate/begin</code> · <code>/authenticate/finish</code></td>
+<td>Passkeys</td>
+</tr>
+<tr>
+<td><code>/admin/profile/mfa/recovery-codes</code></td>
+<td>MFA recovery codes</td>
+</tr>
+<tr>
+<td><code>/admin/profile/trusted-devices</code> (+ <code>DELETE /&lt;device_id&gt;</code>)</td>
+<td>Trusted devices</td>
+</tr>
+</tbody>
+</table>
+<h3 id="orm-model-pages-slug-is-name-or-model__name__lower">ORM model pages — <code>&lt;slug&gt;</code> is <code>name=</code> or <code>Model.__name__.lower()</code></h3>
+<p>Verified in <code>examples/school_portal_orm</code>:</p>
+<div class="highlight"><pre><span></span><code>student -&gt; /admin/student   student.view_student / add_student / change_student / delete_student
+course  -&gt; /admin/course    course.view_course  / add_course  / change_course  / delete_course
+staff   -&gt; /admin/staff     staff.view_staff    / add_staff    / change_staff   / delete_staff
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Screen</th>
+<th>Permission</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /admin/&lt;slug&gt;</code></td>
+<td>List: search, filters, sort, SQL pagination, bulk actions</td>
+<td><code>&lt;slug&gt;.view_&lt;slug&gt;</code></td>
+</tr>
+<tr>
+<td><code>GET/POST /admin/&lt;slug&gt;/add</code></td>
+<td>Create form</td>
+<td><code>&lt;slug&gt;.add_&lt;slug&gt;</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/&lt;slug&gt;/&lt;id&gt;</code></td>
+<td>Detail</td>
+<td><code>view_</code></td>
+</tr>
+<tr>
+<td><code>GET/POST /admin/&lt;slug&gt;/&lt;id&gt;/edit</code></td>
+<td>Edit (needs <code>_version</code>)</td>
+<td><code>change_</code></td>
+</tr>
+<tr>
+<td><code>GET/POST /admin/&lt;slug&gt;/&lt;id&gt;/delete</code></td>
+<td>Confirm + delete (cascade preview)</td>
+<td><code>delete_</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/&lt;slug&gt;/&lt;id&gt;/history</code></td>
+<td>Change history</td>
+<td><code>view_</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/&lt;slug&gt;/export</code> · <code>POST /admin/&lt;slug&gt;/import</code></td>
+<td>Export/import</td>
+<td><code>view_</code> / <code>add_</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/&lt;slug&gt;/actions/&lt;action&gt;</code></td>
+<td>Bulk/custom action</td>
+<td>auto-registered capability</td>
+</tr>
+<tr>
+<td><code>GET /admin/&lt;slug&gt;/relationships/&lt;field&gt;</code></td>
+<td>Async options for FK/M2M pickers</td>
+<td><code>view_</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="built-in-screens">Built-in screens</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Permission</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/admin/</code> · <code>/admin</code></td>
+<td>Dashboard — <code>admin.view_dashboard</code></td>
+</tr>
+<tr>
+<td><code>/admin/search</code></td>
+<td>Global search — <code>admin.view_dashboard</code></td>
+</tr>
+<tr>
+<td><code>/admin/users</code> · <code>/admin/roles</code></td>
+<td><code>admin.manage_users</code> · <code>admin.manage_groups</code></td>
+</tr>
+<tr>
+<td><code>/admin/settings</code></td>
+<td><code>admin.manage_settings</code></td>
+</tr>
+<tr>
+<td><code>/admin/activity</code> · <code>/admin/activity/export</code> · <code>/admin/audit/verify</code></td>
+<td><code>admin.view_dashboard</code></td>
+</tr>
+<tr>
+<td><code>/admin/operations</code> · <code>/admin/operations/tasks</code></td>
+<td><code>admin.view_dashboard</code></td>
+</tr>
+<tr>
+<td><code>/admin/notifications</code> · <code>/admin/notifications/preferences</code></td>
+<td><code>admin.view_dashboard</code></td>
+</tr>
+<tr>
+<td><code>/admin/media</code> (+ <code>/folders</code>, <code>/bulk</code>, <code>/resumable</code>, <code>/&lt;file&gt;/signed-url</code>)</td>
+<td><code>media.manage_library</code></td>
+</tr>
+<tr>
+<td><code>/admin/services</code> · <code>/admin/health</code></td>
+<td>only when <code>ADMIN_SERVICES_ENABLED</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="cms">CMS</h3>
+<p>The CMS UI is a single page at <strong><code>/admin/cms/</code></strong> (requires <code>admin.view_dashboard</code>);
+everything else is its JSON API:</p>
+<div class="highlight"><pre><span></span><code>GET  /admin/cms/api/config
+GET  /admin/cms/api/stats
+GET  /admin/cms/api/&lt;type&gt;/items                POST /admin/cms/api/&lt;type&gt;/items
+GET  /admin/cms/api/&lt;type&gt;/items/&lt;id&gt;           PUT|DELETE /admin/cms/api/&lt;type&gt;/items/&lt;id&gt;
+GET  /admin/cms/api/&lt;type&gt;/items/&lt;id&gt;/history   POST /admin/cms/api/&lt;type&gt;/items/&lt;id&gt;/restore/&lt;revision&gt;
+POST /admin/cms/api/&lt;type&gt;/actions/&lt;action&gt;
+GET  /admin/cms/api/export/&lt;type&gt;               POST /admin/cms/api/import/&lt;type&gt;
+GET  /admin/cms/api/scheduler/jobs              POST /admin/cms/api/scheduler/jobs/&lt;job_id&gt;/retry
+GET  /admin/cms/api/workspace/&lt;section&gt;         GET  /admin/cms/api/media
+GET|POST /admin/cms/api/taxonomies              POST|PATCH|DELETE /admin/cms/api/taxonomies/&lt;name&gt;
+GET|POST /admin/cms/api/comments                PATCH|DELETE /admin/cms/api/comments/&lt;id&gt;
+GET|PUT  /admin/cms/api/menus/&lt;name&gt;
+</code></pre></div>
+<p>Editorial capabilities: <code>cms.publish_content</code>, <code>cms.moderate_comments</code>,
+<code>cms.manage_taxonomies</code>, <code>cms.manage_menus</code>, <code>cms.import_content</code>,
+<code>cms.export_content</code>, <code>cms.restore_revision</code>.</p>
+<h3 id="how-access-is-decided">How access is decided</h3>
+<p>Responses, in order — measured on the example app:</p>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Not signed in</td>
+<td><strong>401</strong> (every <code>/admin/*</code> path, including custom pages)</td>
+</tr>
+<tr>
+<td>Signed in, lacks the capability</td>
+<td><strong>403</strong></td>
+</tr>
+<tr>
+<td>Model not registered</td>
+<td><strong>404</strong> (<code>NotFound: Unknown admin model</code>)</td>
+</tr>
+<tr>
+<td>Mutating request without CSRF</td>
+<td><strong>403</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Granting access:</p>
+<ul>
+<li><strong>Roles UI</strong> — <code>/admin/roles</code> ships Administrator, Content Editor, Publisher,
+  Media Manager, Warehouse Staff, Support Agent, Read Only with descriptions and
+  checkboxes. Nobody has to type permission keys.</li>
+<li><strong>Custom capability</strong> — <code>admin.register_permission("reports.view_reports",
+  "View reports", "Reporting")</code> then guard your page with it.</li>
+<li><strong>Row/object rules</strong> — <code>queryset=</code> and <code>can_*</code> hooks (section 5).</li>
+<li><code>admin.superuser</code> bypasses capability checks; assign sparingly.</li>
+</ul>
+<hr/>
+<h2 id="7-custom-admin-pages-with-jinax">7. Custom Admin pages with Jinax</h2>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">school_overview</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Custom Admin page reading straight from the ORM and CMS."""</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">admin</span><span class="o">.</span><span class="n">jinax</span><span class="o">.</span><span class="n">render_response</span><span class="p">(</span>
+        <span class="s2">"admin_school_overview.html"</span><span class="p">,</span>
+        <span class="p">{</span>
+            <span class="s2">"title"</span><span class="p">:</span> <span class="s2">"School overview"</span><span class="p">,</span>
+            <span class="s2">"student_count"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+            <span class="s2">"course_count"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Course</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+            <span class="s2">"staff_count"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Staff</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+            <span class="s2">"news_count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">([</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">cms</span><span class="o">.</span><span class="n">content_types</span><span class="p">[</span><span class="s2">"news"</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="o">.</span><span class="n">values</span><span class="p">()</span>
+                               <span class="k">if</span> <span class="n">i</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"published"</span><span class="p">]),</span>
+        <span class="p">},</span>
+    <span class="p">)</span>
+
+
+<span class="n">admin</span><span class="o">.</span><span class="n">add_view</span><span class="p">(</span>
+    <span class="n">school_overview</span><span class="p">,</span>
+    <span class="s2">"School overview"</span><span class="p">,</span>
+    <span class="n">url</span><span class="o">=</span><span class="s2">"school-overview"</span><span class="p">,</span>       <span class="c1"># -&gt; /admin/school-overview</span>
+    <span class="n">category</span><span class="o">=</span><span class="s2">"School"</span><span class="p">,</span>           <span class="c1"># metadata (see gotchas)</span>
+    <span class="n">icon</span><span class="o">=</span><span class="s2">"fa-school"</span><span class="p">,</span>            <span class="c1"># Font Awesome class</span>
+    <span class="n">permission</span><span class="o">=</span><span class="s2">"admin.view_dashboard"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p><code>add_view(view, name, *, url=None, category="Custom", icon="fa-puzzle-piece",
+methods=None, permission="admin.view_dashboard")</code>:</p>
+<ul>
+<li>Route: <code>/admin/&lt;url or name.lower().replace(" ", "-")&gt;</code>, route name
+  <strong><code>admin_custom_&lt;url&gt;</code></strong> — reverse it with
+  <code>app.router.url_for("admin_custom_school-overview")</code>.</li>
+<li>The callback receives <strong>only <code>request</code></strong> (no dependency injection). Sync or
+  async; return <code>HTMLResponse</code>, <code>JSONResponse</code>, or a rendered template.</li>
+<li><code>permission</code> is checked before your code runs; object-level checks are still
+  yours to make.</li>
+<li><code>methods</code> defaults to <code>{"GET"}</code>. <strong>POST/PUT/PATCH/DELETE must send the
+  dashboard CSRF token in an <code>X-CSRF-Token</code> header</strong> (<code>session_bound_csrf=True</code>).</li>
+<li>The page appears in the sidebar and the mobile menu automatically.</li>
+</ul>
+<p><code>templates/admin_school_overview.html</code> — extend the Admin shell so the page keeps
+the navigation and styling:</p>
+<div class="highlight"><pre><span></span><code><span class="cp">{%</span> <span class="k">extends</span> <span class="s2">"admin/base.html"</span> <span class="cp">%}</span>
+
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">title</span> <span class="cp">%}</span><span class="x">School overview</span><span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">content</span> <span class="cp">%}</span>
+<span class="x">&lt;div class="corporate-page"&gt;</span>
+<span class="x">  &lt;header class="corporate-header"&gt;</span>
+<span class="x">    &lt;div&gt;</span>
+<span class="x">      &lt;p class="admin-eyebrow"&gt;Northstar Academy&lt;/p&gt;</span>
+<span class="x">      &lt;h1&gt;School overview&lt;/h1&gt;</span>
+<span class="x">      &lt;p class="corporate-subtitle"&gt;Live numbers from the ORM and the CMS.&lt;/p&gt;</span>
+<span class="x">    &lt;/div&gt;</span>
+<span class="x">  &lt;/header&gt;</span>
+
+<span class="x">  &lt;div class="grid cards"&gt;</span>
+<span class="x">    &lt;div class="card"&gt;&lt;div class="muted"&gt;Students&lt;/div&gt;&lt;div class="metric"&gt;</span><span class="cp">{{</span> <span class="nv">student_count</span> <span class="cp">}}</span><span class="x">&lt;/div&gt;&lt;/div&gt;</span>
+<span class="x">    &lt;div class="card"&gt;&lt;div class="muted"&gt;Courses&lt;/div&gt;&lt;div class="metric"&gt;</span><span class="cp">{{</span> <span class="nv">course_count</span> <span class="cp">}}</span><span class="x">&lt;/div&gt;&lt;/div&gt;</span>
+<span class="x">    &lt;div class="card"&gt;&lt;div class="muted"&gt;Staff&lt;/div&gt;&lt;div class="metric"&gt;</span><span class="cp">{{</span> <span class="nv">staff_count</span> <span class="cp">}}</span><span class="x">&lt;/div&gt;&lt;/div&gt;</span>
+<span class="x">    &lt;div class="card"&gt;&lt;div class="muted"&gt;Published news&lt;/div&gt;&lt;div class="metric"&gt;</span><span class="cp">{{</span> <span class="nv">news_count</span> <span class="cp">}}</span><span class="x">&lt;/div&gt;&lt;/div&gt;</span>
+<span class="x">  &lt;/div&gt;</span>
+
+<span class="x">  &lt;p class="muted"&gt;</span>
+<span class="x">    </span><span class="c">{# `dashboard` is a Jinax global in Admin templates. #}</span>
+<span class="x">    &lt;a href="</span><span class="cp">{{</span> <span class="nv">dashboard.url_prefix</span> <span class="cp">}}</span><span class="x">/student"&gt;Open the student list&lt;/a&gt; ·</span>
+<span class="x">    &lt;a href="</span><span class="cp">{{</span> <span class="nv">dashboard.url_prefix</span> <span class="cp">}}</span><span class="x">/cms/"&gt;Open the CMS&lt;/a&gt;</span>
+<span class="x">  &lt;/p&gt;</span>
+<span class="x">&lt;/div&gt;</span>
+<span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+</code></pre></div>
+<p><code>admin/base.html</code> exposes <code>title</code>, <code>extra_head</code>, <code>content</code> and <code>extra_scripts</code>
+blocks, and adds <code>dashboard</code> as a Jinax global (<code>dashboard.can_access_model(user,
+"student", "change")</code>, <code>dashboard.url_prefix</code>, …).</p>
+<hr/>
+<h2 id="8-custom-admin-pages-with-teloce">8. Custom Admin pages with Teloce</h2>
+<p>Enable Teloce <strong>before</strong> the management guard so build/typecheck commands still
+work:</p>
+<div class="highlight"><pre><span></span><code><span class="n">app</span><span class="o">.</span><span class="n">use_teloce</span><span class="p">(</span>
+    <span class="n">project_root</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">root</span><span class="p">,</span>
+    <span class="n">ui_dir</span><span class="o">=</span><span class="s2">"ui"</span><span class="p">,</span>                       <span class="c1"># source tree: ui/app.html, ui/pages/*.html</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"Northstar Academy"</span><span class="p">,</span>
+    <span class="n">favicon</span><span class="o">=</span><span class="s2">"/school-static/favicon.svg"</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>The compiler writes to <code>.flaxon/build/</code> and serves it at <code>/_flaxon</code>
+(<code>static_url</code>). Files map predictably:</p>
+<div class="highlight"><pre><span></span><code>ui/app.html            -&gt; /_flaxon/ui/app.js        (+ .js.map in debug)
+ui/pages/Home.html     -&gt; /_flaxon/ui/pages/Home.js
+ui/pages/Students.html -&gt; /_flaxon/ui/pages/Students.js
+pages are routed automatically: Home.html -&gt; "/", Students.html -&gt; "/students"
+</code></pre></div>
+<h3 id="81-full-page-teloce-screen-no-admin-chrome">8.1 Full-page Teloce screen (no Admin chrome)</h3>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">live_overview</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span>
+        <span class="s2">"pages/AdminOverview.html"</span><span class="p">,</span>          <span class="c1"># relative to ui_dir</span>
+        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Live overview"</span><span class="p">,</span> <span class="s2">"api"</span><span class="p">:</span> <span class="s2">"/api/admin/overview"</span><span class="p">},</span>
+        <span class="n">title</span><span class="o">=</span><span class="s2">"Live overview"</span><span class="p">,</span>
+    <span class="p">)</span>
+
+<span class="n">admin</span><span class="o">.</span><span class="n">add_view</span><span class="p">(</span><span class="n">live_overview</span><span class="p">,</span> <span class="s2">"Live overview"</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="s2">"live-overview"</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="s2">"fa-bolt"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>request.compile()</code> delegates to <code>app.teloce.render()</code>, which emits a complete
+document that mounts the component into <code>#app</code>. Use this for dashboards,
+full-screen tools and anything that does not need the Admin sidebar.</p>
+<h3 id="82-teloce-component-inside-the-admin-shell-recommended">8.2 Teloce component inside the Admin shell (recommended)</h3>
+<p>Keep Admin navigation, drop a reactive component into the content area:</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">live_panel</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">admin</span><span class="o">.</span><span class="n">jinax</span><span class="o">.</span><span class="n">render_response</span><span class="p">(</span>
+        <span class="s2">"admin_live_panel.html"</span><span class="p">,</span>
+        <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Live panel"</span><span class="p">},</span>
+    <span class="p">)</span>
+
+<span class="n">admin</span><span class="o">.</span><span class="n">add_view</span><span class="p">(</span><span class="n">live_panel</span><span class="p">,</span> <span class="s2">"Live panel"</span><span class="p">,</span> <span class="n">url</span><span class="o">=</span><span class="s2">"live-panel"</span><span class="p">,</span> <span class="n">icon</span><span class="o">=</span><span class="s2">"fa-chart-line"</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c">{# templates/admin_live_panel.html #}</span>
+<span class="cp">{%</span> <span class="k">extends</span> <span class="s2">"admin/base.html"</span> <span class="cp">%}</span>
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">title</span> <span class="cp">%}</span><span class="x">Live panel</span><span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">content</span> <span class="cp">%}</span>
+<span class="x">&lt;div class="corporate-page"&gt;</span>
+<span class="x">  &lt;h1&gt;Live panel&lt;/h1&gt;</span>
+<span class="x">  &lt;div id="admin-live"&gt;&lt;/div&gt;</span>
+<span class="x">&lt;/div&gt;</span>
+<span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+
+<span class="cp">{%</span> <span class="k">block</span> <span class="nv">extra_scripts</span> <span class="cp">%}</span>
+<span class="c">{# Production builds emit /_flaxon/styles.css; dev builds keep CSS per component. #}</span>
+<span class="x">&lt;script type="module"&gt;</span>
+<span class="x">  import { mount } from "/_flaxon/ui/pages/AdminLive.js";</span>
+<span class="x">  mount("#admin-live", { api: "/api/admin/overview" });</span>
+<span class="x">&lt;/script&gt;</span>
+<span class="cp">{%</span> <span class="k">endblock</span> <span class="cp">%}</span>
+</code></pre></div>
+<p><code>ui/pages/AdminLive.html</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">template</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">section</span> <span class="na">class</span><span class="o">=</span><span class="s">"grid cards"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"muted"</span><span class="p">&gt;</span>Students<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"metric"</span><span class="p">&gt;</span>{{ stats.students }}<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"muted"</span><span class="p">&gt;</span>Courses<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"metric"</span><span class="p">&gt;</span>{{ stats.courses }}<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"card"</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"muted"</span><span class="p">&gt;</span>Staff<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"metric"</span><span class="p">&gt;</span>{{ stats.staff }}<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">template</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">props</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"api"</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">data</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">stats</span><span class="o">:</span><span class="w"> </span><span class="p">{}</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">mounted</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="nx">stats</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="nx">api</span><span class="p">).</span><span class="nx">then</span><span class="p">(</span><span class="nx">r</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">());</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</code></pre></div>
+<h3 id="83-feeding-the-component-a-guarded-json-endpoint">8.3 Feeding the component: a guarded JSON endpoint</h3>
+<p>Anything outside <code>/admin/*</code> is <strong>not</strong> protected by Admin, so authorize
+explicitly:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># modules/adminapi.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">JSONResponse</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlaxonModule</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Course</span><span class="p">,</span> <span class="n">Staff</span><span class="p">,</span> <span class="n">Student</span>
+
+<span class="n">adminapi</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span><span class="s2">"adminapi"</span><span class="p">)</span>
+
+
+<span class="nd">@adminapi</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/overview"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">overview</span><span class="p">(</span><span class="n">request</span><span class="p">):</span>
+    <span class="n">dashboard</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">app</span><span class="o">.</span><span class="n">_flaxon_admin_dashboard</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">dashboard</span><span class="o">.</span><span class="n">auth</span><span class="o">.</span><span class="n">current_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>          <span class="c1"># 401 when anonymous</span>
+    <span class="k">await</span> <span class="n">dashboard</span><span class="o">.</span><span class="n">auth</span><span class="o">.</span><span class="n">authorize_async</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">"admin.view_dashboard"</span><span class="p">)</span>   <span class="c1"># 403 without it</span>
+    <span class="k">return</span> <span class="n">JSONResponse</span><span class="p">({</span>
+        <span class="s2">"students"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+        <span class="s2">"courses"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Course</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+        <span class="s2">"staff"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Staff</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span>
+    <span class="p">})</span>
+</code></pre></div>
+<p>Mount it (<code>app.mount_module(adminapi, prefix="/api/admin")</code>) and point the
+component at <code>/api/admin/overview</code>. Browser requests carry the Admin session
+cookie, so <code>current_user()</code> resolves the same staff identity.</p>
+<h3 id="84-development-niceties">8.4 Development niceties</h3>
+<p>With <code>DEBUG=True</code>, Flaxon injects a Teloce error overlay: source-mapped stack
+frames back to <code>ui/pages/*.html</code>, a hint for "X is not defined", and an
+<strong>Open in editor</strong> link (<code>vscode://file/...</code>). Configure it with
+<code>app.use_teloce(editor="vscode", editor_remote="vscode-remote://ssh-remote+host",
+editor_path_map={"/app": "/home/me/project"})</code>.</p>
+<hr/>
+<h2 id="9-dashboard-widgets-and-mounted-modules">9. Dashboard widgets and mounted modules</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># Widgets run once per dashboard request; sync, async, or objects with render().</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">headline</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">dashboard</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"title"</span><span class="p">:</span> <span class="s2">"Students"</span><span class="p">,</span> <span class="s2">"value"</span><span class="p">:</span> <span class="k">await</span> <span class="n">Student</span><span class="o">.</span><span class="n">all</span><span class="p">()</span><span class="o">.</span><span class="n">count</span><span class="p">()}</span>
+
+<span class="n">admin</span><span class="o">.</span><span class="n">register_widget</span><span class="p">(</span><span class="n">headline</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="c1"># Mount a whole module under Admin, keeping its own routes/templates/assets.</span>
+<span class="n">admin</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span>
+    <span class="n">reports</span><span class="p">,</span>
+    <span class="n">navigation</span><span class="o">=</span><span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Monthly report"</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"monthly"</span><span class="p">,</span> <span class="s2">"icon"</span><span class="p">:</span> <span class="s2">"fa-chart-line"</span><span class="p">}],</span>
+<span class="p">)</span>
+<span class="c1"># -&gt; /admin/extensions/reports/monthly, plus a navigation entry</span>
+</code></pre></div>
+<hr/>
+<h2 id="10-gotchas">10. Gotchas</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Trap</th>
+<th>Reality</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Plain (non-Tortoise) class models silently fail to save</td>
+<td>Only Tortoise models get generated CRUD. Plain classes need <code>get_instances / get_instance / create_instance / update_instance / delete_instance</code>. Admin now renders a 400 with a form error and flags the edit page instead of pretending the write worked.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>POSTing edit forms from scripts</td>
+<td>You must round-trip the hidden <code>_version</code>; missing/stale → 400/409.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Registering relations</td>
+<td>Use the FK <strong>column</strong> name (<code>author_id</code>, not <code>author</code>), or the field is silently dropped from the writable set.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>app.db</code> as a <code>database=</code> argument</td>
+<td><code>app.db</code> is the ORM lifecycle object, not the legacy SQL adapter. Leave <code>dashboard.database = None</code> with <code>configure_admin()</code>.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Custom page URLs vs model slugs</td>
+<td>Static routes win (<code>Router.match</code> checks the static table first), so <code>/admin/live-panel</code> is safe even if a model were named <code>live_panel</code>.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Navigation visibility</td>
+<td>Sidebar entries for custom pages are rendered for <strong>everyone</strong> who can see the dashboard; the link 403s for users without <code>permission</code>. Narrow it with <code>register_permission</code> if that matters.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>category=</code> on <code>add_view</code></td>
+<td>Stored, but <code>admin/base.html</code> renders a flat list — it does not group.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Expecting dependencies in a custom page callback</td>
+<td><code>add_view</code> calls <code>view(request)</code> only — there is no injection of <code>cms</code>, <code>db</code> or container services. Capture what you need from the enclosing app factory (or from <code>request.app</code>).</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Admin templates without <code>CompositeLoader</code></td>
+<td><code>admin.jinax</code> only knows the package templates. Add the project directory before <code>render_response("my_page.html")</code> works.</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>ADMIN_STORE_BACKEND = "orm"</code> after the fact</td>
+<td>It changes where metadata is written; it does not copy anything. Use <code>migrate-admin-store</code>.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>CMS "not showing up"</td>
+<td><code>CMS_ENABLED=True</code> <strong>and</strong> mount modules that <code>require("cms")</code> only after <code>configure_admin(app)</code>.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Teloce component not mounting inside Admin</td>
+<td>The entry path must match the build output (<code>/_flaxon/ui/pages/&lt;Name&gt;.js</code>); check <code>.flaxon/build/</code> and the browser network tab.</td>
+</tr>
+</tbody>
+</table>
+<hr/>
+<h2 id="11-source-reference">11. Source reference</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ORM exports, <code>Database</code> lifecycle</td>
+<td><code>src/flaxon/db/__init__.py</code>, <code>src/flaxon/db/integration.py</code></td>
+</tr>
+<tr>
+<td><code>configure_admin</code>, <code>model_adapter</code></td>
+<td><code>src/flaxon/db/admin.py</code></td>
+</tr>
+<tr>
+<td>Dashboard, all Admin routes, <code>add_view</code>, <code>mount_module</code></td>
+<td><code>src/flaxon/admin/dashboard.py</code></td>
+</tr>
+<tr>
+<td>Registry, <code>AdminModel</code> options, permission hooks</td>
+<td><code>src/flaxon/admin/registry.py</code></td>
+</tr>
+<tr>
+<td>Permission catalog, canonical keys, providers</td>
+<td><code>src/flaxon/admin/authorization.py</code></td>
+</tr>
+<tr>
+<td>Auth (login, MFA, sessions, <code>current_user</code>)</td>
+<td><code>src/flaxon/admin/services.py</code></td>
+</tr>
+<tr>
+<td>List/detail/create/update/delete views</td>
+<td><code>src/flaxon/admin/views.py</code></td>
+</tr>
+<tr>
+<td>CMS types, entries, API routes</td>
+<td><code>src/flaxon/admin/cms.py</code></td>
+</tr>
+<tr>
+<td>Admin shell template (blocks)</td>
+<td><code>src/flaxon/admin/templates/admin/base.html</code></td>
+</tr>
+<tr>
+<td>Teloce integration, <code>render</code>, build/serve</td>
+<td><code>src/flaxon/teloce.py</code></td>
+</tr>
+<tr>
+<td>Request helpers (<code>render</code>, <code>compile</code>)</td>
+<td><code>src/flaxon/http/request.py</code></td>
+</tr>
+</tbody>
+</table>
+<p>Runnable references: <code>examples/school_portal_orm</code> (Jinax + ORM + CMS + custom
+page) and <code>examples/school_portal_teloce</code> (Teloce SPA + ORM + CMS + custom page).
+Related reading: <a href="orm.html">ORM guide</a>, <a href="admin-cms.html">Admin/CMS guide</a>,
+<a href="../api/admin.html">admin API</a>, <a href="../api/teloce.html">Teloce API</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

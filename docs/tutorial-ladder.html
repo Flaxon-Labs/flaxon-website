@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tutorial ladder: build a Flask-free Flaxon app in five steps — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Tutorial ladder: build a Flask-free Flaxon app in five steps — Flaxon Docs</title>
+<link rel="icon" href="../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../assets/css/style.css"><link rel="stylesheet" href="../assets/css/docs.css">
+<script src="../assets/js/dark-mode.js"></script>
+<script defer src="../assets/js/site-shell.js"></script>
+<script defer src="../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Tutorial ladder: build a Flask-free Flaxon app in five steps</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorial-ladder.md">Framework source</a> · <a href="../content/framework/docs/tutorial-ladder.md" download>Markdown</a></p><h1 id="tutorial-ladder-build-a-flask-free-flaxon-app-in-five-steps">Tutorial ladder: build a Flask-free Flaxon app in five steps</h1>
+<p>This ladder teaches the framework in small, verified steps. Each rung has a
+<strong>goal</strong>, <strong>code</strong>, a <strong>run</strong> command, a <strong>check</strong> you can execute, and a
+<strong>recap</strong>. Every code block here is executed by <code>tests/docs/test_ai_docs.py</code>.</p>
+<h2 id="rung-1-a-json-endpoint">Rung 1 — A JSON endpoint</h2>
+<p><strong>Goal.</strong> Serve a JSON response and test it without starting a server.</p>
+<p><strong>Code.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="p">(</span><span class="s2">"ladder"</span><span class="p">)</span>
+
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/ping"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">ping</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"pong"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</code></pre></div>
+<p><strong>Run.</strong> <code>uvicorn app:app</code> (install <code>flaxon[standard]</code>).</p>
+<p><strong>Check.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestClient</span>
+
+<span class="k">assert</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/ping"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"pong"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</code></pre></div>
+<p><strong>Recap.</strong> A <code>Flaxon</code> app is an ASGI app; decorators register routes; typed path
+parameters use <code>&lt;int:id&gt;</code>.</p>
+<h2 id="rung-2-validate-input">Rung 2 — Validate input</h2>
+<p><strong>Goal.</strong> Reject invalid input with the documented error shape.</p>
+<p><strong>Code.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.validation</span><span class="w"> </span><span class="kn">import</span> <span class="n">IntField</span>
+
+<span class="n">age</span> <span class="o">=</span> <span class="n">IntField</span><span class="p">(</span><span class="n">minimum</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">maximum</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+<span class="n">age</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="s2">"age"</span><span class="p">)</span>
+</code></pre></div>
+<p><strong>Check.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="k">assert</span> <span class="n">age</span><span class="o">.</span><span class="n">deserialize</span><span class="p">(</span><span class="s2">"42"</span><span class="p">)</span> <span class="o">==</span> <span class="mi">42</span>
+<span class="k">assert</span> <span class="n">age</span><span class="o">.</span><span class="n">validate</span><span class="p">(</span><span class="mi">42</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span>
+</code></pre></div>
+<p><strong>Recap.</strong> Validation errors are HTTP 422 with <code>error.code == "FX-VAL-001"</code>
+and an <code>error.fields</code> map; fields validate with the same rules as the API.</p>
+<h2 id="rung-3-persist-a-model">Rung 3 — Persist a model</h2>
+<p><strong>Goal.</strong> Define a model and read it back.</p>
+<p><strong>Code.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">fields</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LadderNote</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">text</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">80</span><span class="p">)</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+        <span class="n">app</span> <span class="o">=</span> <span class="s2">"ladder"</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="s2">"ladder_note"</span>
+</code></pre></div>
+<p><strong>Recap.</strong> <code>flaxon.db</code> re-exports Tortoise <code>Model</code> and <code>fields</code>; connection
+setup uses <code>Tortoise.init</code>. See <a href="ai/recipes/database.html">the DB recipe</a>.</p>
+<h2 id="rung-4-add-admin">Rung 4 — Add admin</h2>
+<p><strong>Goal.</strong> Give the model a full admin with one resource class.</p>
+<p><strong>Code.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassVar</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span><span class="p">,</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Text</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">LadderNoteResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">LadderNote</span>
+    <span class="n">fields</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Field</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span><span class="n">Text</span><span class="p">(</span><span class="s2">"text"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">searchable</span><span class="p">()]</span>
+</code></pre></div>
+<p><strong>Recap.</strong> A <code>Resource</code> subclass is under 10 lines; legacy <code>register(...)</code>
+options still work. See <a href="ai/recipes/admin-resource.html">the admin recipe</a>.</p>
+<h2 id="rung-5-compile-a-teloce-component">Rung 5 — Compile a Teloce component</h2>
+<p><strong>Goal.</strong> Ship an interactive control without Node.</p>
+<p><strong>Code.</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">Component</span>
+
+<span class="n">component</span> <span class="o">=</span> <span class="n">Component</span><span class="p">(</span><span class="s2">"badge"</span><span class="p">,</span> <span class="s2">"&lt;template&gt;&lt;span&gt;{{ text }}&lt;/span&gt;&lt;/template&gt;"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">component</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"badge"</span>
+</code></pre></div>
+<p><strong>Recap.</strong> Flaxon compiles <code>.vel</code> components with the bundled Teloce toolchain;
+cards and pages render server-side first, then enhance in the browser. See
+<a href="ai/recipes/teloce-field.html">the Teloce field recipe</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

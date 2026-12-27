@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 4 — App context and dependency injection — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 4 — App context and dependency injection — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 4 — App context and dependency injection</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/04-context-and-di.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/04-context-and-di.md" download>Markdown</a></p><h1 id="lesson-4-app-context-and-dependency-injection">Lesson 4 — App context and dependency injection</h1>
+<blockquote>
+<p><strong>Track position:</strong> models exist and migrate cleanly. Now wire collaborators.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Stop modules from constructing what they need. They should <strong>declare</strong> it and
+receive it — so a missing dependency is a startup error, not a 500 at 3 a.m.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph LR
+    APP["create_app()"] --&gt;|"register_instance('ctx')"| CTX["AppContext&lt;br/&gt;csrf · rate limiters · broadcaster · hub"]
+    M1["accounts module"] -.-&gt;|requires ctx| CTX
+    M2["servers module"] -.-&gt;|requires ctx| CTX
+    M3["messages module"] -.-&gt;|requires ctx| CTX
+    M4["bots module"] -.-&gt;|requires ctx| CTX
+    M5["realtime module"] -.-&gt;|requires ctx| CTX
+</code></pre></div>
+<p>Constructed once, shared by every request. The arrows from modules are dotted
+because they are <strong>declarations</strong>, not constructions: the module never calls
+<code>AppContext(...)</code> itself.</p>
+<h2 id="step-1-create-contextpy">Step 1 — Create <code>context.py</code></h2>
+<p>Start with the imports — everything here wraps a <em>verified</em> Flaxon primitive
+rather than reinventing one:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""The application context: process-wide collaborators shared by every module."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">TooManyRequests</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.csrf</span><span class="w"> </span><span class="kn">import</span> <span class="n">CSRF</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.rate_limit</span><span class="w"> </span><span class="kn">import</span> <span class="n">RateLimiter</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">services.broadcaster</span><span class="w"> </span><span class="kn">import</span> <span class="n">Broadcaster</span><span class="p">,</span> <span class="n">MemoryBroadcaster</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services.hub</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChannelHub</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AppContext</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">secret_key</span><span class="p">,</span> <span class="n">broadcaster</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span> <span class="o">=</span> <span class="n">CSRF</span><span class="p">(</span><span class="n">secret_key</span><span class="o">=</span><span class="n">secret_key</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">broadcaster</span> <span class="o">=</span> <span class="n">broadcaster</span> <span class="ow">or</span> <span class="n">MemoryBroadcaster</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">hub</span> <span class="o">=</span> <span class="n">ChannelHub</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">broadcaster</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_limiters</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rate_limit_enabled</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+            <span class="s2">"RATE_LIMIT_ENABLED"</span><span class="p">,</span> <span class="s2">"true"</span>
+        <span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"false"</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">bucket</span><span class="p">,</span> <span class="n">limit</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate_limit_enabled</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limiter</span><span class="p">(</span><span class="n">bucket</span><span class="p">,</span> <span class="n">limit</span><span class="p">)</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">scope</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="n">TooManyRequests</span><span class="p">(</span><span class="s2">"Too many requests — slow down and retry later"</span><span class="p">)</span>
+</code></pre></div>
+<p>Two things worth copying exactly:</p>
+<ul>
+<li><strong>The hub is built from the broadcaster</strong>, not constructed independently. That
+  single line is what makes Lesson 11 (multi-worker) a configuration change
+  rather than a rewrite: swap the broadcaster, and every hub inherits it.</li>
+<li><strong><code>rate_limit_enabled</code> is env-controlled.</strong> Rate limits are keyed by client IP.
+  In tests every request comes from <code>127.0.0.1</code>, so the shared bucket exhausts
+  and produces meaningless 429s. <code>RATE_LIMIT_ENABLED=false</code> turns the guard into
+  a no-op without touching a line of route code.</li>
+</ul>
+<h2 id="step-2-register-the-instance-in-apppy">Step 2 — Register the instance in <code>app.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="n">ctx</span> <span class="o">=</span> <span class="n">AppContext</span><span class="p">(</span><span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">SECRET_KEY</span><span class="p">,</span> <span class="n">broadcaster</span><span class="o">=</span><span class="n">broadcaster</span><span class="p">)</span>
+<span class="n">app</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="step-3-declare-the-dependency-receive-the-parameter">Step 3 — Declare the dependency, receive the parameter</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlaxonModule</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">context</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules._common</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_csrf</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services</span><span class="w"> </span><span class="kn">import</span> <span class="n">auth</span> <span class="k">as</span> <span class="n">auth_service</span>
+
+<span class="n">servers</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span><span class="s2">"servers"</span><span class="p">)</span>
+<span class="n">servers</span><span class="o">.</span><span class="n">requires</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">)</span>                       <span class="c1"># fail loudly at startup if missing</span>
+
+<span class="nd">@servers</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">""</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_server</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">):</span>
+    <span class="n">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="o">...</span>
+</code></pre></div>
+<p><code>requires("ctx")</code> is the whole contract. Mount this module on an app that forgot
+to build a context and it raises during <code>create_app()</code>, not on the first request.</p>
+<h2 id="step-4-funnel-every-mutation-through-shared-helpers">Step 4 — Funnel every mutation through shared helpers</h2>
+<p>Create <code>modules/_common.py</code> with the helpers every module reuses:</p>
+<table>
+<thead>
+<tr>
+<th>Helper</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>require_csrf(ctx, request)</code></td>
+<td>Reject any mutation without a valid CSRF token</td>
+</tr>
+<tr>
+<td><code>json_body(request)</code></td>
+<td>Parse and validate the JSON payload</td>
+</tr>
+<tr>
+<td><code>authorize_server(...)</code></td>
+<td>Membership + permission check for a server</td>
+</tr>
+<tr>
+<td><code>authorize_channel(...)</code></td>
+<td>Membership + private-channel visibility check</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verify">Verify</h2>
+<p>Temporarily comment out the <code>register_instance("ctx", ctx)</code> line and boot the
+app. You must get a startup failure naming the missing dependency — not a silent
+<code>None</code> that 500s later. Restore the line.</p>
+<p>Then confirm the rate-limit bypass works: set <code>RATE_LIMIT_ENABLED=false</code> and
+hammer a login route; no 429s appear.</p>
+<h2 id="why-this-way">Why this way</h2>
+<p>Central DI is what lets this project keep growing without becoming a ball of
+mud. Each module is a self-contained bundle — routes plus its own UI — that
+declares its needs and receives them. The alternative (each module importing and
+constructing its own <code>CSRF</code>, <code>RateLimiter</code>, and hub) gives you five subtly
+different rate-limit configurations and a hub per module, which is exactly the
+bug Lesson 11 exists to demonstrate.</p>
+<h2 id="next">Next</h2>
+<p><a href="05-authentication.html">Lesson 5 — Authentication</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

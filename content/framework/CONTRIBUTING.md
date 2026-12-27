@@ -10,7 +10,7 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ### Report a Bug
 
-1. Check if the bug is already reported in [Issues](https://github.com/aldanedev-create/Flaxon-Backend-Framework/issues)
+1. Check if the bug is already reported in [Issues](https://github.com/aldanedev-create/flaxon/issues)
 2. If not, create a new issue with:
    - Clear title and description
    - Steps to reproduce
@@ -41,8 +41,8 @@ By participating in this project, you agree to abide by our [Code of Conduct](CO
 
 ```bash
 # Clone the repository
-git clone https://github.com/aldanedev-create/Flaxon-Backend-Framework.git
-cd Flaxon-Backend-Framework
+git clone https://github.com/aldanedev-create/flaxon.git
+cd flaxon
 
 # Create a virtual environment
 python -m venv .venv
@@ -111,10 +111,9 @@ baseline when fixing old findings; do not increase it to accept new warnings.
 ## Type Checking
 
 Flaxon uses mypy for static type checking. Configuration is in `mypy.ini`.
-`python scripts/typecheck.py` checks 11 core modules with the strict configuration.
-Imports from unchecked modules are not followed by this gate. Run
-`python scripts/typecheck.py --full` to audit the whole package; that command
-currently fails on existing typing debt. See [the audit](docs/quality-audit.md).
+`python scripts/typecheck.py` checks the whole `src/flaxon` package with the strict configuration and
+must report no errors. Use `python scripts/typecheck.py --core` for a faster pass over the core modules only.
+Do not add `# type: ignore` without an error code and a reason; unused ignores are reported.
 
 ## Test Organization
 
@@ -130,6 +129,7 @@ currently fails on existing typing debt. See [the audit](docs/quality-audit.md).
 # tests/unit/test_example.py
 from flaxon import Flaxon
 from flaxon.testing.client import AsyncTestClient
+
 
 async def test_route():
     app = Flaxon("test")
@@ -154,7 +154,7 @@ async def test_route():
 
 1. Update version in `src/flaxon/version.py`
 2. Update `CHANGELOG.md`
-3. Tag the release: `git tag v0.2.4`
+3. Tag the release: `git tag vX.Y.Z   # match src/flaxon/version.py, e.g. v0.3.3`
 4. Push tags: `git push --tags`
 5. GitHub Actions will build and publish to PyPI
 

@@ -15,9 +15,9 @@ The deployed documentation site is https://flaxon-website.vercel.app.
 # Flaxon — Simple Python. Serious Applications.
 
 <p align="center">
-  <a href="https://flaxon.dev"><img src="https://img.shields.io/badge/website-flaxon.dev-3776AB" alt="Website"></a>
-  <a href="https://github.com/aldanedev-create/Flaxon-Backend-Framework"><img src="https://img.shields.io/github/stars/aldanedev-create/Flaxon-Backend-Framework" alt="GitHub stars"></a>
-  <a href="https://github.com/aldanedev-create/Flaxon-Backend-Framework/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://flaxon-website.vercel.app"><img src="https://img.shields.io/badge/website-flaxon.dev-3776AB" alt="Website"></a>
+  <a href="https://github.com/aldanedev-create/flaxon"><img src="https://img.shields.io/github/stars/aldanedev-create/flaxon" alt="GitHub stars"></a>
+  <a href="https://github.com/aldanedev-create/flaxon/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
 </p>
 
 The official website and documentation for the Flaxon framework.
@@ -248,7 +248,7 @@ The [guessing-game capstone](docs/fullstack/11-guessing-game.html) includes the 
 
 The game uses module-owned Teloce pages and `data-teloce-link`. [Lesson 12](docs/fullstack/12-teloce-flaxon-apis.html) maps Teloce component, router, signal, compiler, data, runtime, and Flaxon server APIs to practical uses.
 
-The documentation targets published **Flaxon 0.3.0** and **Teloce-Py 0.3.0**. The upstream snapshot commit is recorded in `content/framework/manifest.json`. Release corrections live in `content/overrides/`, which takes precedence when rebuilding and keeps a subsequent source sync from restoring old preview instructions. Historical benchmarks and release posts retain their measured versions.
+The documentation targets published **Flaxon 0.4.0** and **Teloce-Py 0.4.0**. The upstream snapshot commit is recorded in `content/framework/manifest.json`. Release corrections live in `content/overrides/`, which takes precedence when rebuilding and keeps a subsequent source sync from restoring old preview instructions. Historical benchmarks and release posts retain their measured versions.
 
 ### Course PDF and runnable example checks
 
@@ -262,4 +262,4 @@ python examples/guessing-game/management.py typecheck
 
 The PDF is generated from the same sixteen course chapters and release overrides as the website. Its printed code wraps; copy code from the HTML or Markdown pages. The guessing-game ZIP is rebuilt from its checked source files. The course's advanced components still expose 0.3.0 adapter limitations documented in chapter 14; successful runtime tests do not imply a clean type check.
 
-Starter setup documentation also covers the upcoming PR #34 workflow: requirements.txt, visible environment phases, optional activation, and source-preserving recovery. It is explicitly separated from published 0.3.0 instructions.
+Starter projects use requirements.txt, with visible environment phases and source-preserving recovery.

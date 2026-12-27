@@ -70,7 +70,7 @@ def footer(canvas, doc):
 
 course = ROOT / 'content/framework/docs/fullstack/project-manager'
 overrides = ROOT / 'content/overrides/docs/fullstack/project-manager'
-text = "# Build a Full-Stack Project Manager\n\n## Read this first\n\nUse Python 3.12 with published Flaxon 0.3.0 and Teloce-Py 0.3.0. Generate your own project, follow each chapter in order, and commit a checkpoint after its checks pass. CREATE supplies a new file; REPLACE supplies a complete file; EDIT MARKED BLOCKS replaces only the indicated block. The website is the source of copyable code; printed code wraps to fit the page.\n\n"
+text = "# Build a Full-Stack Project Manager\n\n## Read this first\n\nUse Python 3.12 with published Flaxon 0.4.0 and Teloce-Py 0.4.0. Generate your own project, follow each chapter in order, and commit a checkpoint after its checks pass. CREATE supplies a new file; REPLACE supplies a complete file; EDIT MARKED BLOCKS replaces only the indicated block. The website is the source of copyable code; printed code wraps to fit the page.\n\n"
 for number in range(1, 17):
     name = f'{number:02d}.md'
     path = overrides / name if (overrides / name).exists() else course / name
@@ -87,7 +87,7 @@ bookmarks = {title: 'section-'+str(i) for i,title in enumerate(headings)}
 story = [Spacer(1,25)]
 logo = ROOT/'assets/images/course-flaxon.png'
 w,h = ImageReader(str(logo)).getSize()
-story += [Image(str(logo), width=150, height=150*h/w, hAlign='LEFT'), Spacer(1,24), Paragraph('Build a Full-Stack<br/>Project Manager', styles['CoverTitle']), Paragraph('Flaxon + Teloce HTML SPA<br/>Signals, Admin/CMS, PWA, and MinifyJS', styles['CoverSub']), Spacer(1,20), Paragraph('Aldane Hutchinson', styles['SectionBook']), Paragraph('Flaxon 0.3.0 + Teloce-Py 0.3.0 | October 2026', styles['SmallBook']), Spacer(1,25), Paragraph('Build protected APIs first. Connect the interface to working data. Verify the whole application before deployment.',styles['BodyBook']), Paragraph('Start with the CLI. Follow exact file edits, run each chapter, and build a working application through deployment.', styles['SmallBook']), PageBreak()]
+story += [Image(str(logo), width=150, height=150*h/w, hAlign='LEFT'), Spacer(1,24), Paragraph('Build a Full-Stack<br/>Project Manager', styles['CoverTitle']), Paragraph('Flaxon + Teloce HTML SPA<br/>Signals, Admin/CMS, PWA, and MinifyJS', styles['CoverSub']), Spacer(1,20), Paragraph('Aldane Hutchinson', styles['SectionBook']), Paragraph('Flaxon 0.4.0 + Teloce-Py 0.4.0 | October 2026', styles['SmallBook']), Spacer(1,25), Paragraph('Build protected APIs first. Connect the interface to working data. Verify the whole application before deployment.',styles['BodyBook']), Paragraph('Start with the CLI. Follow exact file edits, run each chapter, and build a working application through deployment.', styles['SmallBook']), PageBreak()]
 story.append(Paragraph('Contents',styles['ChapterBook']))
 for title in headings:
     story.append(Paragraph(f'<link href="#{bookmarks[title]}" color="#1464AA">{inline(title)}</link>',styles['BodyBook']))

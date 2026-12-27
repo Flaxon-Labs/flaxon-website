@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 16 — Security review: audit what you actually built — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 16 — Security review: audit what you actually built — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 16 — Security review: audit what you actually built</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/16-security.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/16-security.md" download>Markdown</a></p><h1 id="lesson-16-security-review-audit-what-you-actually-built">Lesson 16 — Security review: audit what you actually built</h1>
+<blockquote>
+<p><strong>Track position:</strong> the app is feature-complete. Now attack it, on purpose.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Walk every trust boundary in the system and write a test for each promise. The
+output of this lesson is <code>tests/test_security.py</code> — a set of assertions that
+would fail loudly if a future change quietly removed a control.</p>
+<h2 id="system-design">System design</h2>
+<p>Every request crosses four gates, in this order:</p>
+<div class="highlight"><pre><span></span><code>graph TD
+    R["Request"] --&gt; G1{"1. Session&lt;br/&gt;request.session['uid']"}
+    G1 --&gt;|missing| E401["401 Unauthorized"]
+    G1 --&gt;|present| G2{"2. CSRF&lt;br/&gt;x-csrf-token HMAC"}
+    G2 --&gt;|invalid| E403["403 Forbidden"]
+    G2 --&gt;|valid| G3{"3. Rate limit&lt;br/&gt;ctx.guard(bucket, limit)"}
+    G3 --&gt;|exceeded| E429["429 Too many requests"]
+    G3 --&gt;|ok| G4{"4. Authorization&lt;br/&gt;membership / ChannelAccess / bitmask"}
+    G4 --&gt;|denied| E403B["403 Forbidden"]
+    G4 --&gt;|allowed| H["Handler"]
+</code></pre></div>
+<p>Bots take a different path — <strong>token authentication instead of CSRF</strong>:</p>
+<div class="highlight"><pre><span></span><code>graph TD
+    B["Bot client"] --&gt; T{"SHA-256(token) matches BotToken?"}
+    T --&gt;|no| E401["401"]
+    T --&gt;|yes| RR{"row revoked?"}
+    RR --&gt;|yes| E401
+    RR --&gt;|no| CMD{"SlashCommand row exists?"}
+    CMD --&gt;|no| E404["404"]
+    CMD --&gt;|yes| RUN["execute_command()"]
+    RUN --&gt;|"exception"| ROW["CommandInvocation(status=error)"]
+</code></pre></div>
+<p>A bot client is not a browser, so it cannot be tricked into a cross-site
+request — CSRF would be meaningless there. That asymmetry is deliberate, and
+<code>modules/_common.py</code> says so in a comment.</p>
+<h2 id="step-1-passwords-argon2-and-no-user-enumeration-timing">Step 1 — Passwords: argon2, and no user-enumeration timing</h2>
+<p><code>services/auth.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Authentication and session helpers."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">Unauthorized</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.password</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_password</span><span class="p">,</span> <span class="n">verify_password</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">User</span>
+
+<span class="n">SESSION_KEY</span> <span class="o">=</span> <span class="s2">"uid"</span>
+<span class="n">MIN_PASSWORD_LENGTH</span> <span class="o">=</span> <span class="mi">8</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">authenticate</span><span class="p">(</span><span class="n">username</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">password</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">User</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">User</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">)</span>
+    <span class="c1"># Constant-ish path: still hash even when the user is missing so timing</span>
+    <span class="c1"># does not trivially reveal which usernames exist.</span>
+    <span class="k">if</span> <span class="n">user</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">user</span><span class="o">.</span><span class="n">password_hash</span><span class="p">:</span>
+        <span class="n">verify_password</span><span class="p">(</span><span class="n">password</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span> <span class="s2">"$argon2id$v=19$m=65536,t=3,p=4$0000...$0000..."</span><span class="p">)</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">verify_password</span><span class="p">(</span><span class="n">password</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span> <span class="n">user</span><span class="o">.</span><span class="n">password_hash</span><span class="p">):</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">user</span><span class="o">.</span><span class="n">is_active</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">None</span>
+    <span class="k">return</span> <span class="n">user</span>
+</code></pre></div>
+<p>The dummy hash on the "no such user" branch is the point: without it, a missing
+user returns in microseconds while a real one costs an argon2 verification — a
+free username oracle.</p>
+<h2 id="step-2-csrf-on-every-browser-mutation">Step 2 — CSRF on every browser mutation</h2>
+<p><code>modules/_common.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">require_csrf</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Reject state-changing requests without a valid CSRF token.</span>
+
+<span class="sd">    Bot endpoints authenticate with a bearer token instead and are exempt: a bot</span>
+<span class="sd">    client is not a browser, so it cannot be tricked into a cross-site request.</span>
+<span class="sd">    """</span>
+    <span class="n">ctx</span><span class="o">.</span><span class="n">csrf</span><span class="o">.</span><span class="n">validate_request</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</code></pre></div>
+<p>And in <code>context.py</code>, the CSRF object is a Flaxon primitive, not a hand-rolled
+token:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.csrf</span><span class="w"> </span><span class="kn">import</span> <span class="n">CSRF</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.security.rate_limit</span><span class="w"> </span><span class="kn">import</span> <span class="n">RateLimiter</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">AppContext</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">secret_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">broadcaster</span><span class="p">:</span> <span class="n">Broadcaster</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">secret_key</span> <span class="o">=</span> <span class="n">secret_key</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">rate_limit_enabled</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"RATE_LIMIT_ENABLED"</span><span class="p">,</span> <span class="s2">"true"</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">"false"</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">csrf</span> <span class="o">=</span> <span class="n">CSRF</span><span class="p">(</span><span class="n">secret_key</span><span class="o">=</span><span class="n">secret_key</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="step-3-rate-limiting-with-a-test-escape-hatch">Step 3 — Rate limiting, with a test escape hatch</h2>
+<div class="highlight"><pre><span></span><code>    <span class="k">def</span><span class="w"> </span><span class="nf">_limiter</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">RateLimiter</span><span class="p">:</span>
+        <span class="n">key</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">limit</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">limit</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="n">limiter</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limiters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">limiter</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">limiter</span> <span class="o">=</span> <span class="n">RateLimiter</span><span class="p">(</span>
+                <span class="n">requests</span><span class="o">=</span><span class="n">limit</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
+                <span class="n">window_seconds</span><span class="o">=</span><span class="n">limit</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span>
+                <span class="n">key_func</span><span class="o">=</span><span class="k">lambda</span> <span class="n">scope</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">_client_ip</span><span class="p">(</span><span class="n">scope</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+            <span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_limiters</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">limiter</span>
+        <span class="k">return</span> <span class="n">limiter</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">guard</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">bucket</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">limit</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">rate_limit_enabled</span><span class="p">:</span>
+            <span class="k">return</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_limiter</span><span class="p">(</span><span class="n">bucket</span><span class="p">,</span> <span class="n">limit</span><span class="p">)</span><span class="o">.</span><span class="n">check</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">scope</span> <span class="ow">or</span> <span class="p">{}):</span>
+            <span class="k">raise</span> <span class="n">TooManyRequests</span><span class="p">(</span><span class="s2">"Too many requests — slow down and retry later"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>RATE_LIMIT_ENABLED=false</code> exists <strong>only</strong> because every test shares one client
+IP. The application code path is unchanged — the tests never take a different
+branch in the route handlers.</p>
+<blockquote>
+<p>Be honest about the limitation: this limiter is <strong>process-local</strong>. With four
+workers, the effective limit is 4×. Cross-worker enforcement needs Redis, which
+is the same reason <code>REDIS_URL</code> appears in Lesson 11.</p>
+</blockquote>
+<h2 id="step-4-isolation-enforced-at-the-query">Step 4 — Isolation, enforced at the query</h2>
+<p><code>modules/_common.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">authorize_channel</span><span class="p">(</span><span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">channel</span><span class="p">:</span> <span class="n">Channel</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Channel</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A user reaches a channel only through server membership.</span>
+
+<span class="sd">    Private channels additionally require an explicit ``ChannelAccess`` grant;</span>
+<span class="sd">    without one even a server member is refused.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="k">await</span> <span class="n">is_member</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">server_id</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="n">Forbidden</span><span class="p">(</span><span class="s2">"You are not a member of this server"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">channel</span><span class="o">.</span><span class="n">is_private</span> <span class="ow">and</span> <span class="ow">not</span> <span class="k">await</span> <span class="n">ChannelAccess</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span>
+        <span class="n">user_id</span><span class="o">=</span><span class="n">user_id</span><span class="p">,</span> <span class="n">channel_id</span><span class="o">=</span><span class="n">channel</span><span class="o">.</span><span class="n">id</span>
+    <span class="p">):</span>
+        <span class="k">raise</span> <span class="n">Forbidden</span><span class="p">(</span><span class="s2">"This channel is private"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">channel</span>
+</code></pre></div>
+<h2 id="step-5-teststest_securitypy">Step 5 — <code>tests/test_security.py</code></h2>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Security controls: CSRF enforcement, authentication gates, isolation."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_authed_owner</span><span class="p">(</span><span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">make_session</span><span class="p">()</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"owner"</span><span class="p">,</span> <span class="s2">"owner@example.com"</span><span class="p">,</span> <span class="s2">"password123"</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">fetch_csrf</span><span class="p">()</span>          <span class="c1"># primes a valid token; mutation tests tamper with it</span>
+    <span class="k">return</span> <span class="n">c</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_valid_csrf_allows_mutation</span><span class="p">(</span><span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">_authed_owner</span><span class="p">(</span><span class="n">make_session</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Guild"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_invalid_csrf_is_rejected</span><span class="p">(</span><span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">_authed_owner</span><span class="p">(</span><span class="n">make_session</span><span class="p">)</span>
+    <span class="n">c</span><span class="o">.</span><span class="n">csrf</span> <span class="o">=</span> <span class="s2">"not-a-real-token"</span>
+    <span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Guild"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">403</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_unauthenticated_mutation_requires_login</span><span class="p">(</span><span class="n">make_session</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">make_session</span><span class="p">()</span>      <span class="c1"># no session cookie at all</span>
+    <span class="k">assert</span> <span class="n">c</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Guild"</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">401</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_private_channel_hidden_from_unauthorized_member</span><span class="p">(</span><span class="n">make_session</span><span class="p">):</span>
+    <span class="n">owner</span> <span class="o">=</span> <span class="n">_authed_owner</span><span class="p">(</span><span class="n">make_session</span><span class="p">)</span>
+    <span class="n">sid</span> <span class="o">=</span> <span class="n">owner</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Guild"</span><span class="p">})</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"server"</span><span class="p">][</span><span class="s2">"id"</span><span class="p">]</span>
+    <span class="n">invite</span> <span class="o">=</span> <span class="n">owner</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/servers/</span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"server"</span><span class="p">][</span><span class="s2">"invite_code"</span><span class="p">]</span>
+
+    <span class="n">bob</span> <span class="o">=</span> <span class="n">make_session</span><span class="p">()</span>
+    <span class="n">bob</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"bob"</span><span class="p">,</span> <span class="s2">"bob@example.com"</span><span class="p">,</span> <span class="s2">"password123"</span><span class="p">)</span>
+    <span class="n">bob</span><span class="o">.</span><span class="n">fetch_csrf</span><span class="p">()</span>
+    <span class="k">assert</span> <span class="n">bob</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/servers/join"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"invite_code"</span><span class="p">:</span> <span class="n">invite</span><span class="p">})</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+
+    <span class="n">priv</span> <span class="o">=</span> <span class="n">owner</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+        <span class="sa">f</span><span class="s2">"/api/servers/</span><span class="si">{</span><span class="n">sid</span><span class="si">}</span><span class="s2">/channels"</span><span class="p">,</span> <span class="n">json_data</span><span class="o">=</span><span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"secret"</span><span class="p">,</span> <span class="s2">"is_private"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+    <span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"channel"</span><span class="p">]</span>
+    <span class="c1"># bob is a member but holds no ChannelAccess grant -&gt; 403 at the API layer.</span>
+    <span class="k">assert</span> <span class="n">bob</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/channels/</span><span class="si">{</span><span class="n">priv</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">/messages"</span><span class="p">)</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">403</span>
+    <span class="k">assert</span> <span class="n">owner</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/api/channels/</span><span class="si">{</span><span class="n">priv</span><span class="p">[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">/messages"</span><span class="p">)</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+</code></pre></div>
+<p>The last test is the one that matters most: <strong>bob is a member</strong>, so a
+membership-only check would let him through. Only the <code>ChannelAccess</code> grant
+refuses him.</p>
+<h2 id="the-audit-table">The audit table</h2>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Password disclosure</td>
+<td>argon2 hash, never stored plaintext</td>
+<td><code>services/auth.py</code></td>
+</tr>
+<tr>
+<td>Username enumeration</td>
+<td>dummy verify on the miss path</td>
+<td><code>services/auth.py</code></td>
+</tr>
+<tr>
+<td>Cross-site mutation</td>
+<td>HMAC CSRF token, 1h lifetime</td>
+<td><code>require_csrf</code></td>
+</tr>
+<tr>
+<td>Credential stuffing / spam</td>
+<td>per-IP rate buckets</td>
+<td><code>ctx.guard</code></td>
+</tr>
+<tr>
+<td>Private-channel leakage</td>
+<td><code>ChannelAccess</code> row required in the query</td>
+<td><code>authorize_channel</code></td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>permission bitmask resolved server-side</td>
+<td><code>services/access.py</code></td>
+</tr>
+<tr>
+<td>Bot token disclosure</td>
+<td>SHA-256 hash only; plaintext shown once</td>
+<td><code>services/tokens.py</code></td>
+</tr>
+<tr>
+<td>Bot token misuse</td>
+<td>owner-only revoke; per-bot rows</td>
+<td><code>modules/bots.py</code></td>
+</tr>
+<tr>
+<td>Arbitrary code execution</td>
+<td>handlers are functions you ship; no <code>eval</code></td>
+<td><code>services/bots.py</code></td>
+</tr>
+<tr>
+<td>WebSocket cross-channel read</td>
+<td>re-authorised on every subscribe</td>
+<td><code>modules/realtime.py</code></td>
+</tr>
+<tr>
+<td>Secret leakage via repo</td>
+<td><code>.env</code> only, gitignored</td>
+<td><code>settings.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="verify">Verify</h2>
+<div class="highlight"><pre><span></span><code>python3.11<span class="w"> </span>-m<span class="w"> </span>pytest<span class="w"> </span>tests/test_security.py<span class="w"> </span>-p<span class="w"> </span>no:asyncio<span class="w"> </span>-o<span class="w"> </span><span class="nv">addopts</span><span class="o">=</span><span class="s2">""</span><span class="w"> </span>-q
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Promise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_valid_csrf_allows_mutation</code></td>
+<td>the happy path still works</td>
+</tr>
+<tr>
+<td><code>test_invalid_csrf_is_rejected</code></td>
+<td>forged token → 403</td>
+</tr>
+<tr>
+<td><code>test_unauthenticated_mutation_requires_login</code></td>
+<td>no session → 401</td>
+</tr>
+<tr>
+<td><code>test_private_channel_hidden_from_unauthorized_member</code></td>
+<td>isolation is server-side</td>
+</tr>
+<tr>
+<td><code>test_token_is_hashed_not_stored_plaintext</code> (Lesson 8)</td>
+<td>DB holds only a hash</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>The order of the gates is the security model.</strong> Rate limiting before
+  authorization would let an anonymous caller enumerate what exists via 403s.</li>
+<li><strong>Exemptions are written down.</strong> Bots skip CSRF for a stated reason, not
+  because someone forgot.</li>
+<li><strong>Test-only env flags, not test-only code paths.</strong> <code>RATE_LIMIT_ENABLED</code> changes
+  a boolean, not the route logic, so the tested code is the shipped code.</li>
+<li><strong>Isolation lives in the query.</strong> If someone adds a new endpoint tomorrow, they
+  inherit the guarantee instead of re-implementing it.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="17-seed-and-run.html">Lesson 17 — Seed and run</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

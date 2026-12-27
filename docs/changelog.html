@@ -12,7 +12,175 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Changelog</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/CHANGELOG.md">Framework source</a> · <a href="../content/framework/CHANGELOG.md" download>Markdown</a></p><h1 id="changelog">Changelog</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/CHANGELOG.md">Framework source</a> · <a href="../content/framework/CHANGELOG.md" download>Markdown</a></p><h1 id="changelog">Changelog</h1>
+<h2 id="unreleased">Unreleased</h2>
+<ul>
+<li>The full-stack starter now includes tests, <code>requirements-dev.txt</code> and <code>pytest.ini</code>.</li>
+<li>Generated projects require Flaxon 0.4.0 or newer.</li>
+<li>Regenerated the AI docs (<code>llms.txt</code>, <code>llms-full.txt</code>, <code>AGENTS.md</code>, API reference) for 0.4.0.</li>
+</ul>
+<h2 id="040">0.4.0</h2>
+<h3 id="type-safety">Type safety</h3>
+<ul>
+<li><code>mypy</code> with the strict <code>mypy.ini</code> now reports <strong>no errors across the whole package</strong> (it reported 997). <code>python scripts/typecheck.py</code> checks all of <code>src/flaxon</code>; <code>--core</code> runs the faster core subset.</li>
+<li>Fixed bugs found along the way:</li>
+<li><code>Unauthorized</code>, <code>TooManyRequests</code> and <code>ServiceUnavailable</code> raised <code>TypeError</code> when constructed; HTTP exceptions now accept <code>headers</code> and the application returns them (<code>WWW-Authenticate</code>, <code>Retry-After</code>).</li>
+<li><code>Request.client</code> did not exist, so the access and audit loggers failed for requests without <code>X-Forwarded-For</code>.</li>
+<li><code>Router.head()</code> and <code>Router.options()</code> were missing, so <code>RouteGroup.head()</code>/<code>.options()</code> failed.</li>
+<li><code>parse_date()</code> returned a <code>datetime</code> unchanged when given one.</li>
+<li><code>DecimalField</code> raised <code>TypeError</code> for <code>NaN</code>/<code>Infinity</code> instead of a validation error.</li>
+<li><code>FileUpload.cleanup()</code> never awaited <code>UploadedFile.close()</code>.</li>
+<li>Admin legacy import called <code>_import_legacy_rows</code> with positional arguments for keyword-only parameters.</li>
+<li><code>Settings</code> evaluated <code>module.__file__</code> even when <code>BASE_DIR</code> was set.</li>
+<li>The database health check always reported failure because it read attributes <code>DatabaseManager</code> does not have.</li>
+<li>The Jinax sandbox now rejects <code>{**x}</code> explicitly; <code>AdminAuth.current_user</code> raises <code>Unauthorized</code> instead of returning <code>None</code>.</li>
+<li>API typing changes: <code>HTTPExceptionError(headers=...)</code>, <code>Router.head/options</code>, <code>Request.client</code>, <code>FileUpload</code>, and <code>DatabaseRepository.bulk_update</code> now return <code>list[dict | None]</code> to reflect missing rows.</li>
+<li>Added <code>flaxon._attrs.tag()</code> for attaching metadata to functions and classes in a type-checker-friendly way.</li>
+</ul>
+<h3 id="editor-support">Editor support</h3>
+<ul>
+<li>README documents the Flaxon VS Code extension (route explorer, architecture graph, dashboard, Teloce UI support, completions) with screenshots.</li>
+</ul>
+<h3 id="admin-ui-hardening">Admin UI hardening</h3>
+<ul>
+<li>Admin responses now carry a Content-Security-Policy with a per-request nonce, plus Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy and <code>Cache-Control: no-store</code> for HTML/JSON (HSTS over https). Configure with <code>AdminConfig(security_headers=..., content_security_policy=...)</code>.</li>
+<li>Removed all inline event handlers and added nonces to inline scripts and styles so the policy can forbid inline injection. The policy still allows <code>'unsafe-eval'</code> for the bundled Alpine.js.</li>
+<li><strong>Behaviour change:</strong> logging out now requires <code>POST /admin/logout</code> with a CSRF token. <code>GET /admin/logout</code> redirects to the dashboard without ending the session.</li>
+<li>Fixed bulk actions in the browser (a form field named <code>action</code> shadowed <code>form.action</code>) and the header search icon overlapping its placeholder.</li>
+</ul>
+<h3 id="data-studio-integration">Data Studio integration</h3>
+<ul>
+<li>Added <code>flaxon.integrations.studio.mount_studio</code> and the <code>flaxon[studio]</code> extra: mounts tortoise-orm-studio behind the Admin session (superusers), read-only by default, bound to the app's own Tortoise context.</li>
+<li>The <code>fullstack</code> starter now mounts Studio at <code>/studio</code> when <code>STUDIO_ENABLED</code> (defaults to debug).</li>
+</ul>
+<h3 id="phase-6-docs-upgrade-and-ai-docs">Phase 6 — Docs upgrade and AI docs</h3>
+<ul>
+<li><strong>Docs restructured by intent:</strong> <code>docs/tutorial-ladder.md</code> teaches five rungs (goal, code, run, check, recap) and <code>docs/cookbook.md</code> covers approve action, CSV import, revenue chart and custom field. Every Python block in both, plus the seven <code>docs/ai/recipes/</code>, is executed by <code>tests/docs/test_ai_docs.py</code> (docs-as-contract).</li>
+<li><strong>AI docs generated from code, CI-checked for drift:</strong> <code>scripts/generate_ai_docs.py</code> emits <code>llms.txt</code> (index + verified key facts), version-stamped <code>llms-full.txt</code>, root <code>AGENTS.md</code> (setup, gates, conventions, never-do), <code>docs/ai/pitfalls.md</code> (8 do/don't rows, each checked against live code) and <code>docs/ai/api-reference.md</code> (from <code>__all__</code> + signatures + docstrings). <code>--check</code> fails on stale output; <code>.github/workflows/ai-docs.yml</code> runs it on every push/PR. Signatures are normalised so generation is deterministic.</li>
+<li><strong>Automated llms.txt agent check:</strong> <code>scripts/check_llms_agent.py</code> holds 10 verifiable Flaxon tasks and an answer key. A fresh agent given <strong>only</strong> <code>llms.txt</code> initially scored <strong>0/10</strong> (0%); after the index carried the verified key facts inline it scored <strong>10/10</strong> (100%). Both numbers are reported honestly; the harness supports <code>--answers FILE</code> and <code>--self-test</code>.</li>
+<li><strong>Docs index test stays green:</strong> every new Markdown page is linked from <code>docs/index.md</code>.</li>
+</ul>
+<h3 id="phase-5-teloce-extension-points">Phase 5 — Teloce extension points</h3>
+<ul>
+<li><strong>Admin extensions are installed packages, not forks.</strong> A distribution named <code>flaxon-admin-*</code> exposes an <code>AdminExtension</code> in the <code>flaxon.admin</code> entry-point group; the dashboard discovers it, compiles its <code>.vel</code> components with <code>teloce-py</code> and registers its fields, cards, pages and tools. No Node.js, npm, bundler or CDN is involved at build or run time. Other entry points in the group are ignored with a warning, and <code>AdminConfig(enable_extensions=False, disabled_extensions=(...), extensions=[...])</code> controls discovery.</li>
+<li><strong>Four contribution points:</strong> <code>TeloceField</code> (a normal <code>Field</code> plus a component and an HTML fallback), <code>TeloceCard</code> (data calculated in Python/SQL, rendered by a component), <code>ExtensionPage</code> (mounted through <code>add_view</code>, so permissions and CSRF still apply) and <code>Tool</code> (a dashboard shortcut). <code>model_registered()</code> lets an extension add per-model cards when resources are registered after startup.</li>
+<li><strong>Server-rendered first, enhanced in the browser.</strong> Cards and pages are rendered on the server; every mount point carries escaped props. Components are served as same-origin ES modules from <code>&lt;admin&gt;/extensions/assets/&lt;name&gt;.js</code>, with an <code>ETag</code> and <code>304</code> support, only to signed-in users with <code>admin.view_dashboard</code>.</li>
+<li><strong>The example plugin is a real package.</strong> <code>examples/flaxon_admin_rating</code> (<code>flaxon-admin-rating</code>) ships a 1–5 star <code>RatingField</code>, an average/distribution <code>RatingCard</code>, a <code>/admin/ratings</code> page, a dashboard tool and an <code>admin.view_ratings</code> permission, plus a runnable app. A test builds its wheel, installs it into a fresh venv and asserts the extension appears in the admin.</li>
+<li><strong>Docs:</strong> <code>docs/guides/admin-extensions.md</code> (a custom field in ~20 lines, cards/pages/tools, packaging, limits), <code>docs/api/admin-extensions.md</code> generated from <code>__all__</code> + signatures + docstrings by <code>scripts/generate_admin_extension_docs.py --check</code>, and a real-browser test that logs in, checks the card, opens the page, clicks a star and submits the form with no console errors or external requests.</li>
+<li><strong>Known limit (documented):</strong> Teloce's static renderer interpolates text and <code>v-for</code> but does not evaluate dynamic attribute bindings; form fields therefore render a plain fallback control until the component mounts.</li>
+<li><strong>Discovery and explicit <code>include</code> are idempotent:</strong> an extension found via entry point and also listed in <code>AdminConfig(extensions=[...])</code> is registered once (name-deduplicated in <code>ExtensionRegistry.load</code>); a regression test covers the collision.</li>
+</ul>
+<h3 id="phase-4-filters-lenses-discovery-and-safety">Phase 4 — Filters, lenses, discovery and safety</h3>
+<ul>
+<li><strong>Class-based filters</strong> (<code>SelectFilter</code>, <code>BooleanFilter</code>, <code>DateRangeFilter</code>) render a filter panel and keep all state in the URL. ORM-backed admins filter in SQL (<code>_flaxon_filters</code> Q objects); legacy in-memory admins use <code>apply_python_filters</code>. Legacy <code>list_filter</code> is untouched.</li>
+<li><strong>Lenses</strong> give a resource a named alternate index (<code>?lens=</code>) with its own query and columns; unknown names return 400.</li>
+<li><strong>Saved views</strong> store a per-user query string and apply by redirect, so the URL stays canonical. Views are namespaced by username — one user cannot read or delete another's (IDOR tested).</li>
+<li><strong>Command palette</strong> (<code>Ctrl</code>/<code>Cmd</code>+<code>K</code>) searches models and readable records via <code>/admin/search/palette</code>, never returning records denied by a <code>view</code> policy.</li>
+<li><strong>Duplicate record</strong> (<code>POST /admin/&lt;model&gt;/&lt;id&gt;/duplicate</code>) copies a record with a fresh primary key behind CSRF and the <code>create</code> policy.</li>
+<li><strong>CSV import wizard</strong>: column mapping (<code>mapping</code>), dry run (<code>dry_run</code>/<code>preview</code>) returning the mapped rows, per-row errors with rollback, and size/row caps (<code>import_max_rows</code>, <code>import_max_bytes</code>, 413 on breach). CSV export is formula-injection-safe.</li>
+<li><strong>Per-resource policies</strong> (<code>view_any</code>, <code>view</code>, <code>create</code>, <code>update</code>, <code>delete</code>, <code>restore</code>, <code>force_delete</code>) are deny-only: unconfigured actions fall through to the permission layer, so a policy can only tighten access. Record-level <code>view</code> denial returns 403 on direct object access.</li>
+<li><strong>Impersonation</strong> is opt-in (<code>AdminConfig(allow_impersonation=True)</code>), requires <code>admin.impersonate</code>, refuses superusers and self, is session-bound, shows a banner with one-click exit, and audits both start and stop.</li>
+<li>Guide: <code>docs/guides/admin-filters-and-safety.md</code> (every Python block executed by <code>tests/docs/test_admin_phase4_docs.py</code>). Real-browser test captures <code>assets/readme/admin-filters.png</code> and <code>assets/readme/admin-palette.png</code>.</li>
+</ul>
+<h3 id="phase-3-class-based-admin-actions">Phase 3 — Class-based admin actions</h3>
+<ul>
+<li><strong>A reusable <code>Action</code> class</strong> bundles a label, prompt fields, a confirmation message, a <code>single</code>/<code>bulk</code>/<code>standalone</code> scope, <code>can_run()</code> authorization, optional background execution, one of four result types (<code>message</code>, <code>redirect</code>, <code>download</code>, <code>danger</code>) and a full immutable audit-log entry. <code>dashboard.register_action(action, model=...)</code> is additive: legacy <code>register(..., actions={...})</code> callables and CMS <code>ContentType.register_action</code> are untouched.</li>
+<li><strong>Two shipped examples:</strong> <code>ApproveOrders</code> (bulk) reports failures per record; <code>ExportCsv</code> downloads injection-safe CSV (formula prefixes are escaped). Both work end to end behind CSRF protection, with unauthorized users getting 403 and no side effects.</li>
+<li><strong>Safety:</strong> bulk size is capped by <code>AdminConfig(action_bulk_limit=...)</code>, prompt values are validated before any work, and background actions are enqueued onto the existing durable job system (<code>dashboard.run_action_job</code>). Mutation checks confirm the authorization, bulk-cap and CSV-escaping tests fail when those guards are removed.</li>
+<li>The bulk-action dropdown now shows each action's human-readable label and uses its <code>confirmation</code> text in the browser dialog.</li>
+<li>Guide: <code>docs/guides/admin-actions.md</code>; every Python block is executed by <code>tests/docs/test_admin_actions_docs.py</code>. A real-browser test captures <code>assets/readme/admin-actions.png</code>.</li>
+</ul>
+<h3 id="phase-2-metrics-and-dashboard-cards">Phase 2 — Metrics and dashboard cards</h3>
+<ul>
+<li><strong>Five SQL-backed metric cards:</strong> <code>Value</code>, <code>Trend</code>, <code>Partition</code>, <code>Progress</code> and <code>Table</code>. Each class implements <code>calculate(request)</code> (aggregated in SQL with Tortoise <code>count</code>/<code>annotate</code>/<code>group_by</code>, never a Python row loop) and <code>render()</code> (inline SVG). A row-count test proves query count stays constant as rows grow; a mutation check confirms the SQL-aggregate assertion fails if computation is replaced by a Python loop.</li>
+<li><strong>Ranges:</strong> <code>30d</code>, <code>60d</code>, <code>mtd</code>, <code>qtd</code>, <code>ytd</code> and <code>custom</code> resolve to concrete UTC bounds.</li>
+<li><strong>TTL caching with invalidation:</strong> <code>cached_calculate()</code> caches for <code>ttl</code> seconds (default 60); <code>dashboard.invalidate_metrics(prefix=None)</code> refreshes cards. Invalidation and expiry are tested with an injectable clock.</li>
+<li><strong>Placement and authorization:</strong> <code>dashboard.register_metric(metric, placement="dashboard" | "&lt;model&gt;")</code> places a card on the index or a model's change list. Every card defaults to <code>admin.view_dashboard</code> and is hidden (with no calculation) for unauthorized users.</li>
+<li><strong>Charts are offline and accessible:</strong> inline SVG uses <code>currentColor</code> for theme awareness, contains no scripts or remote URLs, and carries <code>role="img"</code>, <code>&lt;title&gt;</code> and <code>&lt;desc&gt;</code>. All five render from real seeded data under Playwright against a running uvicorn server; the screenshot in <code>assets/readme/admin-metrics.png</code> is captured from that app.</li>
+<li>Guide: <code>docs/guides/admin-metrics.md</code>; every Python block is executed by <code>tests/docs/test_admin_metrics_docs.py</code>.</li>
+</ul>
+<h3 id="phase-1-declarative-resource-and-field-api">Phase 1 — declarative Resource and Field API</h3>
+<ul>
+<li><strong>A model becomes a full admin in under ten lines.</strong> <code>class CustomerResource(Resource): model = Customer; fields = [Text("name").searchable(), Email("email")]</code> registered with <code>dashboard.register(CustomerResource)</code> produces the same routes and options as the legacy <code>register(Model, **options)</code> call. The legacy API and <code>ContentType.register_action</code> are untouched.</li>
+<li><strong>24 field types</strong> (<code>Text</code>, <code>Textarea</code>, <code>Number</code>, <code>Boolean</code>, <code>Select</code>, <code>Badge</code>, <code>Date</code>, <code>DateTime</code>, <code>Email</code>, <code>URL</code>, <code>Password</code>, <code>Image</code>, <code>File</code>, <code>Markdown</code>, <code>Code</code>, <code>JSON</code>, <code>KeyValue</code>, <code>Tags</code>, <code>Slug</code>, <code>Color</code>, <code>Currency</code>, <code>BelongsTo</code>, <code>HasMany</code>, <code>ManyToMany</code>) with fluent <code>sortable()</code>, <code>searchable()</code>, <code>filterable()</code>, <code>readonly()</code>, <code>rules()</code>, <code>help()</code>, <code>show_on_index/detail/form()</code> and <code>depends_on()</code> options.</li>
+<li><strong>Server-side validation reuses <code>flaxon.validation</code></strong> field objects, so admin rules and API rules behave identically. Output is HTML-escaped; Markdown is sanitized with Flaxon's existing <code>Sanitizer</code>.</li>
+<li>Relations shown on the index are loaded with <code>select_related</code>/<code>prefetch_related</code>; a query-count test proves the statement count stays bounded. Form labels, help text and <code>depends_on</code> controls are keyboard accessible (verified in a real browser).</li>
+<li>Guide: <code>docs/guides/admin-resources.md</code>; every Python block is executed by <code>tests/docs/test_admin_resources_docs.py</code>.</li>
+</ul>
+<h3 id="phase-0-production-audit-and-offline-admin-assets">Phase 0 — production audit and offline admin assets</h3>
+<ul>
+<li><strong>The admin no longer loads assets from CDNs.</strong> <code>base.html</code>, <code>cms.html</code> and <code>login.html</code> used the Tailwind Play CDN, Font Awesome (cdnjs) and Google Fonts. They now ship pinned, locally vendored copies under <code>src/flaxon/admin/static/admin/vendor/</code> with a <code>MANIFEST.json</code> (npm integrity + SHA-256 + license) per package. <code>scripts/vendor_admin_assets.py</code> rebuilds them (<code>--check</code> verifies every hash). The audit is in <code>docs/internal/production-audit.md</code>.</li>
+<li><strong>Security/correctness fixes from the audit</strong>, each with a regression test that was confirmed to fail before the fix: the distributed rate limiter now requests an atomic Redis transaction; <code>FileUpload</code> enforces its <code>max_size</code>/<code>max_files</code> caps and <code>ImageValidator</code> rejects SVG by default (<code>allow_svg=True</code> opts in); static reads and sync tasks no longer block the event loop; log formatters redact secrets/PII; <code>timeout_graceful_shutdown</code> reaches uvicorn; worker shutdown drains in-flight tasks; <code>Stream.json_lines</code>/<code>sse</code> build valid responses; a <code>trusted_proxy_count</code> option makes proxy-IP selection position-based rather than spoofable.</li>
+<li>Decorative Font Awesome icons in admin templates are now <code>aria-hidden="true"</code>, so vendoring the icon CSS does not change buttons' accessible names.</li>
+<li>Audit items deliberately deferred (documented, not claimed fixed): app-wide CSRF defaults, task idempotency, health/metrics default wiring, and streaming admin exports.</li>
+</ul>
+<h3 id="websocket-production-hardening">WebSocket production hardening</h3>
+<ul>
+<li><strong><code>flaxon[standard]</code> could not serve WebSockets.</strong> Plain Uvicorn has no WebSocket implementation, so every handshake got HTTP 404. <code>standard</code>, <code>fullstack</code> and <code>server</code> now include <code>websockets</code>.</li>
+<li><strong>Token expiry is enforced.</strong> <code>WebSocketAuth</code> accepted expired tokens forever. It now rejects expired tokens, tokens without a numeric <code>exp</code>, and non-ASCII signatures (which raised instead of failing). New options: <code>leeway</code> and <code>allow_query_token</code>; <code>Bearer</code> is matched case-insensitively.</li>
+<li><strong>Add <code>WebSocketOriginMiddleware</code></strong> to block cross-site WebSocket hijacking (opt-in; see the WebSocket guide).</li>
+<li><strong>Connections no longer leak.</strong> A socket is now always removed from the manager and its rooms when its handler ends, returns, fails, or the peer vanishes. <code>close()</code> no longer raises when the peer is already gone, and empty rooms are deleted (leaving or joining unknown rooms used to grow <code>rooms</code> without bound).</li>
+<li><strong>One bad client no longer breaks a broadcast.</strong> A dead peer used to abort delivery to the rest of the room and raise into the <em>sender</em>; slow peers were served one after another. Broadcasts are now concurrent and isolated, and a failing or slow peer (<code>send_timeout</code>, default 10 s) is dropped with close code 1013.</li>
+<li><strong>Multi-worker rooms are reliable.</strong> A failing socket used to kill a room's cross-worker listener silently, rooms joined after <code>configure_broadcaster</code> were never subscribed, and a message sent right after joining could be dropped before the subscription existed. Local clients now receive messages directly, other workers deliver them once, a lost subscription is re-established with backoff, and a broadcaster outage degrades instead of crashing the sender. <strong>Deploy all workers together:</strong> published messages now carry an origin marker.</li>
+<li><strong><code>RedisBroadcaster</code>:</strong> channels are prefixed (<code>flaxon:ws:</code>, set <code>prefix=""</code> for the old bare names), values round-trip with their type (the string <code>"123"</code> no longer arrives as the number 123), connections are health-checked, and <code>close()</code> releases the clients. <code>MemoryBroadcaster</code> queues are bounded.</li>
+<li><strong>Accurate close codes.</strong> Errors raised in a handler were all reported as <code>4404 "route not found"</code>. They are now <code>4000 + HTTP status</code> (4401, 4403, ...); invalid JSON is 1007, a binary frame where text was expected is 1003 (it used to become an empty string), and unhandled errors are logged server-side with 1011.</li>
+<li><strong>New:</strong> <code>WebSocketManager(max_connections=..., send_timeout=...)</code>, <code>manager.close_all()</code> (run on shutdown with close code 1001), <code>accept(subprotocol=, headers=)</code>, <code>receive_bytes()</code>, <code>WebSocket.close_code</code>, and <code>send_*</code> raises <code>WebSocketDisconnect</code> on a closed connection.</li>
+<li><strong>Fix the documented APIs.</strong> <code>WebSocketEvents</code> and <code>Heartbeat</code> could not be imported as the guide shows, <code>WebSocketEvents.run()</code> could not iterate the socket, event handlers had to accept an argument the docs omit, and <code>Heartbeat</code> never recorded <code>"pong"</code> replies, so healthy clients were dropped. A heartbeat timeout now closes with 4408 instead of 1000, so clients reconnect. <code>Message.from_raw</code> now understands real <code>websocket.receive</code> messages.</li>
+</ul>
+<h3 id="offline-interactive-docs">Offline interactive docs</h3>
+<ul>
+<li><code>/docs</code> and <code>/redoc</code> now serve pinned copies of Swagger UI (5.35.0) and ReDoc (2.5.4) that ship with Flaxon, instead of loading <code>unpkg.com/swagger-ui-dist@5</code> and <code>cdn.redoc.ly/redoc/latest</code> (unpinned third-party scripts that needed internet access). Both pages work fully offline, verified in a real browser with every external request blocked.</li>
+<li>The files are served next to their page: <code>/docs/assets/&lt;version&gt;/swagger-ui.css</code> and <code>swagger-ui-bundle.js</code>, and <code>/redoc/redoc.standalone.js</code>. They use immutable caching, an <code>ETag</code> and <code>304</code> support, stay public when <code>docs_guard</code> protects the pages, and are hidden from the OpenAPI document.</li>
+<li><code>enable_openapi(swagger_asset_url=..., redoc_asset_url=...)</code> now default to <code>None</code>, meaning "use the bundled copy". Passing a URL keeps the previous behavior, so existing overrides keep working.</li>
+<li>Swagger UI's online validator is now switched off (<code>validatorUrl: null</code>), because its built-in default points at a third-party service.</li>
+<li>Licenses and notices ship with the bundles (Apache-2.0 for Swagger UI, MIT for ReDoc, plus the libraries inside them such as React and DOMPurify), with a <code>MANIFEST.json</code> per bundle recording the npm source, the npm integrity hash and each file's SHA-256.</li>
+<li>Add <code>scripts/vendor_docs_assets.py</code> to upgrade a bundle (<code>redoc|swagger-ui --version X.Y.Z</code>, verified against npm's integrity hash) or verify all of them (<code>--check</code>). Tests fail if a vendored file changes without its manifest, and cover what the script refuses (a tampered tarball, a foreign host, unsupported versions).</li>
+<li>The release check (<code>scripts/verify_wheel.py</code>) now requires both bundles and the new starter templates in the wheel.</li>
+<li>Installed size grows by about 820 KB compressed (3.1 MB unpacked).</li>
+<li>Not changed: ReDoc's footer still requests one decorative logo from Redocly's CDN; the page renders without it. See <code>docs/guides/openapi.md</code>.</li>
+</ul>
+<h3 id="fixes">Fixes</h3>
+<ul>
+<li><code>flaxon generate controller</code> produced a <code>/{id:int}</code> route that never matched (always 404). It now uses <code>/&lt;int:id&gt;</code>.</li>
+<li><code>flaxon generate model</code> produced a file that crashed on import. It now generates a Tortoise ORM model. It also refuses to overwrite an existing file, like the other generators.</li>
+<li><code>flaxon generate schema</code> used field types that do not exist (<code>Email</code>, <code>Integer</code>); it now uses <code>EmailField</code> and <code>IntField</code>.</li>
+<li><code>flaxon generate task</code> now writes <code>NAME_task.py</code> like the other generators instead of <code>NAME.py</code>.</li>
+<li>The <code>basic</code> starter now enables the interactive docs (<code>/docs</code>, <code>/redoc</code>) and no longer defines its own <code>/health</code>, which logged a route-collision warning on every start.</li>
+<li><code>CHANGELOG.md</code> headings now use real release versions, <code>SECURITY.md</code> lists the versions that exist, and a test-ID that differed between pytest-xdist workers is now deterministic.</li>
+</ul>
+<h3 id="documentation">Documentation</h3>
+<ul>
+<li>The README now follows a tutorial flow: key features, requirements, a backend/API path (create, run, check, interactive and alternative docs, an example upgrade, a recap) and a full-stack path, with screenshots. It also gains Performance and Dependencies sections. A test runs its code and checks its links, commands, templates, extras and dependency claims.</li>
+</ul>
+<h3 id="project-templates">Project templates</h3>
+<ul>
+<li><code>flaxon new</code> now offers <code>api</code> (modular JSON API), <code>api-db</code> (API with ORM and migrations) and <code>web</code> (server-rendered Jinax site) alongside <code>basic</code> and the default <code>fullstack</code>. Each generated project includes its own tests. Run <code>flaxon new --list-templates</code> to compare them; see <code>docs/guides/project-templates.md</code>.</li>
+<li>Add <code>orm</code>, <code>teloce</code>, <code>typecheck</code> and <code>fullstack</code> extras and put <code>python-dotenv</code> in <code>standard</code>, so projects can declare exactly what they need. Core dependencies are unchanged in this release.</li>
+<li>
+<p>Add <code>httpx</code>, <code>fastmcp</code> and <code>pytest-benchmark</code> to the <code>dev</code> extra; the test suite already required them.</p>
+</li>
+<li>
+<p>Generated full-stack and basic starters use <code>requirements.txt</code> with <code>pip install -r requirements.txt</code>; legacy projects with <code>pyproject.toml</code> still support environment recovery.</p>
+</li>
+</ul>
+<h3 id="recoverable-project-creation">Recoverable project creation</h3>
+<ul>
+<li>Separate virtual-environment creation from bundled-pip setup, report each phase and elapsed progress, and allow configurable per-phase timeouts. Add <code>flaxon new PATH --resume-venv</code> without rewriting project files; stop owned setup processes on timeout or cancellation.</li>
+<li>Print next steps using the project interpreter directly, raise starter dependency minimums to 0.3.0, and disable automatic checker startup in generated full-stack apps.</li>
+</ul>
+<h3 id="manual-type-checking-by-default">Manual type checking by default</h3>
+<ul>
+<li>Starting the development server no longer starts the Teloce type checker by default. Use <code>python management.py typecheck</code> explicitly; <code>app.use_teloce(typecheck=True)</code> remains an opt-in watcher. Existing 0.3.0 applications can disable the watcher with <code>typecheck=False</code>. Compilation and asset reload remain enabled.</li>
+</ul>
+<h2 id="032">[0.3.2]</h2>
+<ul>
+<li>
+<p>Log expected route overlaps at DEBUG when specificity determines the winner. Keep WARNING for equal-specificity conflicts resolved by registration order, including duplicate dynamic routes. Avoid false collisions for distinct trailing-slash paths and static paths that do not match a converter. Route selection is unchanged.</p>
+</li>
+<li>
+<p>fix the endless infinite refresh of pages and did redesing of debugger that regards teloce browser errors. </p>
+</li>
+</ul>
 <h3 id="production-starter-build">Production starter build</h3>
 <ul>
 <li>Add <code>python management.py build</code> for production Teloce/MinifyJS assets, including mounted module UI, without database or Admin initialization. Build failures stop deployment.</li>
@@ -21,7 +189,7 @@
 <ul>
 <li>Validate and filter annotated Pydantic HTTP responses, including returned dictionaries, subclass instances, nested models, and model containers. Explicit responses bypass filtering. Invalid output returns 500.</li>
 </ul>
-<h2 id="30">3.0</h2>
+<h2 id="030">[0.3.0]</h2>
 <h3 id="added">Added</h3>
 <ul>
 <li><code>python management.py typecheck</code> type-checks TypeScript in Teloce components and template expressions through pytscheck (<code>pip install "flaxon[typecheck]"</code>; requires a Teloce release that includes <code>teloce typecheck</code>).</li>
@@ -104,7 +272,7 @@
 <li>Enforce model/object permissions in global search, exports and bulk actions; redact credentials in snapshots.</li>
 <li>Require CMS authentication by default and publishing rights across writes/imports/restores; support async authorization.</li>
 </ul>
-<h2 id="26">2.6</h2>
+<h2 id="026">[0.2.6]</h2>
 <ul>
 <li>Add synchronous and asynchronous module-owned starter commands, exposed through project CLI discovery.</li>
 <li>
@@ -116,14 +284,14 @@
 <li>Package the starter assets in Flaxon distributions and correct the generated Flaxon dependency name.</li>
 <li>Add a canonical getting-started guide and a complete documentation directory.</li>
 </ul>
-<h2 id="26-readable-full-stack-course">2.6 — Readable full-stack course</h2>
+<h2 id="026-readable-full-stack-course">[0.2.6] — Readable full-stack course</h2>
 <ul>
 <li>Shorten the README around Python server and Teloce browser development, keeping the logo.</li>
 <li>Split the full-stack course into ten numbered lesson files with navigation and API coverage maps.</li>
 <li>Add a runnable typed Taskboard using HTML components, TypeScript helpers, validation and reusable components.</li>
 <li>Add compilation/API and browser tests for the Taskboard.</li>
 </ul>
-<h2 id="26-full-stack-page-configuration">2.6 — Full-stack page configuration</h2>
+<h2 id="026-full-stack-page-configuration">[0.2.6] — Full-stack page configuration</h2>
 <ul>
 <li>Add optional favicon, description, language, theme color, stylesheet and script settings to Teloce page shells.</li>
 <li>Escape head values and validate resource schemes and supported attributes.</li>
@@ -133,7 +301,7 @@
 <p>All notable changes to Flaxon will be documented in this file.</p>
 <p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>,
 and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
-<h2 id="26_1">[2.6]</h2>
+<h2 id="026_1">[0.2.6]</h2>
 <h3 id="teloce-integration">Teloce integration</h3>
 <ul>
 <li>Generated assets revalidate instead of caching stable router/aliases as immutable.</li>

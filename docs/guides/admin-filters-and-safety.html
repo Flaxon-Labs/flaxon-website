@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Filters, lenses, discovery and safety — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Filters, lenses, discovery and safety — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Filters, lenses, discovery and safety</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/admin-filters-and-safety.md">Framework source</a> · <a href="../../content/framework/docs/guides/admin-filters-and-safety.md" download>Markdown</a></p><h1 id="filters-lenses-discovery-and-safety">Filters, lenses, discovery and safety</h1>
+<p>This guide covers the Phase 4 admin surface: declarative filters, lenses, saved
+views, the command palette, record duplication, the CSV import wizard,
+per-resource policies and impersonation.</p>
+<p>Everything here is additive. A resource registered with the legacy
+<code>dashboard.register(Model, list_filter=[...])</code> call keeps working exactly as
+before; nothing below changes those defaults.</p>
+<h2 id="filters-live-in-the-url">Filters live in the URL</h2>
+<p>A filter is a small object that knows one field and one query-string key. The
+change list renders a control for each declared filter, and the state is read
+back from the URL, so a filtered list can be bookmarked, shared or saved.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.filters</span><span class="w"> </span><span class="kn">import</span> <span class="n">BooleanFilter</span><span class="p">,</span> <span class="n">DateRangeFilter</span><span class="p">,</span> <span class="n">SelectFilter</span><span class="p">,</span> <span class="n">apply_python_filters</span>
+
+<span class="n">filters</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">SelectFilter</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"pending"</span><span class="p">,</span> <span class="s2">"paid"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Status"</span><span class="p">),</span>
+    <span class="n">BooleanFilter</span><span class="p">(</span><span class="s2">"fulfilled"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Fulfilled"</span><span class="p">),</span>
+    <span class="n">DateRangeFilter</span><span class="p">(</span><span class="s2">"created_at"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Created"</span><span class="p">),</span>
+<span class="p">]</span>
+
+<span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"filter_status"</span><span class="p">:</span> <span class="s2">"paid"</span><span class="p">,</span> <span class="s2">"filter_fulfilled"</span><span class="p">:</span> <span class="s2">"true"</span><span class="p">}</span>
+<span class="n">rows</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"pending"</span><span class="p">,</span> <span class="s2">"fulfilled"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"paid"</span><span class="p">,</span> <span class="s2">"fulfilled"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"paid"</span><span class="p">,</span> <span class="s2">"fulfilled"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="p">]</span>
+<span class="n">selected</span> <span class="o">=</span> <span class="n">apply_python_filters</span><span class="p">(</span><span class="n">filters</span><span class="p">,</span> <span class="n">params</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</code></pre></div>
+<p><code>apply_python_filters</code> is the in-memory path used by legacy admin models. For
+ORM-backed admins the same objects produce a Tortoise <code>Q</code> via <code>orm_q()</code>, and the
+filter runs in SQL.</p>
+<p>Register them on a resource:</p>
+<div class="highlight"><pre><span></span><code><span class="n">dashboard</span><span class="o">.</span><span class="n">register</span><span class="p">(</span>
+    <span class="n">Order</span><span class="p">,</span>
+    <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"fulfilled"</span><span class="p">],</span>
+    <span class="n">filters</span><span class="o">=</span><span class="p">[</span>
+        <span class="n">SelectFilter</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="n">choices</span><span class="o">=</span><span class="p">[</span><span class="s2">"pending"</span><span class="p">,</span> <span class="s2">"paid"</span><span class="p">],</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Status"</span><span class="p">),</span>
+        <span class="n">BooleanFilter</span><span class="p">(</span><span class="s2">"fulfilled"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Fulfilled"</span><span class="p">),</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="lenses-a-second-index-for-the-same-resource">Lenses: a second index for the same resource</h2>
+<p>A lens is a named alternate list with its own query and columns. It is addressed
+by <code>?lens=&lt;name&gt;</code> and composes with filters and saved views.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.lenses</span><span class="w"> </span><span class="kn">import</span> <span class="n">Lens</span>
+
+<span class="n">unpaid</span> <span class="o">=</span> <span class="n">Lens</span><span class="p">(</span>
+    <span class="s2">"unpaid"</span><span class="p">,</span>
+    <span class="n">label</span><span class="o">=</span><span class="s2">"Unpaid orders"</span><span class="p">,</span>
+    <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">],</span>
+    <span class="n">query</span><span class="o">=</span><span class="p">{</span><span class="s2">"filter_status"</span><span class="p">:</span> <span class="s2">"pending"</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="n">dashboard</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Order</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">],</span> <span class="n">lenses</span><span class="o">=</span><span class="p">[</span><span class="n">unpaid</span><span class="p">])</span>
+</code></pre></div>
+<p>An unknown lens name is a <code>400</code>, not a silent fallback.</p>
+<h2 id="saved-views-are-per-user-query-strings">Saved views are per-user query strings</h2>
+<p>A saved view stores the current query string under the signed-in user's name.
+Applying it redirects to the list URL, so the URL stays the single source of
+truth. Another user asking for the same slug gets <code>404</code> — saved views are not
+enumerable.</p>
+<h2 id="discovery-command-palette-and-shortcuts">Discovery: command palette and shortcuts</h2>
+<p><code>Ctrl</code>/<code>Cmd</code>+<code>K</code> opens the palette anywhere in the admin. It searches model
+names and records the current user may read (<code>/admin/search/palette</code> returns
+JSON). <code>Esc</code> closes it. The palette never returns records filtered out by a
+<code>view</code> policy.</p>
+<h2 id="duplicate-a-record">Duplicate a record</h2>
+<p><code>POST /admin/&lt;model&gt;/&lt;id&gt;/duplicate</code> copies a record with a fresh primary key.
+It requires <code>create</code> permission, a valid CSRF token, and passes the record
+through the resource's <code>create</code> policy.</p>
+<h2 id="csv-import-wizard">CSV import wizard</h2>
+<p>The import endpoint accepts CSV or JSON. Three additions make it a wizard:</p>
+<ul>
+<li><strong>Column mapping</strong> — <code>?mapping={"Order Ref": "reference"}</code> renames source
+  columns before validation.</li>
+<li><strong>Dry run</strong> — <code>?dry_run=1</code> (or <code>?preview=1</code>) validates and returns the mapped
+  rows without writing anything.</li>
+<li><strong>Caps</strong> — <code>AdminConfig(import_max_rows=..., import_max_bytes=...)</code> rejects
+  oversized payloads with <code>413</code>.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.importing</span><span class="w"> </span><span class="kn">import</span> <span class="n">csv_safe</span><span class="p">,</span> <span class="n">enforce_limits</span><span class="p">,</span> <span class="n">map_columns</span>
+
+<span class="n">mapped</span><span class="p">,</span> <span class="n">errors</span> <span class="o">=</span> <span class="n">map_columns</span><span class="p">([{</span><span class="s2">"Order Ref"</span><span class="p">:</span> <span class="s2">"ORD-1"</span><span class="p">}],</span> <span class="p">{</span><span class="s2">"Order Ref"</span><span class="p">:</span> <span class="s2">"reference"</span><span class="p">})</span>
+<span class="n">enforce_limits</span><span class="p">(</span><span class="n">payload_bytes</span><span class="o">=</span><span class="mi">1024</span><span class="p">,</span> <span class="n">row_count</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">mapped</span><span class="p">),</span> <span class="n">max_bytes</span><span class="o">=</span><span class="mi">5_000_000</span><span class="p">,</span> <span class="n">max_rows</span><span class="o">=</span><span class="mi">5000</span><span class="p">)</span>
+<span class="n">safe</span> <span class="o">=</span> <span class="n">csv_safe</span><span class="p">(</span><span class="s2">"=cmd|' /C calc'!A0"</span><span class="p">)</span>
+</code></pre></div>
+<p>Every CSV export passes values through <code>csv_safe</code>, which prefixes a single quote
+to cells starting with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, tab or carriage return.</p>
+<h2 id="per-resource-policies">Per-resource policies</h2>
+<p>A policy is deny-only. Actions you do not configure fall through to the existing
+permission system, so adding a policy can only tighten access.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.policies</span><span class="w"> </span><span class="kn">import</span> <span class="n">Policy</span>
+
+<span class="n">policy</span> <span class="o">=</span> <span class="n">Policy</span><span class="p">(</span>
+    <span class="n">view_any</span><span class="o">=</span><span class="k">lambda</span> <span class="n">user</span><span class="p">,</span> <span class="n">obj</span><span class="o">=</span><span class="kc">None</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+    <span class="n">view</span><span class="o">=</span><span class="k">lambda</span> <span class="n">user</span><span class="p">,</span> <span class="n">obj</span><span class="o">=</span><span class="kc">None</span><span class="p">:</span> <span class="n">obj</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span> <span class="o">!=</span> <span class="s2">"archived"</span><span class="p">,</span>
+    <span class="n">delete</span><span class="o">=</span><span class="k">lambda</span> <span class="n">user</span><span class="p">,</span> <span class="n">obj</span><span class="o">=</span><span class="kc">None</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">dashboard</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">Order</span><span class="p">,</span> <span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"reference"</span><span class="p">,</span> <span class="s2">"status"</span><span class="p">],</span> <span class="n">policy</span><span class="o">=</span><span class="n">policy</span><span class="p">)</span>
+</code></pre></div>
+<p><code>view_any</code> gates the list, <code>view</code> is evaluated per record (an IDOR attempt on a
+denied record returns <code>403</code>, not <code>404</code>-by-accident), and <code>create</code>, <code>update</code>,
+<code>delete</code>, <code>restore</code> and <code>force_delete</code> gate the corresponding write paths.</p>
+<h2 id="impersonation-is-opt-in">Impersonation is opt-in</h2>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminConfig</span><span class="p">,</span> <span class="n">AdminDashboard</span>
+
+<span class="n">dashboard</span> <span class="o">=</span> <span class="n">AdminDashboard</span><span class="p">(</span>
+    <span class="n">app</span><span class="p">,</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">AdminConfig</span><span class="p">(</span><span class="n">allow_impersonation</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+    <span class="n">users</span><span class="o">=</span><span class="p">[</span>
+        <span class="p">{</span><span class="s2">"username"</span><span class="p">:</span> <span class="s2">"admin"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"Admin123!"</span><span class="p">,</span> <span class="s2">"permissions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"admin.superuser"</span><span class="p">,</span> <span class="s2">"admin.impersonate"</span><span class="p">]},</span>
+        <span class="p">{</span><span class="s2">"username"</span><span class="p">:</span> <span class="s2">"viewer"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"Viewer123!"</span><span class="p">,</span> <span class="s2">"permissions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"admin.view_dashboard"</span><span class="p">,</span> <span class="s2">"order.view_order"</span><span class="p">]},</span>
+    <span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Rules enforced server-side:</p>
+<ul>
+<li>Disabled unless <code>allow_impersonation=True</code>.</li>
+<li>The actor needs <code>admin.impersonate</code>.</li>
+<li>Superusers can never be impersonated.</li>
+<li>You cannot impersonate yourself.</li>
+<li>State is bound to the session token; logout ends it.</li>
+<li>Start and stop are both written to the audit log.</li>
+</ul>
+<p>While active, every page shows a banner with a one-click <strong>Exit impersonation</strong>
+button.</p></article>
+</main></div><div id="footer"></div></body></html>

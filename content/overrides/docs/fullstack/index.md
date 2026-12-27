@@ -73,4 +73,4 @@ automatic SSR and automatic account/database setup are not implied by full-stack
 
 For a complete backend-first project built from the CLI, follow the [15-chapter project manager ebook](project-manager/index.md). Each step identifies a file to create, a whole-file replacement, or an exact existing block to replace. It includes code, commands, what to say, expected results, troubleshooting and chapter recovery instructions.
 
-The course uses published Flaxon 0.3.0 and Teloce-Py 0.3.0, with current ORM APIs, Python migrations and management.py commands. Follow chapter 1 for installation.
+The course uses published Flaxon 0.4.0 and Teloce-Py 0.4.0, with current ORM APIs, Python migrations and management.py commands. Follow chapter 1 for installation.

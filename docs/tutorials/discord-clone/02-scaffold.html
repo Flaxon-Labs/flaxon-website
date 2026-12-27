@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 2 — Scaffold the app with flaxon new — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 2 — Scaffold the app with flaxon new — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 2 — Scaffold the app with flaxon new</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/02-scaffold.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/02-scaffold.md" download>Markdown</a></p><h1 id="lesson-2-scaffold-the-app-with-flaxon-new">Lesson 2 — Scaffold the app with <code>flaxon new</code></h1>
+<blockquote>
+<p><strong>Track position:</strong> you have read Lesson 1 and know the shape of the system.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Turn an empty directory into a runnable Flaxon app with settings, migrations,
+and an SPA shell.</p>
+<h2 id="step-1-generate-the-project">Step 1 — Generate the project</h2>
+<div class="highlight"><pre><span></span><code>flaxon<span class="w"> </span>new<span class="w"> </span>discord_clone
+<span class="nb">cd</span><span class="w"> </span>discord_clone
+</code></pre></div>
+<p>The default template is <code>fullstack</code> (a modular Teloce app). You get:</p>
+<div class="highlight"><pre><span></span><code>app.py                    # application factory: mounts modules, Admin, CMS, Teloce
+settings.py               # configuration; secrets from .env only
+management.py             # one entry point: migrate, runserver, build, typecheck, setup-admin
+models.py                 # root models
+admin.py                  # Admin registrations
+modules/welcome/          # example module: API route + its own UI component
+ui/app.html               # SPA shell
+public/app.css
+templates/welcome.html
+migrations/
+requirements.txt
+</code></pre></div>
+<p><code>management.py</code> is intentionally the thinnest possible wrapper — one entry point
+for every command:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.management</span><span class="w"> </span><span class="kn">import</span> <span class="n">execute</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">argv</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">execute</span><span class="p">(</span><span class="n">argv</span><span class="p">,</span> <span class="n">project_root</span><span class="o">=</span><span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
+</code></pre></div>
+<h2 id="step-2-point-settings-at-your-own-configuration">Step 2 — Point settings at your own configuration</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># settings.py — the imports first, then the configuration</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">env</span>
+
+<span class="n">BASE_DIR</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">ROOT</span> <span class="o">=</span> <span class="n">BASE_DIR</span>
+<span class="n">DATA_DIR</span> <span class="o">=</span> <span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">"data"</span>
+<span class="n">DATA_DIR</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">env</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">BASE_DIR</span> <span class="o">/</span> <span class="s2">".env"</span><span class="p">)</span>          <span class="c1"># secrets come from a gitignored file</span>
+
+<span class="n">PROJECT_NAME</span> <span class="o">=</span> <span class="s2">"discord-clone"</span>
+<span class="n">DEBUG</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">bool</span><span class="p">(</span><span class="s2">"FLAXON_DEBUG"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">SECRET_KEY</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"FLAXON_SECRET_KEY"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"dev-only-discord-secret-change-me-32ch"</span><span class="p">)</span>
+<span class="n">ALLOWED_HOSTS</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"FLAXON_ALLOWED_HOSTS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="p">[</span><span class="s2">"localhost"</span><span class="p">,</span> <span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="s2">"testserver"</span><span class="p">])</span>
+<span class="n">DATABASE_URL</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="sa">f</span><span class="s2">"sqlite://</span><span class="si">{</span><span class="n">DATA_DIR</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'discord.sqlite3'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">TIME_ZONE</span> <span class="o">=</span> <span class="s2">"UTC"</span>
+
+<span class="c1"># Redis is optional: only required for the multi-worker production topology.</span>
+<span class="n">REDIS_URL</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"REDIS_URL"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+
+<span class="n">ADMIN_ENABLED</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">CMS_ENABLED</span> <span class="o">=</span> <span class="kc">True</span>
+<span class="n">ADMIN_STORE_BACKEND</span> <span class="o">=</span> <span class="s2">"orm"</span>
+</code></pre></div>
+<p>Two rules baked in here:</p>
+<ul>
+<li><code>env.load(BASE_DIR / ".env")</code> loads secrets from a <strong>gitignored</strong> file, so no
+  secret ever reaches source control.</li>
+<li><code>REDIS_URL=""</code> is a real feature, not a placeholder: an empty value selects the
+  in-memory broadcaster, which is what lets lessons 2–10 and the whole test suite
+  run with zero infrastructure.</li>
+</ul>
+<h2 id="step-3-write-the-app-factory">Step 3 — Write the app factory</h2>
+<p>Ordering matters here:</p>
+<div class="highlight"><pre><span></span><code><span class="c1"># app.py — every collaborator this factory touches, imported at the top</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span><span class="p">,</span> <span class="n">Request</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.cms</span><span class="w"> </span><span class="kn">import</span> <span class="n">CMSField</span><span class="p">,</span> <span class="n">ContentType</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">configure_admin</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">register</span> <span class="k">as</span> <span class="n">register_admin_models</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">context</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">accounts</span><span class="p">,</span> <span class="n">bots</span><span class="p">,</span> <span class="n">messages</span><span class="p">,</span> <span class="n">realtime</span><span class="p">,</span> <span class="n">servers</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">settings</span><span class="w"> </span><span class="kn">import</span> <span class="o">*</span>  <span class="c1"># noqa: F401,F403  (brings settings into scope for from_settings)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_app</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Flaxon</span><span class="p">:</span>
+    <span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="o">.</span><span class="n">from_settings</span><span class="p">()</span>
+
+    <span class="c1"># 1. Teloce BEFORE the management guard so `build`/`typecheck` still work.</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">use_teloce</span><span class="p">(</span><span class="n">project_root</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">root</span><span class="p">,</span> <span class="n">ui_dir</span><span class="o">=</span><span class="s2">"ui"</span><span class="p">,</span>
+                   <span class="n">title</span><span class="o">=</span><span class="s2">"Discord Clone — System Design Course"</span><span class="p">)</span>
+
+    <span class="c1"># 2. Management commands need no routes, no Admin store, no DB reads.</span>
+    <span class="k">if</span> <span class="n">app</span><span class="o">.</span><span class="n">is_management</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">app</span>
+
+    <span class="c1"># 3. Build the shared context and register it for injection.</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="n">AppContext</span><span class="p">(</span><span class="n">secret_key</span><span class="o">=</span><span class="n">settings</span><span class="o">.</span><span class="n">SECRET_KEY</span><span class="p">,</span> <span class="n">broadcaster</span><span class="o">=</span><span class="n">broadcaster</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">container</span><span class="o">.</span><span class="n">register_instance</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">,</span> <span class="n">ctx</span><span class="p">)</span>
+
+    <span class="c1"># 4. Admin + CMS (both open DB-backed stores).</span>
+    <span class="n">admin</span> <span class="o">=</span> <span class="n">configure_admin</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+    <span class="n">register_admin_models</span><span class="p">(</span><span class="n">admin</span><span class="p">)</span>
+
+    <span class="c1"># 5. Mount API modules.</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">accounts</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/auth"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">servers</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/servers"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/messages"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">bots</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/bots"</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">realtime</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/realtime"</span><span class="p">)</span>
+
+    <span class="c1"># 6. SPA catch-all LAST, and never shadow real routes.</span>
+    <span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/{spa_path:path}"</span><span class="p">)</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">spa</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">spa_path</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">spa_path</span><span class="o">.</span><span class="n">startswith</span><span class="p">((</span><span class="s2">"api/"</span><span class="p">,</span> <span class="s2">"admin"</span><span class="p">,</span> <span class="s2">"_flaxon"</span><span class="p">,</span> <span class="s2">"static"</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="n">spa_path</span><span class="p">)</span>
+        <span class="k">return</span> <span class="k">await</span> <span class="n">request</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="s2">"app.html"</span><span class="p">,</span> <span class="p">{</span><span class="o">...</span><span class="p">})</span>
+
+    <span class="k">return</span> <span class="n">app</span>
+</code></pre></div>
+<p><strong>Why the <code>is_management</code> guard is load-bearing.</strong> <code>configure_admin</code> opens the
+Admin store, which <em>queries</em> admin tables at construction time. Those tables are
+created by <code>migrate</code>. If Admin were configured before the guard, <code>migrate</code> would
+fail on a fresh database trying to read tables it is about to create. Returning
+early keeps management commands able to bootstrap the schema.</p>
+<p><strong>Why the catch-all rejects API paths.</strong> Without that guard, a typo like
+<code>POST /api/servers</code> (no trailing slash) silently returns SPA HTML instead of a
+clear 404/405.</p>
+<h2 id="step-4-keep-the-spa-shell">Step 4 — Keep the SPA shell</h2>
+<p><code>ui/app.html</code> is your SPA root. Lessons 14–15 replace its contents; the file
+itself stays.</p>
+<h2 id="verify">Verify</h2>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>management.py<span class="w"> </span>migrate<span class="w">     </span><span class="c1"># applies models.0001_initial + flaxon_admin.0001_initial</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w">   </span><span class="c1"># http://127.0.0.1:8000</span>
+</code></pre></div>
+<p>Both must succeed on a clean database. If <code>migrate</code> fails with "no such table"
+from the admin store, your <code>is_management</code> guard is in the wrong place.</p>
+<h2 id="why-this-way">Why this way</h2>
+<p>One <code>management.py</code> entry point means every later command
+(<code>makemigrations</code>, <code>build</code>, <code>typecheck</code>, <code>setup-admin</code>) is discoverable and
+shares identical settings. Keeping the factory explicit — rather than magic
+auto-discovery — means the boot order is readable, and boot order is exactly
+what breaks when projects grow.</p>
+<h2 id="next">Next</h2>
+<p><a href="03-data-model.html">Lesson 3 — The data model and migrations</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

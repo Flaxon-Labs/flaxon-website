@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Island Architect — Teloce interface over the Flaxon ORM — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Island Architect — Teloce interface over the Flaxon ORM — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Island Architect — Teloce interface over the Flaxon ORM</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/examples/island_architect/README.md">Framework source</a> · <a href="../../../content/framework/examples/island_architect/README.md" download>Markdown</a></p><h1 id="island-architect-teloce-interface-over-the-flaxon-orm">Island Architect — Teloce interface over the Flaxon ORM</h1>
+<p>A small teaching example that shows how the three parts of a Flaxon app pull
+apart cleanly:</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data</td>
+<td><code>models.py</code>, <code>app.py</code></td>
+<td><code>flaxon.db</code> (Tortoise) table <code>island_designs</code> holds saved system designs</td>
+</tr>
+<tr>
+<td>API</td>
+<td><code>app.py</code></td>
+<td>JSON endpoints (<code>/api/designs</code>, <code>/api/scenarios</code>) validate and serve designs</td>
+</tr>
+<tr>
+<td>Interface</td>
+<td><code>ui/</code></td>
+<td>A Teloce single-page interface compiled to browser JavaScript on first request</td>
+</tr>
+<tr>
+<td>Simulation</td>
+<td><code>static/js/sim.js</code></td>
+<td>Plain JavaScript that steps the design tick by tick, no round trip</td>
+</tr>
+</tbody>
+</table>
+<p>The browser <strong>never</strong> touches the database and Python <strong>never</strong> renders HTML —
+the JSON API is the whole contract between the two, which is the point of the
+example.</p>
+<p>You design a system for an island: clients, edge gateways, services, caches,
+queues, and databases, wired together by links. The simulator runs the topology
+under five scenarios (calm day, peak season, storm, cache cold, queue backup)
+and reports dropped requests, error rate, latency, and per-node load — all
+deterministically from a seed, so the same design always produces the same
+numbers.</p>
+<h2 id="run-it">Run it</h2>
+<div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>examples/island_architect
+python<span class="w"> </span>management.py<span class="w"> </span>makemigrations<span class="w">   </span><span class="c1"># create the ORM table</span>
+python<span class="w"> </span>management.py<span class="w"> </span>migrate
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w">         </span><span class="c1"># http://127.0.0.1:8000</span>
+</code></pre></div>
+<p>Open http://127.0.0.1:8000. There is no staff Admin in this example — flip
+<code>ADMIN_ENABLED</code> to <code>True</code> in <code>settings.py</code> and read
+<code>docs/guides/orm-admin-custom-pages.md</code> if you want one.</p>
+<h2 id="the-three-tabs">The three tabs</h2>
+<ul>
+<li><strong>Design</strong> — add nodes and links; the form is validated client-side
+  (<code>validateDesign</code> in <code>static/js/island.js</code>) and server-side (<code>graph_problems</code>
+  in <code>app.py</code>, the same checks) before a design can be saved.</li>
+<li><strong>Simulate</strong> — pick a scenario and seed, then step or play the run.
+  <code>static/js/sim.js</code> runs entirely in the browser, so there is no latency from
+  the server and the run is fully reproducible.</li>
+<li><strong>Learn</strong> — short lessons that explain the model (arrivals, queueing,
+  back-pressure, region failures) in <code>static/js/lessons.js</code>.</li>
+</ul>
+<h2 id="what-to-look-at">What to look at</h2>
+<ul>
+<li><code>models.py</code> — one <code>Design</code> row; <code>graph</code> is a schemaless JSON blob by design.</li>
+<li><code>app.py</code> — <code>use_teloce()</code> is set up <strong>before</strong> the management guard so
+  <code>build</code>/<code>typecheck</code> work without a database. The <code>/api/*</code> routes are
+  registered before the SPA catch-all, so they never fall through to the shell.</li>
+<li><code>static/js/sim.js</code> — the whole engine as plain JS: <code>createRun</code>, <code>step</code>,
+  <code>summarize</code>, and the scenario table. It rejects cyclic graphs rather than
+  simulating them.</li>
+<li><code>ui/app.html</code> — the shell, the three tab buttons, and the child components
+  (<code>NodeEditor</code>, <code>TopoMap</code>, <code>SimPanel</code>, <code>LessonPane</code>) registered by their
+  kebab-case tags.</li>
+<li><code>smoke_test.py</code> — boots its own server on a throwaway database and checks the
+  SPA, every served asset, and the full API round-trip (create / list / get /
+  update / delete), plus the 422-on-bad-graph and 404-on-missing-id paths.</li>
+</ul>
+<h2 id="tests">Tests</h2>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>smoke_test.py
+</code></pre></div>
+<p>All checks must pass before opening a pull request touching this example.</p></article>
+</main></div><div id="footer"></div></body></html>

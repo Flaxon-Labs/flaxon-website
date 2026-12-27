@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 7 — Messages: durable history and cursor pagination — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 7 — Messages: durable history and cursor pagination — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 7 — Messages: durable history and cursor pagination</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/07-messages.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/07-messages.md" download>Markdown</a></p><h1 id="lesson-7-messages-durable-history-and-cursor-pagination">Lesson 7 — Messages: durable history and cursor pagination</h1>
+<blockquote>
+<p><strong>Track position:</strong> servers and channels exist, and permissions resolve. Now put
+text in them.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>Messages are the <strong>source of truth</strong> for chat. Persist them first, paginate by
+cursor, and never let a request touch a channel the caller cannot read.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>sequenceDiagram
+    participant C as Client
+    participant M as modules/messages
+    participant A as authorize_channel
+    participant S as services/messages
+    participant DB as Database
+
+    C-&gt;&gt;M: POST /api/channels/{id}/messages
+    M-&gt;&gt;A: authorize_channel(user, channel)
+    A-&gt;&gt;DB: membership? ChannelAccess for private?
+    A--&gt;&gt;M: channel (or 403)
+    M-&gt;&gt;S: create_message(channel_id, author_id, content)
+    S-&gt;&gt;DB: INSERT Message
+    DB--&gt;&gt;S: row
+    S--&gt;&gt;M: Message
+    M--&gt;&gt;C: { message }
+</code></pre></div>
+<p>The ordering is the design: <strong>authorize → persist → return</strong>. There is no
+"persist then check" path, so a failed authorization can never leave a row
+behind.</p>
+<div class="highlight"><pre><span></span><code>graph LR
+    subgraph History["GET /api/channels/{id}/messages"]
+        Q["filter(channel_id)"] --&gt; B["optional: id &lt; before_id"]
+        B --&gt; O["order_by(-id).limit(N)"]
+        O --&gt; R["reverse() → oldest first"]
+    end
+</code></pre></div>
+<p>Cursor pagination by <code>id</code> (not <code>OFFSET</code>) is stable: two concurrent inserts
+cannot shift a page out from under a client that is scrolling, and the query
+stays on the <code>(channel_id, created_at)</code> index.</p>
+<h2 id="step-1-create-servicesmessagespy">Step 1 — Create <code>services/messages.py</code></h2>
+<p>Imports first — this is the complete top of the file:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Message persistence and history pagination."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Message</span>
+
+<span class="n">MAX_MESSAGE_LENGTH</span> <span class="o">=</span> <span class="mi">4000</span>
+<span class="n">DEFAULT_HISTORY_LIMIT</span> <span class="o">=</span> <span class="mi">50</span>
+<span class="n">MAX_HISTORY_LIMIT</span> <span class="o">=</span> <span class="mi">200</span>
+</code></pre></div>
+<p>Then the two functions:</p>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create_message</span><span class="p">(</span>
+    <span class="n">channel_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">author_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">author_bot_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+    <span class="n">message_type</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Message</span><span class="o">.</span><span class="n">TYPE_USER</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Message</span><span class="p">:</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="p">(</span><span class="n">content</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">content</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"empty_message"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">content</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">MAX_MESSAGE_LENGTH</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"message_too_long"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">author_id</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">author_bot_id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"message_needs_author"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">Message</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">channel_id</span><span class="o">=</span><span class="n">channel_id</span><span class="p">,</span>
+        <span class="n">author_id</span><span class="o">=</span><span class="n">author_id</span><span class="p">,</span>
+        <span class="n">author_bot_id</span><span class="o">=</span><span class="n">author_bot_id</span><span class="p">,</span>
+        <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+        <span class="nb">type</span><span class="o">=</span><span class="n">message_type</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">channel_history</span><span class="p">(</span>
+    <span class="n">channel_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span>
+    <span class="n">before_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">limit</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">DEFAULT_HISTORY_LIMIT</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+    <span class="n">limit</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit</span><span class="p">,</span> <span class="n">MAX_HISTORY_LIMIT</span><span class="p">))</span>
+    <span class="n">query</span> <span class="o">=</span> <span class="n">Message</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">channel_id</span><span class="o">=</span><span class="n">channel_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">before_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">query</span> <span class="o">=</span> <span class="n">query</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">id__lt</span><span class="o">=</span><span class="n">before_id</span><span class="p">)</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="k">await</span> <span class="n">query</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"-id"</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
+    <span class="n">rows</span><span class="o">.</span><span class="n">reverse</span><span class="p">()</span>                       <span class="c1"># newest-first query → oldest-first page</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">row</span><span class="o">.</span><span class="n">to_public</span><span class="p">()</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+</code></pre></div>
+<blockquote>
+<p><strong>Why <code>ValueError</code> and not <code>BadRequest</code>?</strong> The service layer is
+transport-agnostic; it reports a domain rule violation. The module translates
+it into HTTP (<code>except ValueError: raise BadRequest(...)</code>). Keeping HTTP out of
+services is what makes them testable without a client.</p>
+</blockquote>
+<h2 id="step-2-create-modulesmessagespy">Step 2 — Create <code>modules/messages.py</code></h2>
+<p>Complete header, then the routes:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Channel messages: durable history and live delivery."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">BadRequest</span><span class="p">,</span> <span class="n">NotFound</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlaxonModule</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">context</span><span class="w"> </span><span class="kn">import</span> <span class="n">AppContext</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Channel</span><span class="p">,</span> <span class="n">Message</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">modules._common</span><span class="w"> </span><span class="kn">import</span> <span class="n">authorize_channel</span><span class="p">,</span> <span class="n">int_param</span><span class="p">,</span> <span class="n">json_body</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services</span><span class="w"> </span><span class="kn">import</span> <span class="n">auth</span> <span class="k">as</span> <span class="n">auth_service</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">MAX_HISTORY_LIMIT</span><span class="p">,</span> <span class="n">create_message</span>
+
+<span class="n">messages</span> <span class="o">=</span> <span class="n">FlaxonModule</span><span class="p">(</span><span class="s2">"messages"</span><span class="p">)</span>
+<span class="n">messages</span><span class="o">.</span><span class="n">requires</span><span class="p">(</span><span class="s2">"ctx"</span><span class="p">)</span>
+
+<span class="n">MESSAGE_CREATE_LIMIT</span> <span class="o">=</span> <span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>          <span class="c1"># (requests, window_seconds)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">_channel_and_server</span><span class="p">(</span><span class="n">channel_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Channel</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+    <span class="n">channel</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Channel</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">channel_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="s2">"Unknown channel"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">authorize_channel</span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span>   <span class="c1"># 403 unless member (+ grant)</span>
+    <span class="k">return</span> <span class="n">channel</span><span class="p">,</span> <span class="n">channel</span><span class="o">.</span><span class="n">server_id</span>
+
+
+<span class="nd">@messages</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/&lt;channel_id&gt;/messages"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">history</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">channel_id</span><span class="p">):</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">cid</span> <span class="o">=</span> <span class="n">int_param</span><span class="p">(</span><span class="n">channel_id</span><span class="p">,</span> <span class="s2">"channel"</span><span class="p">)</span>
+    <span class="n">channel</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Channel</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">cid</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">channel</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="s2">"Unknown channel"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">authorize_channel</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">channel</span><span class="p">)</span>
+    <span class="n">before</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"before"</span><span class="p">)</span>
+    <span class="n">limit</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">query_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"limit"</span><span class="p">)</span>
+    <span class="n">before_id</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">before</span><span class="p">)</span> <span class="k">if</span> <span class="n">before</span> <span class="ow">and</span> <span class="n">before</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="n">limit_i</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span> <span class="k">if</span> <span class="n">limit</span> <span class="ow">and</span> <span class="n">limit</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">limit_i</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">limit_i</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">limit_i</span><span class="p">,</span> <span class="n">MAX_HISTORY_LIMIT</span><span class="p">))</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">services.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">channel_history</span>
+
+    <span class="n">rows</span> <span class="o">=</span> <span class="k">await</span> <span class="n">channel_history</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="n">before_id</span><span class="o">=</span><span class="n">before_id</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="n">limit_i</span> <span class="ow">or</span> <span class="mi">50</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"items"</span><span class="p">:</span> <span class="n">rows</span><span class="p">}</span>
+
+
+<span class="nd">@messages</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/&lt;channel_id&gt;/messages"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">,</span> <span class="n">channel_id</span><span class="p">):</span>
+    <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">guard</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"msg"</span><span class="p">,</span> <span class="n">MESSAGE_CREATE_LIMIT</span><span class="p">)</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">cid</span> <span class="o">=</span> <span class="n">int_param</span><span class="p">(</span><span class="n">channel_id</span><span class="p">,</span> <span class="s2">"channel"</span><span class="p">)</span>
+    <span class="n">channel</span><span class="p">,</span> <span class="n">server_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">_channel_and_server</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="k">await</span> <span class="n">json_body</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="k">await</span> <span class="n">create_message</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="n">author_id</span><span class="o">=</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">BadRequest</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">))</span>
+    <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">hub</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"message.create"</span><span class="p">,</span>
+        <span class="s2">"server_id"</span><span class="p">:</span> <span class="n">server_id</span><span class="p">,</span>
+        <span class="s2">"channel_id"</span><span class="p">:</span> <span class="n">cid</span><span class="p">,</span>
+        <span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">to_public</span><span class="p">(),</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">to_public</span><span class="p">()}</span>
+</code></pre></div>
+<p>Mount it in <code>app.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">modules</span><span class="w"> </span><span class="kn">import</span> <span class="n">messages</span>
+
+<span class="n">app</span><span class="o">.</span><span class="n">mount_module</span><span class="p">(</span><span class="n">messages</span><span class="p">,</span> <span class="n">prefix</span><span class="o">=</span><span class="s2">"/api/channels"</span><span class="p">)</span>
+</code></pre></div>
+<p>Two conventions to notice:</p>
+<ul>
+<li><code>int_param()</code> turns a non-numeric path segment into a <strong>404</strong>, not a 500.</li>
+<li><code>ctx.guard(request, "msg", (20, 10))</code> applies the rate limit from Lesson 4
+  <em>before</em> any database work.</li>
+</ul>
+<h2 id="step-3-delete-author-or-owner">Step 3 — Delete (author or owner)</h2>
+<div class="highlight"><pre><span></span><code><span class="nd">@messages</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="s2">"/&lt;channel_id&gt;/messages/&lt;message_id&gt;"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">delete_message</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">AppContext</span><span class="p">,</span> <span class="n">channel_id</span><span class="p">,</span> <span class="n">message_id</span><span class="p">):</span>
+    <span class="n">user</span> <span class="o">=</span> <span class="k">await</span> <span class="n">auth_service</span><span class="o">.</span><span class="n">require_user</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+    <span class="n">cid</span> <span class="o">=</span> <span class="n">int_param</span><span class="p">(</span><span class="n">channel_id</span><span class="p">,</span> <span class="s2">"channel"</span><span class="p">)</span>
+    <span class="n">mid</span> <span class="o">=</span> <span class="n">int_param</span><span class="p">(</span><span class="n">message_id</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">)</span>
+    <span class="n">channel</span><span class="p">,</span> <span class="n">server_id</span> <span class="o">=</span> <span class="k">await</span> <span class="n">_channel_and_server</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+    <span class="n">message</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Message</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">mid</span><span class="p">,</span> <span class="n">channel_id</span><span class="o">=</span><span class="n">cid</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">message</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">NotFound</span><span class="p">(</span><span class="s2">"Unknown message"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">message</span><span class="o">.</span><span class="n">author_id</span> <span class="o">!=</span> <span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">services.access</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_member</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">services.permissions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ADMINISTRATOR</span><span class="p">,</span> <span class="n">has_flag</span><span class="p">,</span> <span class="n">effective_permissions</span>
+
+        <span class="n">perms</span> <span class="o">=</span> <span class="k">await</span> <span class="n">effective_permissions</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">has_flag</span><span class="p">(</span><span class="n">perms</span><span class="p">,</span> <span class="n">ADMINISTRATOR</span><span class="p">)</span> <span class="ow">and</span> <span class="k">await</span> <span class="n">is_member</span><span class="p">(</span><span class="n">user</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">server_id</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="n">BadRequest</span><span class="p">(</span><span class="s2">"You can only delete your own messages"</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">message</span><span class="o">.</span><span class="n">delete</span><span class="p">()</span>
+    <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">hub</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">cid</span><span class="p">,</span> <span class="p">{</span>
+        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"message.delete"</span><span class="p">,</span>
+        <span class="s2">"server_id"</span><span class="p">:</span> <span class="n">server_id</span><span class="p">,</span>
+        <span class="s2">"channel_id"</span><span class="p">:</span> <span class="n">cid</span><span class="p">,</span>
+        <span class="s2">"message_id"</span><span class="p">:</span> <span class="n">mid</span><span class="p">,</span>
+    <span class="p">})</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"ok"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+</code></pre></div>
+<p>The <code>channel_id=cid</code> filter in the lookup matters: without it, guessing another
+channel's message id would let a member of <em>any</em> channel delete it.</p>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Post a message</td>
+<td>200, <code>{ message: { id, content, ... } }</code></td>
+</tr>
+<tr>
+<td>Post an empty message</td>
+<td><strong>400</strong> <code>empty_message</code></td>
+</tr>
+<tr>
+<td>Read history with <code>?limit=10</code></td>
+<td>at most 10 rows, oldest first</td>
+</tr>
+<tr>
+<td>Read history with <code>?before=&lt;oldest id&gt;</code></td>
+<td>strictly older rows</td>
+</tr>
+<tr>
+<td>Non-member reads a channel</td>
+<td><strong>403</strong></td>
+</tr>
+<tr>
+<td>Member deletes another's message (non-owner)</td>
+<td><strong>400</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Cursor over offset.</strong> <code>id &lt; before_id</code> cannot skip or duplicate rows when
+  messages arrive mid-scroll, and it stays index-friendly at any page depth.</li>
+<li><strong>Validation lives in the service.</strong> The same rules apply whether the caller
+  is a user, a bot (Lesson 9), or a test.</li>
+<li><strong>Every message row is author-explicit</strong> (<code>author</code> XOR <code>author_bot</code>) so the UI
+  can render a bot reply with the same code path as a human one.</li>
+<li><strong>Broadcast after commit.</strong> There is no "event sent, write failed" window; a
+  client that misses the event still has the row.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="08-bot-tokens-commands.html">Lesson 8 — Bot tokens and slash commands</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

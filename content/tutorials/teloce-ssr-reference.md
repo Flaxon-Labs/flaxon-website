@@ -1,4 +1,4 @@
-> Release documentation: use Flaxon 0.3.0 and Teloce-Py 0.3.0 from the [installation guide](latest-upgrade.html).
+> Release documentation: use Flaxon 0.4.0 and Teloce-Py 0.4.0 from the [installation guide](latest-upgrade.html).
 
 
 # Server rendering and hydration

@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Flaxon public API reference (0.4.0) — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Flaxon public API reference (0.4.0) — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Flaxon public API reference (0.4.0)</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/ai/api-reference.md">Framework source</a> · <a href="../../content/framework/docs/ai/api-reference.md" download>Markdown</a></p><h1 id="flaxon-public-api-reference-040">Flaxon public API reference (0.4.0)</h1>
+<p>Generated from each module's <code>__all__</code>, signatures and docstrings by
+<code>scripts/generate_ai_docs.py</code>. Do not edit by hand.</p>
+<h2 id="flaxon"><code>flaxon</code></h2>
+<ul>
+<li><code>Config(values: collections.abc.Mapping[str, typing.Any] | None = None, *, prefix: str = FLAXON_) -&gt; None</code> — Configuration container with environment variable support.</li>
+<li><code>ConfigurationError</code> — Raised for invalid framework configuration.</li>
+<li><code>Flaxon(name: str, *, debug: bool | None = None, config: dict[str, typing.Any] | None = None, openapi: bool | dict[str, typing.Any] = False) -&gt; None</code> — An async-first ASGI application with route and middleware support.</li>
+<li><code>FlaxonError</code> — Base class for framework errors.</li>
+<li><code>HTMLResponse(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — An HTML response.</li>
+<li><code>HTTPException(status_code: int, detail: str | None = None, *, code: str | None = None, extra: dict[str, typing.Any] | None = None, headers: dict[str, str] | None = None) -&gt; None</code> — An exception that can be rendered as an HTTP response.</li>
+<li><code>JSONResponse(content: Any, status_code: int = 200, headers: dict[str, str] | None = None, *, legacy: bool = False) -&gt; None</code> — A JSON response.</li>
+<li><code>LegacyJSONResponse(content: Any, status_code: int = 200, headers: dict[str, str] | None = None) -&gt; None</code> — Explicit historical JSON encoding for migrating existing clients.</li>
+<li><code>MethodNotAllowed(detail: str = Method not allowed) -&gt; None</code> — Raised when a route exists but does not accept the method.</li>
+<li><code>NotFound(detail: str = Not found) -&gt; None</code> — Raised when no route matches a request.</li>
+<li><code>Query(default: Any = &lt;sentinel&gt;, alias: str | None = None, description: str | None = None, ge: int | float | None = None, le: int | float | None = None, min_length: int | None = None, max_length: int | None = None, deprecated: bool = False) -&gt; None</code> — Declare a query-string parameter.</li>
+<li><code>RedirectResponse(url: str, status_code: int = 307, headers: dict[str, str] | None = None) -&gt; None</code> — A redirect response.</li>
+<li><code>Request(scope: dict[str, typing.Any], receive: Any, app: Any = None) -&gt; None</code> — Expose an ASGI HTTP request through a small, async-friendly API.</li>
+<li><code>Response(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — An HTTP response that can be sent directly as an ASGI application.</li>
+<li><code>Router(prefix: str = ) -&gt; None</code> — Register routes and resolve them by request path and method.</li>
+<li><code>State(**kwargs: Any) -&gt; None</code> — Application state container.</li>
+<li><code>StreamingResponse(content: collections.abc.AsyncIterable[bytes] | collections.abc.Iterable[bytes], status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — A response that streams an iterable of byte chunks.</li>
+<li><code>Teloce(app: Any, *, ui_dir: str | pathlib.Path = ui, project_root: str | pathlib.Path | None = None, build_dir: str | pathlib.Path = .flaxon/build, static_url: str = /_flaxon, entry: str = app.html, title: str | None = None, favicon: str | None = None, description: str | None = None, lang: str = en, theme_color: str | None = None, stylesheets: list[str | dict[str, typing.Any]] | None = None, scripts: list[str | dict[str, typing.Any]] | None = None, options: dict[str, typing.Any] | None = None, plugins: dict[str, typing.Any] | None = None, typecheck: bool = False, editor: str | None = vscode, editor_remote: str | None = None, editor_path_map: dict[str, str] | None = None, editor_configured: bool = False) -&gt; None</code> — Compile and serve one Teloce SPA from application and module sources.</li>
+<li><code>TextResponse(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — A text response.</li>
+<li><code>WebSocket(scope: dict[str, typing.Any], receive: Any, send: Any, manager: Any = None) -&gt; None</code> — A convenient interface over ASGI WebSocket messages.</li>
+<li><code>WebSocketDisconnect(code: int = 1005, reason: str = ) -&gt; None</code> — Raised when a peer disconnects, or when sending to a connection that is already closed.</li>
+<li><code>WebSocketManager(broadcaster: typing.Any | None = None, *, send_timeout: float | None = 10.0, max_connections: int | None = None) -&gt; None</code> — Track connections and broadcast rooms for an application.</li>
+<li><code>__version__</code> = <code>0.4.0</code></li>
+<li><code>__version_info__</code> — Built-in immutable sequence.</li>
+<li><code>version</code> = <code>0.4.0</code></li>
+<li><code>version_info</code> — Built-in immutable sequence.</li>
+</ul>
+<h2 id="flaxonrouting"><code>flaxon.routing</code></h2>
+<ul>
+<li><code>CONVERTERS</code> — dict() -&gt; new empty dictionary dict(mapping) -&gt; new dictionary initialized from a mapping object's (key, value) pairs dict(iterable) -&gt; new dictionary initialized as if via: d = {} for k, v in iterable: d[k] = v dict(**kwargs) -&gt; new dictionary initialized with the name=value pairs in the keyword argument list. For example: dict(one=1, two=2)</li>
+<li><code>Converter(regex: str, cast: collections.abc.Callable[[str], typing.Any]) -&gt; None</code> — Route parameter converter.</li>
+<li><code>MISSING</code> — The base class of the class hierarchy.</li>
+<li><code>Mount(path: str, app: Any, *, name: str | None = None, middleware: list[type] | None = None) -&gt; None</code> — Mount a sub-application or router at a specific path.</li>
+<li><code>Query(default: Any = &lt;sentinel&gt;, alias: str | None = None, description: str | None = None, ge: int | float | None = None, le: int | float | None = None, min_length: int | None = None, max_length: int | None = None, deprecated: bool = False) -&gt; None</code> — Declare a query-string parameter.</li>
+<li><code>Route(path: str, endpoint: collections.abc.Callable[..., typing.Any], methods: set[str], name: str | None = None, registration_order: int = 0, summary: str | None = None, description: str | None = None, tags: list[str] | None = None, operation_id: str | None = None, responses: dict[str | int, typing.Any] | None = None, deprecated: bool = False, security: list[dict[str, list[str]]] | None = None) -&gt; None</code> — A registered HTTP route.</li>
+<li><code>Router(prefix: str = ) -&gt; None</code> — Register routes and resolve them by request path and method.</li>
+<li><code>WebSocketRoute(path: str, endpoint: collections.abc.Callable[..., typing.Any], name: str | None = None) -&gt; None</code> — A registered WebSocket route.</li>
+<li><code>compile_path(path: str) -&gt; tuple[re.Pattern[str], list[tuple[str, str]]]</code> — Compile a Flaxon path template into a matching regular expression.</li>
+<li><code>get_converter(name: str) -&gt; flaxon.routing.converters.Converter</code> — Get a converter by name.</li>
+<li><code>mount(path: str, app: Any, *, name: str | None = None) -&gt; flaxon.routing.mount.Mount</code> — Convenience function for mounting an application.</li>
+<li><code>register_converter(name: str, converter: flaxon.routing.converters.Converter) -&gt; None</code> — Register a custom converter.</li>
+</ul>
+<h2 id="flaxonhttp"><code>flaxon.http</code></h2>
+<ul>
+<li><code>Cookies(data: dict[str, str] | None = None) -&gt; None</code> — Dictionary-like request cookies with response cookie metadata.</li>
+<li><code>HTMLResponse(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — An HTML response.</li>
+<li><code>Headers(headers: dict[str, str] | list[tuple[bytes, bytes]] | None = None) -&gt; None</code> — A case-insensitive mapping for HTTP headers.</li>
+<li><code>JSONResponse(content: Any, status_code: int = 200, headers: dict[str, str] | None = None, *, legacy: bool = False) -&gt; None</code> — A JSON response.</li>
+<li><code>LegacyJSONResponse(content: Any, status_code: int = 200, headers: dict[str, str] | None = None) -&gt; None</code> — Explicit historical JSON encoding for migrating existing clients.</li>
+<li><code>QueryParams(value: bytes | str | collections.abc.Mapping[str, str] | None = None) -&gt; None</code> — Read URL query parameters while retaining repeated values.</li>
+<li><code>RedirectResponse(url: str, status_code: int = 307, headers: dict[str, str] | None = None) -&gt; None</code> — A redirect response.</li>
+<li><code>Request(scope: dict[str, typing.Any], receive: Any, app: Any = None) -&gt; None</code> — Expose an ASGI HTTP request through a small, async-friendly API.</li>
+<li><code>Response(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — An HTTP response that can be sent directly as an ASGI application.</li>
+<li><code>StreamingResponse(content: collections.abc.AsyncIterable[bytes] | collections.abc.Iterable[bytes], status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — A response that streams an iterable of byte chunks.</li>
+<li><code>TextResponse(content: bytes | str = b, status_code: int = 200, headers: dict[str, str] | None = None, media_type: str | None = None) -&gt; None</code> — A text response.</li>
+</ul>
+<h2 id="flaxonvalidation"><code>flaxon.validation</code></h2>
+<ul>
+<li><code>AnyField(**kwargs: Any) -&gt; None</code> — Validate and convert any field values.</li>
+<li><code>BoolField(*, required: bool = False, default: Any = None, nullable: bool = False, validators: list[flaxon.validation.validators.Validator] | None = None, description: str | None = None, examples: list[typing.Any] | None = None) -&gt; None</code> — Validate and convert bool field values.</li>
+<li><code>ChoiceField(choices: list[typing.Any] | tuple[typing.Any, ...] | set[typing.Any], **kwargs: Any) -&gt; None</code> — Validate and convert choice field values.</li>
+<li><code>Coercer() -&gt; None</code> — Coercer implementation for the validation subsystem.</li>
+<li><code>CoercionError(message: str, *args: object) -&gt; None</code> — Report a coercion failure.</li>
+<li><code>DateField(format: str = %Y-%m-%d, **kwargs: Any) -&gt; None</code> — Validate and convert date field values.</li>
+<li><code>DateTimeField(format: str = %Y-%m-%dT%H:%M:%S, **kwargs: Any) -&gt; None</code> — Validate and convert date time field values.</li>
+<li><code>DecimalField(*, minimum: decimal.Decimal | None = None, maximum: decimal.Decimal | None = None, places: int | None = None, **kwargs: Any) -&gt; None</code> — Validate and convert decimal field values.</li>
+<li><code>EmailField(**kwargs: Any) -&gt; None</code> — Validate and convert email field values.</li>
+<li><code>Field(*, required: bool = False, default: Any = None, nullable: bool = False, validators: list[flaxon.validation.validators.Validator] | None = None, description: str | None = None, examples: list[typing.Any] | None = None) -&gt; None</code> — Validate and convert field values.</li>
+<li><code>FieldError(message: str, *args: object) -&gt; None</code> — Report a field failure.</li>
+<li><code>FloatField(*, minimum: float | None = None, maximum: float | None = None, **kwargs: Any) -&gt; None</code> — Validate and convert float field values.</li>
+<li><code>IntField(*, minimum: int | None = None, maximum: int | None = None, **kwargs: Any) -&gt; None</code> — Validate and convert int field values.</li>
+<li><code>ListField(item_field: flaxon.validation.fields.Field | None = None, *, min_items: int | None = None, max_items: int | None = None, **kwargs: Any) -&gt; None</code> — Validate and convert list field values.</li>
+<li><code>MessageMixin()</code> — Message mixin implementation for the validation subsystem.</li>
+<li><code>NestedField</code> — Validate and convert nested field values.</li>
+<li><code>Schema(**values: Any) -&gt; None</code> — Schema implementation for the validation subsystem.</li>
+<li><code>SchemaError(message: str, *args: object) -&gt; None</code> — Report a schema failure.</li>
+<li><code>SchemaMeta(name: str, bases: tuple[type, ...], namespace: dict[str, typing.Any]) -&gt; type</code> — Schema meta implementation for the validation subsystem.</li>
+<li><code>Serializer() -&gt; None</code> — Serializer implementation for the validation subsystem.</li>
+<li><code>SerializerMixin()</code> — Serializer mixin implementation for the validation subsystem.</li>
+<li><code>StrField(*, min_length: int | None = None, max_length: int | None = None, strip: bool = True, pattern: str | None = None, **kwargs: Any) -&gt; None</code> — Validate and convert str field values.</li>
+<li><code>UUIDField(*, required: bool = False, default: Any = None, nullable: bool = False, validators: list[flaxon.validation.validators.Validator] | None = None, description: str | None = None, examples: list[typing.Any] | None = None) -&gt; None</code> — Validate and convert uuid field values.</li>
+<li><code>ValidationConfigurationError(message: str, *args: object) -&gt; None</code> — Report a validation configuration failure.</li>
+<li><code>ValidationError(fields: dict[str, list[str]]) -&gt; None</code> — Report a validation failure.</li>
+<li><code>ValidationMessages(custom_messages: dict[str, str] | None = None) -&gt; None</code> — Validation messages implementation for the validation subsystem.</li>
+<li><code>Validator(func: collections.abc.Callable[[typing.Any, typing.Any, str | None], None], message: str | None = None) -&gt; None</code> — Validator implementation for the validation subsystem.</li>
+<li><code>and_validators(*validators: flaxon.validation.validators.Validator) -&gt; flaxon.validation.validators.Validator</code> — Perform the and validators operation for this subsystem.</li>
+<li><code>coerce(value: Any, target_type: type[~T]) -&gt; Optional[~T]</code> — Perform the coerce operation for this subsystem.</li>
+<li><code>coerce_bool(value: Any) -&gt; bool</code> — Coerce the bool.</li>
+<li><code>coerce_date(value: Any) -&gt; datetime.date</code> — Coerce the date.</li>
+<li><code>coerce_datetime(value: Any) -&gt; datetime.datetime</code> — Coerce the datetime.</li>
+<li><code>coerce_decimal(value: Any) -&gt; decimal.Decimal</code> — Coerce the decimal.</li>
+<li><code>coerce_float(value: Any) -&gt; float</code> — Coerce the float.</li>
+<li><code>coerce_int(value: Any) -&gt; int</code> — Coerce the int.</li>
+<li><code>coerce_list(value: Any) -&gt; list[typing.Any]</code> — Coerce the list.</li>
+<li><code>coerce_params(*types: type) -&gt; collections.abc.Callable[[~F], ~F]</code> — Convert arguments using explicit types or function parameter annotations.</li>
+<li><code>coerce_str(value: Any) -&gt; str</code> — Coerce the str.</li>
+<li><code>coerce_uuid(value: Any) -&gt; uuid.UUID</code> — Coerce the uuid.</li>
+<li><code>custom_validator(func: collections.abc.Callable[[typing.Any, typing.Any], None]) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured custom constraint.</li>
+<li><code>email_validator() -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured email constraint.</li>
+<li><code>extend_messages(messages: dict[str, str]) -&gt; None</code> — Perform the extend messages operation for this subsystem.</li>
+<li><code>get_message(key: str, **kwargs: Any) -&gt; str</code> — Return the message.</li>
+<li><code>length_validator(min_length: int | None = None, max_length: int | None = None) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured length constraint.</li>
+<li><code>max_validator(max_value: Any) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured max constraint.</li>
+<li><code>min_validator(min_value: Any) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured min constraint.</li>
+<li><code>or_validators(*validators: flaxon.validation.validators.Validator) -&gt; flaxon.validation.validators.Validator</code> — Perform the or validators operation for this subsystem.</li>
+<li><code>pattern_validator(pattern: str) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured pattern constraint.</li>
+<li><code>range_validator(min_value: Any, max_value: Any) -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured range constraint.</li>
+<li><code>register_serializer(type_: type, serializer: collections.abc.Callable[[typing.Any], typing.Any]) -&gt; None</code> — Register the serializer.</li>
+<li><code>required_validator(value: Any, field: Any, message: str | None = None) -&gt; None</code> — Build a validator for the configured required constraint.</li>
+<li><code>revalidate(func: ~F) -&gt; ~F</code> — Perform the revalidate operation for this subsystem.</li>
+<li><code>serialize(value: Any) -&gt; Any</code> — Convert the supplied value into its serialized representation.</li>
+<li><code>set_message(key: str, message: str) -&gt; None</code> — Set the message.</li>
+<li><code>to_json(value: Any) -&gt; str</code> — Convert to the json.</li>
+<li><code>to_json_pretty(value: Any, indent: int = 2) -&gt; str</code> — Convert to the json pretty.</li>
+<li><code>url_validator() -&gt; flaxon.validation.validators.Validator</code> — Build a validator for the configured url constraint.</li>
+<li><code>validate(schema_class: type[flaxon.validation.schema.Schema]) -&gt; collections.abc.Callable[[~F], ~F]</code> — Check the supplied value against the configured constraints.</li>
+<li><code>validate_body(schema_class: type[flaxon.validation.schema.Schema]) -&gt; collections.abc.Callable[[~F], ~F]</code> — Validate the body.</li>
+<li><code>validate_params(schema_class: type[flaxon.validation.schema.Schema]) -&gt; collections.abc.Callable[[~F], ~F]</code> — Validate the params.</li>
+<li><code>validate_query(schema_class: type[flaxon.validation.schema.Schema]) -&gt; collections.abc.Callable[[~F], ~F]</code> — Validate the query.</li>
+</ul>
+<h2 id="flaxonwebsocket"><code>flaxon.websocket</code></h2>
+<ul>
+<li><code>Heartbeat(interval: int = 30, timeout: int = 60) -&gt; None</code> — WebSocket heartbeat manager.</li>
+<li><code>HeartbeatMiddleware(app: Any, interval: int = 30, timeout: int = 60) -&gt; None</code> — Heartbeat middleware for WebSocket connections.</li>
+<li><code>Message(type: flaxon.websocket.message.MessageType, data: Any = None, raw: Any = None) -&gt; None</code> — WebSocket message.</li>
+<li><code>MessageType(*values)</code> — WebSocket message types.</li>
+<li><code>WebSocket(scope: dict[str, typing.Any], receive: Any, send: Any, manager: Any = None) -&gt; None</code> — A convenient interface over ASGI WebSocket messages.</li>
+<li><code>WebSocketDataError(message: str, code: int = 1003) -&gt; None</code> — Raised when a peer sends a frame the endpoint cannot accept.</li>
+<li><code>WebSocketDisconnect(code: int = 1005, reason: str = ) -&gt; None</code> — Raised when a peer disconnects, or when sending to a connection that is already closed.</li>
+<li><code>WebSocketEvents(socket: flaxon.websocket.connection.WebSocket) -&gt; None</code> — WebSocket events manager.</li>
+<li><code>WebSocketManager(broadcaster: typing.Any | None = None, *, send_timeout: float | None = 10.0, max_connections: int | None = None) -&gt; None</code> — Track connections and broadcast rooms for an application.</li>
+<li><code>WebSocketOriginMiddleware(app: Any, allowed_origins: collections.abc.Iterable[str] = (), *, allow_same_origin: bool = True, allow_missing_origin: bool = True) -&gt; None</code> — Reject WebSocket handshakes from origins you have not allowed.</li>
+<li><code>WebSocketState(*values)</code> — Connection lifecycle state.</li>
+</ul>
+<h2 id="flaxontasks"><code>flaxon.tasks</code></h2>
+<ul>
+<li><code>RetryPolicy(max_retries: int = 3, delay: float = 1.0, backoff: float = 2.0, max_delay: float = 60.0, random_jitter: float = 0.1, retry_on: list[type[Exception]] | None = None) -&gt; None</code> — Select retryable errors and calculate backoff delays with optional jitter.</li>
+<li><code>Scheduler(queue: flaxon.tasks.queue.TaskQueue) -&gt; None</code> — Enqueue tasks when their configured time or interval becomes due.</li>
+<li><code>Serializer() -&gt; None</code> — Convert task values and encode JSON or trusted pickle payloads.</li>
+<li><code>Signal(*values)</code> — Lifecycle events emitted by background tasks.</li>
+<li><code>SignalHandler() -&gt; None</code> — Dispatch task notifications without stopping subsequent listeners.</li>
+<li><code>SignalManager() -&gt; None</code> — Keep signal subscriptions isolated by task identifier.</li>
+<li><code>Task(name: str, func: collections.abc.Callable[..., typing.Any], *, args: tuple[typing.Any, ...] = (), kwargs: dict[str, typing.Any] | None = None, retry_policy: flaxon.tasks.retry.RetryPolicy | None = None, timeout: int | None = None, queue: str = default, priority: int = 0) -&gt; None</code> — Execute a callable while recording status, retries, results, and errors.</li>
+<li><code>TaskContext(task_id: str | None = None, task_name: str | None = None) -&gt; None</code> — Expose task identity and copy-on-write task-local values.</li>
+<li><code>TaskError(message: str, *args: object) -&gt; None</code> — Base exception for background task failures.</li>
+<li><code>TaskExecutionError(message: str = Task execution error) -&gt; None</code> — A task callable could not be executed successfully.</li>
+<li><code>TaskNotFoundError(message: str = Task not found) -&gt; None</code> — A required task or task result could not be found.</li>
+<li><code>TaskQueue(name: str = default, max_size: int = 1000) -&gt; None</code> — An in-process priority queue with task lookup and cancellation helpers.</li>
+<li><code>TaskQueueError(message: str = Task queue error) -&gt; None</code> — A task queue operation failed.</li>
+<li><code>TaskRegistrationError(message: str = Task registration error) -&gt; None</code> — A task could not be registered.</li>
+<li><code>TaskRegistry() -&gt; None</code> — Map task names to callables for worker resolution.</li>
+<li><code>TaskResult(id: str, name: str, status: Any, result: Any = None, error: str | None = None, created_at: datetime.datetime | None = None, started_at: datetime.datetime | None = None, completed_at: datetime.datetime | None = None, retry_count: int = 0) -&gt; None</code> — A task status, result, error, and timing snapshot.</li>
+<li><code>TaskResultError(message: str = Task result error) -&gt; None</code> — A task result operation failed.</li>
+<li><code>TaskStatus(*values)</code> — The lifecycle states recorded by a background task.</li>
+<li><code>TaskTimeoutError(message: str = Task timed out) -&gt; None</code> — A task exceeded its execution timeout.</li>
+<li><code>Worker(registry: flaxon.tasks.registry.TaskRegistry, queue: flaxon.tasks.queue.TaskQueue | None = None, concurrency: int = 10, queue_name: str = default, graceful_shutdown_timeout: int = 30) -&gt; None</code> — Consume queued tasks with bounded retry delays after backend failures.</li>
+<li><code>connect_signal(task_id: str, signal: flaxon.tasks.signals.Signal, handler: collections.abc.Callable[..., typing.Any]) -&gt; None</code> — Subscribe a listener through the default task signal manager.</li>
+<li><code>deserialize(value: Any) -&gt; Any</code> — Recursively decode container values using the registered conversions.</li>
+<li><code>disconnect_signal(task_id: str, signal: flaxon.tasks.signals.Signal, handler: collections.abc.Callable[..., typing.Any]) -&gt; None</code> — Remove a listener from the default task signal manager.</li>
+<li><code>emit_signal(task_id: str, signal: flaxon.tasks.signals.Signal, *args: Any, **kwargs: Any) -&gt; None</code> — Emit a notification through the default task signal manager.</li>
+<li><code>from_json(data: str) -&gt; Any</code> — Parse JSON and recursively deserialize its values.</li>
+<li><code>from_pickle(data: bytes) -&gt; Any</code> — Load a pickle payload; the input must come from a trusted source.</li>
+<li><code>get_all_task_data() -&gt; dict[str, typing.Any]</code> — Return a shallow copy of the active task context data.</li>
+<li><code>get_current_task_id() -&gt; str | None</code> — Return the task identifier in the active context, if any.</li>
+<li><code>get_current_task_name() -&gt; str | None</code> — Return the task name in the active context, if any.</li>
+<li><code>get_task(name: str) -&gt; collections.abc.Callable[..., typing.Any] | None</code> — Return a callable from the default task registry, if present.</li>
+<li><code>get_task_data(key: str, default: Any = None) -&gt; Any</code> — Read a value from the active task context.</li>
+<li><code>register_task(name: str, func: collections.abc.Callable[..., typing.Any]) -&gt; None</code> — Register a callable with the default task registry.</li>
+<li><code>retry(max_retries: int = 3, delay: float = 1.0, backoff: float = 2.0, max_delay: float = 60.0, random_jitter: float = 0.1, retry_on: list[type[Exception]] | None = None) -&gt; collections.abc.Callable[..., typing.Any]</code> — Decorate a callable with asynchronous retry handling.</li>
+<li><code>scheduled_task(interval: int | None = None, delay: int | None = None, at: datetime.datetime | None = None, queue: str = default) -&gt; collections.abc.Callable[..., typing.Any]</code> — Wrap an async callable; actual scheduling uses Scheduler.schedule.</li>
+<li><code>serialize(value: Any) -&gt; Any</code> — Recursively convert registered types and container values for storage.</li>
+<li><code>set_task_data(key: str, value: Any) -&gt; None</code> — Write a value to the active task context.</li>
+<li><code>task(name: str | None = None, *, retry_policy: flaxon.tasks.retry.RetryPolicy | None = None, timeout: int | None = None, queue: str = default, priority: int = 0) -&gt; collections.abc.Callable[..., typing.Any]</code> — Decorate a callable to construct a configured Task object.</li>
+<li><code>to_json(value: Any) -&gt; str</code> — Serialize a value as a JSON string.</li>
+<li><code>to_pickle(value: Any) -&gt; bytes</code> — Encode a Python value using pickle for trusted internal storage.</li>
+</ul>
+<h2 id="flaxontesting"><code>flaxon.testing</code></h2>
+<ul>
+<li><code>Assertions()</code> — Assertions implementation for the testing subsystem.</li>
+<li><code>AsyncTestClient(app: Any, base_url: str = http://testserver) -&gt; None</code> — Async test client implementation for the testing subsystem.</li>
+<li><code>AsyncWebSocketClient(app: Any, base_url: str = ws://testserver) -&gt; None</code> — Async web socket client implementation for the testing subsystem.</li>
+<li><code>DatabaseTestMixin(db_manager: typing.Any | None = None) -&gt; None</code> — Database test mixin implementation for the testing subsystem.</li>
+<li><code>Factory() -&gt; None</code> — Factory implementation for the testing subsystem.</li>
+<li><code>Fixture(name: str, setup: collections.abc.Callable[..., typing.Any], teardown: collections.abc.Callable[..., typing.Any] | None = None) -&gt; None</code> — Fixture implementation for the testing subsystem.</li>
+<li><code>FixtureLoader() -&gt; None</code> — Fixture loader implementation for the testing subsystem.</li>
+<li><code>Mock(name: str, return_value: Any = None) -&gt; None</code> — Mock implementation for the testing subsystem.</li>
+<li><code>MockRegistry() -&gt; None</code> — Mock registry implementation for the testing subsystem.</li>
+<li><code>TestApp(app: Any, config: dict[str, typing.Any] | None = None) -&gt; None</code> — Test app implementation for the testing subsystem.</li>
+<li><code>TestClient(app: Any, base_url: str = http://testserver) -&gt; None</code> — Test client implementation for the testing subsystem.</li>
+<li><code>WebSocketClient(app: Any, base_url: str = ws://testserver) -&gt; None</code> — Web socket client implementation for the testing subsystem.</li>
+</ul>
+<h2 id="flaxondb"><code>flaxon.db</code></h2>
+<ul>
+<li><code>Database(app: Any, settings: Any) -&gt; None</code> — One isolated database context per Flaxon application, never a global fallback.</li>
+<li><code>Model(**kwargs: Any) -&gt; None</code> — Base class for all Tortoise ORM Models.</li>
+<li><code>atomic(connection_name: str | None = None) -&gt; collections.abc.Callable[[~F], ~F]</code> — Transaction decorator.</li>
+<li><code>fields</code> — module</li>
+<li><code>in_transaction</code> — Transaction context manager.</li>
+</ul>
+<h2 id="flaxonadmin"><code>flaxon.admin</code></h2>
+<ul>
+<li><code>ADMIN_EXTENSION_GROUP</code> = <code>flaxon.admin</code></li>
+<li><code>ADMIN_SCHEMA_DOWN</code> = <code>DROP TABLE IF EXISTS flaxon_cms_menus; DROP TABLE IF EXISTS flaxon_cms_comments; DROP TABLE IF EXISTS flaxon_cms_terms; DROP TABLE IF EXISTS flaxon_cms_taxonomies; DROP TABLE IF EXISTS flaxon_admin_operations; DROP TABLE IF EXISTS flaxon_admin_store; DROP TABLE IF EXISTS flaxon_admin_activity; DROP TABLE IF EXISTS flaxon_admin_settings; DROP TABLE IF EXISTS flaxon_admin_users;</code></li>
+<li><code>ADMIN_SCHEMA_UP</code> = <code>CREATE TABLE IF NOT EXISTS flaxon_admin_users (id VARCHAR(64) PRIMARY KEY, username VARCHAR(150) NOT NULL UNIQUE, email VARCHAR(320), password_hash TEXT NOT NULL, roles TEXT NOT NULL DEFAULT '[]', permissions TEXT NOT NULL DEFAULT '[]', active BOOLEAN NOT NULL DEFAULT TRUE, metadata TEXT NOT NULL DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS flaxon_admin_settings (key VARCHAR(150) PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS flaxon_admin_activity (id VARCHAR(64) PRIMARY KEY, action VARCHAR(100) NOT NULL, resource VARCHAR(150) NOT NULL, record_id VARCHAR(150), username VARCHAR(150), details TEXT NOT NULL DEFAULT '{}', created_at TIMESTAMP NOT NULL);
+CREATE TABLE IF NOT EXISTS flaxon_admin_store (namespace VARCHAR(255) NOT NULL, key VARCHAR(255) NOT NULL, value TEXT NOT NULL, PRIMARY KEY(namespace, key));
+CREATE TABLE IF NOT EXISTS flaxon_admin_operations (id VARCHAR(64) PRIMARY KEY, kind VARCHAR(80) NOT NULL, payload TEXT NOT NULL, created_at TIMESTAMP NOT NULL);
+CREATE TABLE IF NOT EXISTS flaxon_cms_taxonomies (id VARCHAR(64) PRIMARY KEY, name VARCHAR(150) NOT NULL, slug VARCHAR(180) NOT NULL UNIQUE, description TEXT);
+CREATE TABLE IF NOT EXISTS flaxon_cms_terms (id VARCHAR(64) PRIMARY KEY, taxonomy_id VARCHAR(64) NOT NULL, name VARCHAR(150) NOT NULL, slug VARCHAR(180) NOT NULL, parent_id VARCHAR(64));
+CREATE TABLE IF NOT EXISTS flaxon_cms_comments (id VARCHAR(64) PRIMARY KEY, content_type VARCHAR(150) NOT NULL, record_id VARCHAR(150) NOT NULL, author_name VARCHAR(150), author_email VARCHAR(320), body TEXT NOT NULL, status VARCHAR(30) NOT NULL DEFAULT 'pending', created_at TIMESTAMP NOT NULL);
+CREATE TABLE IF NOT EXISTS flaxon_cms_menus (name VARCHAR(150) PRIMARY KEY, items TEXT NOT NULL DEFAULT '[]');</code></li>
+<li><code>Action()</code> — Base class for a class-based admin action.</li>
+<li><code>ActionContext(dashboard: Any, request: Any, user: Any, model_name: str | None, admin_model: Any, params: dict[str, typing.Any]) -&gt; None</code> — Runtime context handed to :meth:<code>Action.handle</code>.</li>
+<li><code>ActionResult(kind: str, message: str = , url: str | None = None, filename: str | None = None, content: str | bytes = , content_type: str = text/plain; charset=utf-8, errors: list[dict[str, typing.Any]] = &lt;factory&gt;, data: dict[str, typing.Any] = &lt;factory&gt;) -&gt; None</code> — Describe the outcome of an action in a transport-independent way.</li>
+<li><code>AdminActivity(action: str, resource: str, record_id: str | None = None, username: str = system, timestamp: float = &lt;factory&gt;, details: dict[str, typing.Any] = &lt;factory&gt;) -&gt; None</code> — Admin activity implementation for the admin subsystem.</li>
+<li><code>AdminAuth(users: list[dict[str, typing.Any]] | None = None, backend: flaxon.security.authentication.SessionBackend | None = None, store: typing.Any | None = None, session_idle_timeout: int | None = None, permission_provider: flaxon.admin.authorization.AuthorizationProvider | None = None, strict_permissions: bool = False, password_hasher: flaxon.security.password.PasswordHasher | None = None, cookie_secure: bool = True) -&gt; None</code> — Small injectable admin auth service backed by Flaxon's token backend.</li>
+<li><code>AdminConfig(site_title: str = Flaxon Admin, site_header: str = Flaxon Administration, index_title: str = Welcome to Flaxon Admin, enable_dark_mode: bool = True, enable_search: bool = True, enable_actions: bool = True, enable_filters: bool = True, enable_pagination: bool = True, logo_url: str | None = None, custom_styles: str | None = None, custom_scripts: str | None = None, timezone: str = UTC, settings: dict[str, typing.Any] | None = None, action_bulk_limit: int = 1000, allow_impersonation: bool = False, import_max_rows: int = 5000, import_max_bytes: int = 5242880, enable_extensions: bool = True, disabled_extensions: tuple[str, ...] = (), extensions: list[typing.Any] | None = None, security_headers: bool = True, content_security_policy: str | None = None) -&gt; None</code> — Admin config implementation for the admin subsystem.</li>
+<li><code>AdminControlPlane(dashboard: Any) -&gt; None</code> — Admin pages and APIs for service-owned microservice deployments.</li>
+<li><code>AdminControlPlaneModule(name: str = admin-control-plane, **kwargs: Any) -&gt; None</code> — Module marker for extensions that add Admin control-plane features.</li>
+<li><code>AdminDashboard(app: Any, config: flaxon.admin.config.AdminConfig | None = None, url_prefix: str = /admin, template_dir: str | None = None, registry: flaxon.admin.registry.Registry | None = None, users: list[dict[str, typing.Any]] | None = None, auth_backend: typing.Any | None = None, upload_dir: str = uploads, store: flaxon.admin.services.AdminStore | None = None, storage_path: str | None = None, redis_url: str | None = None, database: typing.Any | None = None, password_reset_sender: typing.Any | None = None, email_verification_sender: typing.Any | None = None, require_email_verification: bool = False, max_upload_size: int = 10485760, allowed_upload_types: set[str] | None = None, media_storage: typing.Any | None = None, redis_protocol: int = 2, redis_max_connections: int = 100, thumbnail_sync_limit: int = 2097152, session_idle_timeout: int | None = None, media_scanner: typing.Any | None = None, media_retention_days: int = 365, webauthn_provider: typing.Any | None = None, permission_provider: flaxon.admin.authorization.AuthorizationProvider | None = None, strict_permissions: bool = False, max_image_dimensions: tuple[int, int] = (10000, 10000), password_hasher: flaxon.security.password.PasswordHasher | None = None, microservices: bool | dict[str, typing.Any] = True, cookie_secure: bool | None = None, session_bound_csrf: bool = False) -&gt; None</code> — Admin dashboard implementation for the admin subsystem.</li>
+<li><code>AdminError</code> — Report a admin failure.</li>
+<li><code>AdminExtension(*, root: str | pathlib.Path | None = None) -&gt; None</code> — Base class for a <code>flaxon-admin-*</code> package.</li>
+<li><code>AdminRateLimit(app: Any, prefix: str = /admin, requests: int = 120, window_seconds: int = 60, redis_url: str | None = None, redis_protocol: int = 2, redis_max_connections: int = 100) -&gt; None</code> — Rate-limit mutating requests under an admin prefix.</li>
+<li><code>AdminStore(path: str = flaxon-admin.sqlite3) -&gt; None</code> — SQLite-backed JSON store for admin metadata and CMS records.</li>
+<li><code>AdminStoreSessionBackend(store: flaxon.admin.services.AdminStore, prefix: str = sessions, idle_timeout: int | None = None) -&gt; None</code> — Persistent single-node sessions backed by the configured AdminStore.</li>
+<li><code>AdminView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any) -&gt; None</code> — Admin view implementation for the admin subsystem.</li>
+<li><code>ApproveOrders()</code> — Example bulk action: mark selected orders as approved.</li>
+<li><code>AsyncAuthorizationProvider(*args, **kwargs)</code> — Optional contract for providers backed by a remote policy service.</li>
+<li><code>AuthorizationProvider(*args, **kwargs)</code> — Synchronous authorization contract used at request boundaries.</li>
+<li><code>BULK</code> = <code>bulk</code></li>
+<li><code>BooleanFilter(field: str, *, label: str | None = None) -&gt; None</code> — A three-state boolean filter: all, true, false.</li>
+<li><code>CasbinAuthorizationProvider(enforcer: Any) -&gt; None</code> — Optional adapter for applications that already use PyCasbin.</li>
+<li><code>ChangeListView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any) -&gt; None</code> — Change list view implementation for the admin subsystem.</li>
+<li><code>Component(name: str, source: str | pathlib.Path) -&gt; None</code> — One <code>.vel</code> single-file component owned by an extension.</li>
+<li><code>CreateView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any) -&gt; None</code> — Create view implementation for the admin subsystem.</li>
+<li><code>DateRangeFilter(field: str, *, label: str | None = None) -&gt; None</code> — A from/to date range over a date or datetime field.</li>
+<li><code>DefaultAuthorizationProvider(role_permissions: collections.abc.Callable[[], dict[str, list[str]]], *, strict: bool = False) -&gt; None</code> — Built-in group and direct-permission evaluator.</li>
+<li><code>DeleteView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any, object_id: str) -&gt; None</code> — Delete view implementation for the admin subsystem.</li>
+<li><code>DetailView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any, object_id: str) -&gt; None</code> — Detail view implementation for the admin subsystem.</li>
+<li><code>DurableJob(id: str, name: str, payload: dict[str, typing.Any], status: str = queued, attempts: int = 0, max_attempts: int = 3, error: str | None = None, run_after: float = 0.0, created_at: float = 0.0, updated_at: float = 0.0, history: list[dict[str, typing.Any]] | None = None, worker_id: str | None = None, lease_until: float = 0.0) -&gt; None</code> — Durable job implementation for the admin subsystem.</li>
+<li><code>DurableJobStore(store: Any, namespace: str = admin_jobs) -&gt; None</code> — Persistent job queue with retry history and idempotent completion.</li>
+<li><code>DurableJobWorker(jobs: flaxon.admin.production.DurableJobStore) -&gt; None</code> — Durable job worker implementation for the admin subsystem.</li>
+<li><code>EXTENSION_DISTRIBUTION_PREFIX</code> = <code>flaxon-admin-</code></li>
+<li><code>EventBus(store: typing.Any | None = None) -&gt; None</code> — Small event-bus contract with a durable outbox-compatible fallback.</li>
+<li><code>ExportCsv()</code> — Example bulk action: export selected records as injection-safe CSV.</li>
+<li><code>ExtensionError</code> — Raised when an admin extension cannot be loaded or compiled.</li>
+<li><code>ExtensionPage(name: str, component: flaxon.admin.extensions.Component, *, label: str | None = None, url: str | None = None, permission: str = admin.view_dashboard, icon: str = fa-puzzle-piece, category: str = Extensions, description: str = , props: Any = None, methods: set[str] | None = None) -&gt; None</code> — A custom admin page rendered from a Teloce component.</li>
+<li><code>Filter(field: str, *, label: str | None = None) -&gt; None</code> — Base filter: one URL parameter, one field, one equality test.</li>
+<li><code>ImmutableAuditLog(store: Any, namespace: str = audit) -&gt; None</code> — Append-only hash chained audit log with verification and retention.</li>
+<li><code>ImpersonationManager(dashboard: Any, *, enabled: bool = False) -&gt; None</code> — Start, inspect and stop impersonation for the current session.</li>
+<li><code>Lens(name: Any, *, label: str | None = None, columns: list[str] | None = None, filters: Any = (), query: dict[str, typing.Any] | None = None) -&gt; None</code> — A named alternate index for a resource.</li>
+<li><code>Metric(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — Base class for a dashboard card.</li>
+<li><code>MetricRange(key: str, start: datetime.datetime | None = None, end: datetime.datetime | None = None) -&gt; None</code> — A resolved, immutable time window for a metric calculation.</li>
+<li><code>ModelNotFoundError</code> — Report a model not found failure.</li>
+<li><code>NotificationService(store: Any, namespace: str = notifications, max_messages: int = 5000) -&gt; None</code> — Notification service implementation for the admin subsystem.</li>
+<li><code>PARTITION</code> = <code>partition</code></li>
+<li><code>PROGRESS</code> = <code>progress</code></li>
+<li><code>Partition(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — A breakdown by a field rendered as inline horizontal bars.</li>
+<li><code>PermissionCatalog() -&gt; None</code> — Application-local catalog of readable Admin capabilities.</li>
+<li><code>PermissionDefinition(key: str, label: str, category: str, description: str = , dangerous: bool = False) -&gt; None</code> — A permission displayed in the Admin permission matrix.</li>
+<li><code>PermissionDeniedError</code> — Report a permission denied failure.</li>
+<li><code>Policy(**actions: Any) -&gt; None</code> — A deny-only bundle of per-action rules for one resource.</li>
+<li><code>PostgreSQLAdminStore(dsn: str) -&gt; None</code> — PostgreSQL implementation of the synchronous AdminStore contract.</li>
+<li><code>Progress(title: str, *, current_filter: dict[str, typing.Any] | None = None, **kwargs: Any) -&gt; None</code> — A current/target ratio rendered as an inline progress bar.</li>
+<li><code>Prompt(name: str, label: str | None = None, kind: str = text, required: bool = False, choices: tuple[typing.Any, ...] = (), default: Any = None) -&gt; None</code> — A single field an action asks the operator to fill before running.</li>
+<li><code>RedisAdminSessionBackend(redis_url: str = redis://localhost:6379/0, prefix: str = flaxon:admin:session, *, protocol: int = 2, max_connections: int = 100, socket_timeout: float = 5.0, idle_timeout: int | None = None) -&gt; None</code> — Session backend compatible with <code>AdminAuth</code> for multi-worker deployments.</li>
+<li><code>RedisPolicySynchronizer(enforcer: Any, *, redis_url: str | None = None, redis_client: typing.Any | None = None, channel: str = flaxon:admin:policy, protocol: int = 2, max_connections: int = 100) -&gt; None</code> — Synchronize application-owned Casbin policies across workers.</li>
+<li><code>Registry() -&gt; None</code> — Registry implementation for the admin subsystem.</li>
+<li><code>RemoteModelAdapter(client: flaxon.admin.microservices.RemoteServiceClient, resource: str) -&gt; None</code> — Model-shaped adapter for Admin registry entries backed by a service.</li>
+<li><code>RemoteServiceClient(base_url: str, *, token: str | None = None, timeout: float = 5.0, retries: int = 2) -&gt; None</code> — Dependency-free JSON client for service-owned APIs.</li>
+<li><code>RemoteServiceError</code> — A remote service request failed after retry/circuit-breaker handling.</li>
+<li><code>ResumableUploadStore(store: Any, namespace: str = uploads) -&gt; None</code> — Chunk store that survives restarts and validates the final digest.</li>
+<li><code>SINGLE</code> = <code>single</code></li>
+<li><code>STANDALONE</code> = <code>standalone</code></li>
+<li><code>SelectFilter(field: str, choices: Any = (), *, label: str | None = None) -&gt; None</code> — A dropdown restricted to a fixed set of choices.</li>
+<li><code>ServiceRecord(name: str, display_name: str, base_url: str = , environment: str = default, version: str = , status: str = unknown, health_url: str = /health/ready, openapi_url: str = /openapi.json, tags: list[str] = &lt;factory&gt;, owner: str = , metadata: dict[str, typing.Any] = &lt;factory&gt;, updated_at: float = &lt;factory&gt;) -&gt; None</code> — Serializable service ownership and routing metadata.</li>
+<li><code>ServiceRegistry(store: typing.Any | None = None, namespace: str = control_plane) -&gt; None</code> — Atomic persistent catalog for services, instances and dependencies.</li>
+<li><code>ServiceTokenManager(store: typing.Any | None = None) -&gt; None</code> — One-time-display service/API keys with hashed persistent storage.</li>
+<li><code>TABLE</code> = <code>table</code></li>
+<li><code>TREND</code> = <code>trend</code></li>
+<li><code>TTLCache(clock: collections.abc.Callable[[], float] | None = None) -&gt; None</code> — A tiny in-process cache with per-entry TTL and prefix invalidation.</li>
+<li><code>Table(title: str, *, columns: list[str] | None = None, limit: int = 5, **kwargs: Any) -&gt; None</code> — A small tabular metric rendered with inline SVG text rows.</li>
+<li><code>TeloceCard(title: str, component: flaxon.admin.extensions.Component, *, calculate: Any, props: Any = None, **options: Any) -&gt; None</code> — A dashboard card whose markup is a Teloce component.</li>
+<li><code>TeloceField(name: str, component: flaxon.admin.extensions.Component, *, props: dict[str, typing.Any] | None = None, fallback: str = text, fallback_choices: collections.abc.Iterable[tuple[typing.Any, str]] = (), **options: Any) -&gt; None</code> — A form field whose control is a Teloce component.</li>
+<li><code>Tool(label: str, page: flaxon.admin.extensions.ExtensionPage, *, icon: str = fa-toolbox, description: str = , permission: str | None = None) -&gt; None</code> — A dashboard shortcut contributed by an extension.</li>
+<li><code>Trend(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — A daily time series rendered as an inline line chart.</li>
+<li><code>UpdateView(admin_model: Any, request: flaxon.http.request.Request, dashboard: Any, object_id: str) -&gt; None</code> — Update view implementation for the admin subsystem.</li>
+<li><code>VALUE</code> = <code>value</code></li>
+<li><code>Value(title: str, *, aggregate: str = count, **kwargs: Any) -&gt; None</code> — A single aggregate number (count, sum, avg, min or max).</li>
+<li><code>WebAuthnService(store: Any, provider: typing.Any | None = None, namespace: str = webauthn) -&gt; None</code> — Adapter boundary for a real WebAuthn implementation.</li>
+<li><code>admin_action(name: str | None = None) -&gt; collections.abc.Callable[[collections.abc.Callable[..., typing.Any]], collections.abc.Callable[..., typing.Any]]</code> — Decorator to mark a function or method as an admin bulk action.</li>
+<li><code>admin_display(header: str | None = None) -&gt; collections.abc.Callable[[collections.abc.Callable[..., typing.Any]], collections.abc.Callable[..., typing.Any]]</code> — Decorator to mark a method as a custom column display in admin views.</li>
+<li><code>admin_model(**options: Any) -&gt; collections.abc.Callable[[type], type]</code> — Decorator to register a model class with the default admin registry.</li>
+<li><code>canonical_model_permission(model_name: str, action: str) -&gt; str</code> — Return a readable, stable model permission key.</li>
+<li><code>default_group_definitions(strict: bool = True) -&gt; tuple[dict[str, list[str]], dict[str, str]]</code> — Return named built-in groups and their descriptions.</li>
+<li><code>load_extensions(*, group: str = flaxon.admin, disabled: collections.abc.Iterable[str] = (), entry_points: Any = None) -&gt; list[flaxon.admin.extensions.AdminExtension]</code> — Load extensions from installed <code>flaxon-admin-*</code> distributions.</li>
+<li><code>resolve_range(key: str, *, now: datetime.datetime | None = None, start: datetime.datetime | None = None, end: datetime.datetime | None = None) -&gt; flaxon.admin.metrics.MetricRange</code> — Resolve a named range (30d/60d/mtd/qtd/ytd/custom) to concrete bounds.</li>
+<li><code>write_admin_migration(directory: str | pathlib.Path = migrations, name: str = flaxon_admin) -&gt; pathlib.Path</code> — Generate a migration JSON file consumed by <code>flaxon migrate</code>.</li>
+</ul>
+<h2 id="flaxonadminextensions"><code>flaxon.admin.extensions</code></h2>
+<ul>
+<li><code>ADMIN_EXTENSION_GROUP</code> = <code>flaxon.admin</code></li>
+<li><code>AdminExtension(*, root: str | pathlib.Path | None = None) -&gt; None</code> — Base class for a <code>flaxon-admin-*</code> package.</li>
+<li><code>Component(name: str, source: str | pathlib.Path) -&gt; None</code> — One <code>.vel</code> single-file component owned by an extension.</li>
+<li><code>EXTENSION_DISTRIBUTION_PREFIX</code> = <code>flaxon-admin-</code></li>
+<li><code>ExtensionError</code> — Raised when an admin extension cannot be loaded or compiled.</li>
+<li><code>ExtensionPage(name: str, component: flaxon.admin.extensions.Component, *, label: str | None = None, url: str | None = None, permission: str = admin.view_dashboard, icon: str = fa-puzzle-piece, category: str = Extensions, description: str = , props: Any = None, methods: set[str] | None = None) -&gt; None</code> — A custom admin page rendered from a Teloce component.</li>
+<li><code>ExtensionRegistry(dashboard: Any) -&gt; None</code> — Owns extension discovery, validation, compilation and asset serving.</li>
+<li><code>TeloceCard(title: str, component: flaxon.admin.extensions.Component, *, calculate: Any, props: Any = None, **options: Any) -&gt; None</code> — A dashboard card whose markup is a Teloce component.</li>
+<li><code>TeloceField(name: str, component: flaxon.admin.extensions.Component, *, props: dict[str, typing.Any] | None = None, fallback: str = text, fallback_choices: collections.abc.Iterable[tuple[typing.Any, str]] = (), **options: Any) -&gt; None</code> — A form field whose control is a Teloce component.</li>
+<li><code>Tool(label: str, page: flaxon.admin.extensions.ExtensionPage, *, icon: str = fa-toolbox, description: str = , permission: str | None = None) -&gt; None</code> — A dashboard shortcut contributed by an extension.</li>
+<li><code>load_extensions(*, group: str = flaxon.admin, disabled: collections.abc.Iterable[str] = (), entry_points: Any = None) -&gt; list[flaxon.admin.extensions.AdminExtension]</code> — Load extensions from installed <code>flaxon-admin-*</code> distributions.</li>
+</ul>
+<h2 id="flaxonadminresources"><code>flaxon.admin.resources</code></h2>
+<ul>
+<li><code>BADGE</code> = <code>badge</code></li>
+<li><code>BELONGS_TO</code> = <code>select</code></li>
+<li><code>BOOLEAN</code> = <code>checkbox</code></li>
+<li><code>Badge(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Badge field type.</li>
+<li><code>BelongsTo(name: str, label: str | None = None, *, related_model: Any = None, **kwargs: Any) -&gt; None</code> — A searchable async select for a foreign-key relation.</li>
+<li><code>Boolean(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Boolean field type.</li>
+<li><code>CODE</code> = <code>textarea</code></li>
+<li><code>COLOR</code> = <code>color</code></li>
+<li><code>CURRENCY</code> = <code>number</code></li>
+<li><code>Code(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Code field type.</li>
+<li><code>Color(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Color field type.</li>
+<li><code>Currency(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Currency field type.</li>
+<li><code>DATE</code> = <code>date</code></li>
+<li><code>DATETIME</code> = <code>datetime-local</code></li>
+<li><code>Date(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Date field type.</li>
+<li><code>DateTime(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The DateTime field type.</li>
+<li><code>EMAIL</code> = <code>email</code></li>
+<li><code>Email(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Email field type.</li>
+<li><code>FILE</code> = <code>file</code></li>
+<li><code>Field(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — Base class for a declarative admin field.</li>
+<li><code>File(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The File field type.</li>
+<li><code>HAS_MANY</code> = <code>many</code></li>
+<li><code>HasMany(name: str, label: str | None = None, *, related_model: Any = None, **kwargs: Any) -&gt; None</code> — A related table with inline creation for a reverse FK relation.</li>
+<li><code>IMAGE</code> = <code>image</code></li>
+<li><code>Image(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Image field type.</li>
+<li><code>JSON(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The JSON field type.</li>
+<li><code>KEY_VALUE</code> = <code>textarea</code></li>
+<li><code>KeyValue(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The KeyValue field type.</li>
+<li><code>MANY_TO_MANY</code> = <code>many</code></li>
+<li><code>MARKDOWN</code> = <code>textarea</code></li>
+<li><code>ManyToMany(name: str, label: str | None = None, *, related_model: Any = None, pivot_fields: list[str] | None = None, **kwargs: Any) -&gt; None</code> — Attach/detach relations, optionally carrying pivot fields.</li>
+<li><code>Markdown(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Markdown field type.</li>
+<li><code>NUMBER</code> = <code>number</code></li>
+<li><code>Number(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Number field type.</li>
+<li><code>PASSWORD</code> = <code>password</code></li>
+<li><code>Password(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Password field type.</li>
+<li><code>Resource() -&gt; None</code> — Describe a model as a full admin in a handful of lines.</li>
+<li><code>SELECT</code> = <code>select</code></li>
+<li><code>SLUG</code> = <code>text</code></li>
+<li><code>Select(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Select field type.</li>
+<li><code>Slug(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Slug field type.</li>
+<li><code>TAG</code> = <code>textarea</code></li>
+<li><code>TEXT</code> = <code>text</code></li>
+<li><code>TEXTAREA</code> = <code>textarea</code></li>
+<li><code>Tags(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Tags field type.</li>
+<li><code>Text(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Text field type.</li>
+<li><code>Textarea(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The Textarea field type.</li>
+<li><code>URL(name: str, label: str | None = None, *, required: bool = False, default: Any = None, choices: list[typing.Any] | tuple[typing.Any, ...] | None = None, help_text: str = , validators: list[flaxon.validation.validators.Validator] | None = None, widget: str | None = None, min_length: int | None = None, max_length: int | None = None, minimum: float | None = None, maximum: float | None = None, pattern: str | None = None, index: bool = True, detail: bool = True, form: bool = True, sortable: bool = False, searchable: bool = False, filterable: bool = False, readonly: bool = False) -&gt; None</code> — The URL field type.</li>
+<li><code>augment_schema(schema: dict[str, typing.Any], resource: flaxon.admin.resources.Resource | None) -&gt; dict[str, typing.Any]</code> — Expose resource field metadata to the existing admin templates.</li>
+</ul>
+<h2 id="flaxonadminmetrics"><code>flaxon.admin.metrics</code></h2>
+<ul>
+<li><code>Metric(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — Base class for a dashboard card.</li>
+<li><code>MetricRange(key: str, start: datetime.datetime | None = None, end: datetime.datetime | None = None) -&gt; None</code> — A resolved, immutable time window for a metric calculation.</li>
+<li><code>PARTITION</code> = <code>partition</code></li>
+<li><code>PROGRESS</code> = <code>progress</code></li>
+<li><code>Partition(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — A breakdown by a field rendered as inline horizontal bars.</li>
+<li><code>Progress(title: str, *, current_filter: dict[str, typing.Any] | None = None, **kwargs: Any) -&gt; None</code> — A current/target ratio rendered as an inline progress bar.</li>
+<li><code>TABLE</code> = <code>table</code></li>
+<li><code>TREND</code> = <code>trend</code></li>
+<li><code>TTLCache(clock: collections.abc.Callable[[], float] | None = None) -&gt; None</code> — A tiny in-process cache with per-entry TTL and prefix invalidation.</li>
+<li><code>Table(title: str, *, columns: list[str] | None = None, limit: int = 5, **kwargs: Any) -&gt; None</code> — A small tabular metric rendered with inline SVG text rows.</li>
+<li><code>Trend(title: str, *, description: str = , range: str = 30d, ttl: float = 60, permission: str = admin.view_dashboard, date_field: str | None = None, model: Any = None, field: str | None = None, cache: flaxon.admin.metrics.TTLCache | None = None) -&gt; None</code> — A daily time series rendered as an inline line chart.</li>
+<li><code>VALUE</code> = <code>value</code></li>
+<li><code>Value(title: str, *, aggregate: str = count, **kwargs: Any) -&gt; None</code> — A single aggregate number (count, sum, avg, min or max).</li>
+<li><code>resolve_range(key: str, *, now: datetime.datetime | None = None, start: datetime.datetime | None = None, end: datetime.datetime | None = None) -&gt; flaxon.admin.metrics.MetricRange</code> — Resolve a named range (30d/60d/mtd/qtd/ytd/custom) to concrete bounds.</li>
+</ul>
+<h2 id="flaxonadminactions"><code>flaxon.admin.actions</code></h2>
+<ul>
+<li><code>Action()</code> — Base class for a class-based admin action.</li>
+<li><code>ActionContext(dashboard: Any, request: Any, user: Any, model_name: str | None, admin_model: Any, params: dict[str, typing.Any]) -&gt; None</code> — Runtime context handed to :meth:<code>Action.handle</code>.</li>
+<li><code>ActionResult(kind: str, message: str = , url: str | None = None, filename: str | None = None, content: str | bytes = , content_type: str = text/plain; charset=utf-8, errors: list[dict[str, typing.Any]] = &lt;factory&gt;, data: dict[str, typing.Any] = &lt;factory&gt;) -&gt; None</code> — Describe the outcome of an action in a transport-independent way.</li>
+<li><code>ApproveOrders()</code> — Example bulk action: mark selected orders as approved.</li>
+<li><code>BULK</code> = <code>bulk</code></li>
+<li><code>ExportCsv()</code> — Example bulk action: export selected records as injection-safe CSV.</li>
+<li><code>Prompt(name: str, label: str | None = None, kind: str = text, required: bool = False, choices: tuple[typing.Any, ...] = (), default: Any = None) -&gt; None</code> — A single field an action asks the operator to fill before running.</li>
+<li><code>SINGLE</code> = <code>single</code></li>
+<li><code>STANDALONE</code> = <code>standalone</code></li>
+</ul></article>
+</main></div><div id="footer"></div></body></html>

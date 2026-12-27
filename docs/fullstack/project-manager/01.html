@@ -12,9 +12,9 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>01 | Installation and CLI setup</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/fullstack/project-manager/01.md">Framework source</a> · <a href="../../../content/overrides/docs/fullstack/project-manager/01.md" download>Markdown</a></p><h1 id="01-installation-and-cli-setup">01 | Installation and CLI setup</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/fullstack/project-manager/01.md">Framework source</a> · <a href="../../../content/overrides/docs/fullstack/project-manager/01.md" download>Markdown</a></p><h1 id="01-installation-and-cli-setup">01 | Installation and CLI setup</h1>
 <h2 id="goal">Goal</h2>
-<p>Generate your own project and run its welcome screen with published Flaxon 0.3.0 and Teloce-Py 0.3.0.</p>
+<p>Generate your own project and run its welcome screen with published Flaxon 0.4.0 and Teloce-Py 0.4.0.</p>
 <h2 id="what-you-are-building">What you are building</h2>
 <p>Build a project manager with customer accounts, private projects, tasks, staff Admin, CMS help and an optional PWA. Flaxon runs Python APIs; Teloce compiles HTML components and TypeScript. MinifyJS builds production JavaScript without a Node.js build step.</p>
 <h2 id="install-and-generate">Install and generate</h2>
@@ -22,15 +22,15 @@
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>course_env
 <span class="c1"># macOS/Linux: source course_env/bin/activate</span>
 <span class="c1"># Windows PowerShell: .\course_env\Scripts\Activate.ps1</span>
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[standard,admin]==0.3.0"</span><span class="w"> </span><span class="s2">"teloce-py==0.3.0"</span>
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"flaxon[standard,admin]==0.4.0"</span><span class="w"> </span><span class="s2">"teloce-py==0.4.0"</span>
 flaxon<span class="w"> </span>new<span class="w"> </span>project_manager
 <span class="nb">cd</span><span class="w"> </span>project_manager
 <span class="c1"># macOS/Linux: source .venv/bin/activate</span>
 <span class="c1"># Windows PowerShell: .\.venv\Scripts\Activate.ps1</span>
 </code></pre></div>
 <h2 id="create-requirementstxt">CREATE: requirements.txt</h2>
-<div class="highlight"><pre><span></span><code>flaxon[standard,admin]==0.3.0
-teloce-py==0.3.0
+<div class="highlight"><pre><span></span><code>flaxon[standard,admin]==0.4.0
+teloce-py==0.4.0
 minifyjs==0.1.3
 </code></pre></div>
 <h2 id="create-requirements-devtxt">CREATE: requirements-dev.txt</h2>

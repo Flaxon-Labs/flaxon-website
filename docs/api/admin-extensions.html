@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Admin extension API — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Admin extension API — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Admin extension API</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/api/admin-extensions.md">Framework source</a> · <a href="../../content/framework/docs/api/admin-extensions.md" download>Markdown</a></p><h1 id="admin-extension-api">Admin extension API</h1>
+<p>Generated from <code>flaxon.admin.extensions</code> by <code>scripts/generate_admin_extension_docs.py</code>.
+Do not edit by hand: run the script (or <code>python scripts/generate_admin_extension_docs.py --check</code>).</p>
+<h2 id="admin_extension_group"><code>ADMIN_EXTENSION_GROUP</code></h2>
+<p>Constant: <code>flaxon.admin</code>.</p>
+<h2 id="adminextension"><code>AdminExtension</code></h2>
+<p><code>class AdminExtension(*, root: str | pathlib.Path | None = None) -&gt; None</code></p>
+<p>Base class for a <code>flaxon-admin-*</code> package.</p>
+<h3 id="bind"><code>bind</code></h3>
+<p><code>bind(dashboard: Any) -&gt; None</code></p>
+<p>Attach the extension to a dashboard (called once by the registry).</p>
+<h3 id="cards"><code>cards</code></h3>
+<p><code>cards() -&gt; list[metrics.Metric]</code></p>
+<p>Return dashboard cards contributed by this extension.</p>
+<h3 id="component"><code>component</code></h3>
+<p><code>component(filename: str) -&gt; Component</code></p>
+<p>Return (and cache) the component stored in <code>ui/&lt;filename&gt;</code>.</p>
+<h3 id="components"><code>components</code></h3>
+<p><code>components() -&gt; list[Component]</code></p>
+<p>Return every component in <code>ui/</code> plus any declared out of tree.</p>
+<h3 id="fields"><code>fields</code></h3>
+<p><code>fields() -&gt; list[type[resources.Field]]</code></p>
+<p>Return custom field classes contributed by this extension.</p>
+<h3 id="model_registered"><code>model_registered</code></h3>
+<p><code>model_registered(dashboard: Any, admin_model: Any) -&gt; None</code></p>
+<p>Called when a model is registered after the extension was loaded.</p>
+<h3 id="pages"><code>pages</code></h3>
+<p><code>pages() -&gt; list[ExtensionPage]</code></p>
+<p>Return custom admin pages contributed by this extension.</p>
+<h3 id="setup"><code>setup</code></h3>
+<p><code>setup(dashboard: Any) -&gt; None</code></p>
+<p>Optional hook for permissions or other registration work.</p>
+<h3 id="tools"><code>tools</code></h3>
+<p><code>tools() -&gt; list[Tool]</code></p>
+<p>Return tools shown on the admin dashboard.</p>
+<h2 id="component_1"><code>Component</code></h2>
+<p><code>class Component(name: str, source: str | pathlib.Path) -&gt; None</code></p>
+<p>One <code>.vel</code> single-file component owned by an extension.</p>
+<h3 id="compile"><code>compile</code></h3>
+<p><code>compile() -&gt; str</code></p>
+<p>Compile the component to a JavaScript ES module (cached).</p>
+<h3 id="mount_point"><code>mount_point</code></h3>
+<p><code>mount_point(props: dict[str, typing.Any] | None = None, *, value: Any = None, body: str = ) -&gt; str</code></p>
+<p>Return the escaped mount element the browser bundle enhances.</p>
+<h3 id="render"><code>render</code></h3>
+<p><code>render(props: dict[str, typing.Any] | None = None) -&gt; str</code></p>
+<p>Render the component to HTML on the server (no browser script runs).</p>
+<h2 id="extension_distribution_prefix"><code>EXTENSION_DISTRIBUTION_PREFIX</code></h2>
+<p>Constant: <code>flaxon-admin-</code>.</p>
+<h2 id="extensionerror"><code>ExtensionError</code></h2>
+<p><code>class ExtensionError</code></p>
+<p>Raised when an admin extension cannot be loaded or compiled.</p>
+<h2 id="extensionpage"><code>ExtensionPage</code></h2>
+<p><code>class ExtensionPage(name: str, component: Component, *, label: str | None = None, url: str | None = None, permission: str = admin.view_dashboard, icon: str = fa-puzzle-piece, category: str = Extensions, description: str = , props: Any = None, methods: set[str] | None = None) -&gt; None</code></p>
+<p>A custom admin page rendered from a Teloce component.</p>
+<h3 id="bind_1"><code>bind</code></h3>
+<p><code>bind(dashboard: Any) -&gt; None</code></p>
+<p>Remember the dashboard used by :meth:<code>handler</code>.</p>
+<h3 id="build_props"><code>build_props</code></h3>
+<p><code>build_props(request: Any) -&gt; dict[str, typing.Any]</code></p>
+<p>Evaluate the page's props for <code>request</code> (sync or async callables).</p>
+<h3 id="handler"><code>handler</code></h3>
+<p><code>handler(request: Any) -&gt; Any</code></p>
+<p>Render the page through the dashboard's Jinax environment.</p>
+<h2 id="extensionregistry"><code>ExtensionRegistry</code></h2>
+<p><code>class ExtensionRegistry(dashboard: Any) -&gt; None</code></p>
+<p>Owns extension discovery, validation, compilation and asset serving.</p>
+<h3 id="asset_url"><code>asset_url</code></h3>
+<p><code>asset_url(name: str) -&gt; str</code></p>
+<p>Return the admin-relative URL of one compiled component.</p>
+<h3 id="build"><code>build</code></h3>
+<p><code>build() -&gt; None</code></p>
+<p>Compile every component once; fail early on a broken extension.</p>
+<h3 id="bundle"><code>bundle</code></h3>
+<p><code>bundle() -&gt; str</code></p>
+<p>Return the ES module that mounts every component on the page.</p>
+<h3 id="code"><code>code</code></h3>
+<p><code>code(name: str) -&gt; str</code></p>
+<p>Return the compiled JavaScript for a component.</p>
+<h3 id="component_2"><code>component</code></h3>
+<p><code>component(name: str) -&gt; Component</code></p>
+<p>Return a registered component by name.</p>
+<h3 id="load"><code>load</code></h3>
+<p><code>load(*, include: collections.abc.Iterable[AdminExtension] | None = None) -&gt; list[AdminExtension]</code></p>
+<p>Discover <code>flaxon-admin-*</code> entry points and register the results.</p>
+<h3 id="register"><code>register</code></h3>
+<p><code>register(extension: AdminExtension) -&gt; AdminExtension</code></p>
+<p>Bind and register one extension; contributions are added immediately.</p>
+<h2 id="telocecard"><code>TeloceCard</code></h2>
+<p><code>class TeloceCard(title: str, component: Component, *, calculate: Any, props: Any = None, **options: Any) -&gt; None</code></p>
+<p>A dashboard card whose markup is a Teloce component.</p>
+<h3 id="calculate"><code>calculate</code></h3>
+<p><code>calculate(request: Any = None, *, now: Any = None) -&gt; dict[str, typing.Any]</code></p>
+<p>Return the card data, awaiting the callable when needed.</p>
+<h3 id="render_1"><code>render</code></h3>
+<p><code>render(data: dict[str, typing.Any]) -&gt; str</code></p>
+<p>Render the component on the server and return its mount point.</p>
+<h2 id="telocefield"><code>TeloceField</code></h2>
+<p><code>class TeloceField(name: str, component: Component, *, props: dict[str, typing.Any] | None = None, fallback: str = text, fallback_choices: collections.abc.Iterable[tuple[typing.Any, str]] = (), **options: Any) -&gt; None</code></p>
+<p>A form field whose control is a Teloce component.</p>
+<h3 id="props_for"><code>props_for</code></h3>
+<p><code>props_for(value: Any = None) -&gt; dict[str, typing.Any]</code></p>
+<p>Return the props passed to the component for <code>value</code>.</p>
+<h3 id="schema_entry"><code>schema_entry</code></h3>
+<p><code>schema_entry() -&gt; dict[str, typing.Any]</code></p>
+<p>Expose the component and its static props to the field template.</p>
+<h2 id="tool"><code>Tool</code></h2>
+<p><code>class Tool(label: str, page: ExtensionPage, *, icon: str = fa-toolbox, description: str = , permission: str | None = None) -&gt; None</code></p>
+<p>A dashboard shortcut contributed by an extension.</p>
+<h2 id="load_extensions"><code>load_extensions</code></h2>
+<p><code>load_extensions(*, group: str = flaxon.admin, disabled: collections.abc.Iterable[str] = (), entry_points: Any = None) -&gt; list[AdminExtension]</code></p>
+<p>Load extensions from installed <code>flaxon-admin-*</code> distributions.</p></article>
+</main></div><div id="footer"></div></body></html>

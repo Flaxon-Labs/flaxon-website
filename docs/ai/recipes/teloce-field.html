@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Recipe: a Teloce admin field — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Recipe: a Teloce admin field — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Recipe: a Teloce admin field</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/ai/recipes/teloce-field.md">Framework source</a> · <a href="../../../content/framework/docs/ai/recipes/teloce-field.md" download>Markdown</a></p><h1 id="recipe-a-teloce-admin-field">Recipe: a Teloce admin field</h1>
+<p>A <code>TeloceField</code> is a normal validated <code>Field</code> with a <code>.vel</code> component and an
+HTML fallback. Users never need Node: Flaxon compiles the component with the
+bundled Teloce toolchain.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">Component</span><span class="p">,</span> <span class="n">TeloceField</span>
+
+<span class="n">RATING</span> <span class="o">=</span> <span class="s2">"""</span>
+<span class="s2">&lt;template&gt;</span>
+<span class="s2">  &lt;select :name="name"&gt;</span>
+<span class="s2">    &lt;option v-for="n in max" :value="n"&gt;{{ n }}&lt;/option&gt;</span>
+<span class="s2">  &lt;/select&gt;</span>
+<span class="s2">&lt;/template&gt;</span>
+<span class="s2">&lt;script lang="ts"&gt;</span>
+<span class="s2">export default { props: { name: String, max: { type: Number, default: 5 } } };</span>
+<span class="s2">&lt;/script&gt;</span>
+<span class="s2">"""</span>
+
+<span class="n">rating</span> <span class="o">=</span> <span class="n">TeloceField</span><span class="p">(</span>
+    <span class="s2">"score"</span><span class="p">,</span>
+    <span class="n">Component</span><span class="p">(</span><span class="s2">"rating"</span><span class="p">,</span> <span class="n">RATING</span><span class="p">),</span>
+    <span class="n">label</span><span class="o">=</span><span class="s2">"Score"</span><span class="p">,</span>
+    <span class="n">fallback</span><span class="o">=</span><span class="s2">"select"</span><span class="p">,</span>
+    <span class="n">fallback_choices</span><span class="o">=</span><span class="p">[(</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">))</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">)],</span>
+    <span class="n">props</span><span class="o">=</span><span class="p">{</span><span class="s2">"max"</span><span class="p">:</span> <span class="mi">5</span><span class="p">},</span>
+<span class="p">)</span>
+<span class="k">assert</span> <span class="n">rating</span><span class="o">.</span><span class="n">kind</span> <span class="o">==</span> <span class="s2">"teloce"</span>
+<span class="k">assert</span> <span class="n">rating</span><span class="o">.</span><span class="n">clean</span><span class="p">(</span><span class="s2">"4"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"4"</span>
+</code></pre></div>
+<p>The component compiles to browser JavaScript on demand; the fallback keeps the
+form usable without JavaScript and keeps server-side validation in Python.</p></article>
+</main></div><div id="footer"></div></body></html>

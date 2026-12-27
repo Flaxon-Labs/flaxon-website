@@ -49,7 +49,7 @@ Enter your own Admin username, email, and strong password when prompted. Passwor
 
 The `.python-version` file selects Python 3.12 on Render and allows its latest available security patch. Keep your local Python installation updated as well.
 
-The requirements install Flaxon 0.3.0 and Teloce-Py 0.3.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.
+The requirements install Flaxon 0.4.0 and Teloce-Py 0.4.0 from PyPI. No preview Git checkout is required. Upgrade the pins deliberately after running the tests.
 
 ## 2. Understand the SPA and API
 
@@ -151,7 +151,7 @@ You now have a complete SPA with a protected administration interface and a repr
 
 [Next lesson: Teloce and Flaxon API guide](12-teloce-flaxon-apis.html) · [Course contents](index.html)
 
-## Type checking with Flaxon 0.3.0
+## Type checking with Flaxon 0.4.0
 
 ```bash
 python management.py typecheck

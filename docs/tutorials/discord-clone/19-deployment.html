@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 19 — Deployment and hardening — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 19 — Deployment and hardening — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 19 — Deployment and hardening</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/19-deployment.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/19-deployment.md" download>Markdown</a></p><h1 id="lesson-19-deployment-and-hardening">Lesson 19 — Deployment and hardening</h1>
+<blockquote>
+<p><strong>Track position:</strong> the system works and is tested. Now ship it.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>The production topology: Postgres, Redis, N workers behind a reverse proxy, real
+secrets, and a hardening checklist you can actually walk.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>graph TD
+    CLIENT["Browser"] --&gt;|HTTPS / WSS| NGINX["Reverse proxy (nginx / Caddy)"]
+    NGINX --&gt;|"HTTP + Upgrade"| W1["Worker 1 :8001"]
+    NGINX --&gt;|"HTTP + Upgrade"| W2["Worker 2 :8002"]
+    NGINX --&gt;|"HTTP + Upgrade"| WN["Worker N :800N"]
+
+    W1 --&gt; PG[("PostgreSQL")]
+    W2 --&gt; PG
+    WN --&gt; PG
+
+    W1 &lt;--&gt;|Pub/Sub| RD{{"Redis"}}
+    W2 &lt;--&gt; RD
+    WN &lt;--&gt; RD
+
+    NGINX --&gt;|"/static"| FS["Static files"]
+    STAFF["Staff"] --&gt;|"/admin/"| NGINX
+</code></pre></div>
+<p>What each piece is responsible for:</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Owns</th>
+<th>Must not own</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reverse proxy</td>
+<td>TLS, <code>/static</code>, WebSocket upgrade, timeouts</td>
+<td>application state</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>request handling, one <code>ChannelHub</code></td>
+<td>durable state</td>
+</tr>
+<tr>
+<td>Postgres</td>
+<td>every durable row</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Redis</td>
+<td>cross-worker fan-out</td>
+<td>anything irreplaceable</td>
+</tr>
+<tr>
+<td><code>.env</code></td>
+<td>secrets</td>
+<td>anything committed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="step-1-settings-for-production">Step 1 — Settings for production</h2>
+<p><code>settings.py</code> already reads everything from the environment; production just
+supplies different values:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">env</span>
+
+<span class="n">DEBUG</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">bool</span><span class="p">(</span><span class="s2">"FLAXON_DEBUG"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">SECRET_KEY</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"FLAXON_SECRET_KEY"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">"dev-only-discord-secret-change-me-32ch"</span><span class="p">)</span>
+<span class="n">ALLOWED_HOSTS</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"FLAXON_ALLOWED_HOSTS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="p">[</span><span class="s2">"localhost"</span><span class="p">,</span> <span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="s2">"testserver"</span><span class="p">])</span>
+<span class="n">CSRF_TRUSTED_ORIGINS</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">list</span><span class="p">(</span><span class="s2">"FLAXON_CSRF_TRUSTED_ORIGINS"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="p">[])</span>
+<span class="n">DATABASE_URL</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="sa">f</span><span class="s2">"sqlite://</span><span class="si">{</span><span class="n">DATA_DIR</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="s1">'discord.sqlite3'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="n">REDIS_URL</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">str</span><span class="p">(</span><span class="s2">"REDIS_URL"</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+</code></pre></div>
+<p>Production <code>.env</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">FLAXON_DEBUG</span><span class="o">=</span><span class="nb">false</span>
+<span class="nv">FLAXON_SECRET_KEY</span><span class="o">=</span>&lt;python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import secrets;print(secrets.token_urlsafe(48))"</span>&gt;
+<span class="nv">FLAXON_ALLOWED_HOSTS</span><span class="o">=</span>chat.example.com
+<span class="nv">FLAXON_CSRF_TRUSTED_ORIGINS</span><span class="o">=</span>https://chat.example.com
+<span class="nv">DATABASE_URL</span><span class="o">=</span>postgres://discord:&lt;password&gt;@db-host:5432/discord
+<span class="nv">REDIS_URL</span><span class="o">=</span>redis://redis-host:6379/0
+</code></pre></div>
+<blockquote>
+<p><code>DEBUG=false</code> is not cosmetic. With debug on, errors render with context that
+includes settings — including the path to your database.</p>
+</blockquote>
+<h2 id="step-2-migrate-then-start-n-workers">Step 2 — Migrate, then start N workers</h2>
+<div class="highlight"><pre><span></span><code><span class="c1"># once, on deploy</span>
+python<span class="w"> </span>management.py<span class="w"> </span>migrate
+python<span class="w"> </span>management.py<span class="w"> </span>setup-admin
+
+<span class="c1"># N workers (systemd, supervisor, or your process manager)</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8001</span>
+python<span class="w"> </span>management.py<span class="w"> </span>runserver<span class="w"> </span>--host<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span>--port<span class="w"> </span><span class="m">8002</span>
+</code></pre></div>
+<p>Each worker constructs its own <code>AppContext</code>, therefore its own <code>ChannelHub</code>, and
+— because <code>REDIS_URL</code> is set — a <code>RedisBackedBroadcaster</code>. That is the only
+difference from development, and it is one line in <code>app.py</code>:</p>
+<div class="highlight"><pre><span></span><code>    <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">settings</span><span class="p">,</span> <span class="s2">"REDIS_URL"</span><span class="p">,</span> <span class="s2">""</span><span class="p">):</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">services.broadcaster</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedisBackedBroadcaster</span>
+
+        <span class="n">broadcaster</span> <span class="o">=</span> <span class="n">RedisBackedBroadcaster</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">REDIS_URL</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">services.broadcaster</span><span class="w"> </span><span class="kn">import</span> <span class="n">MemoryBroadcaster</span>
+
+        <span class="n">broadcaster</span> <span class="o">=</span> <span class="n">MemoryBroadcaster</span><span class="p">()</span>
+</code></pre></div>
+<h2 id="step-3-reverse-proxy">Step 3 — Reverse proxy</h2>
+<p>nginx, with the WebSocket upgrade that realtime needs:</p>
+<div class="highlight"><pre><span></span><code><span class="k">upstream</span><span class="w"> </span><span class="s">discord_clone</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">ip_hash</span><span class="p">;</span><span class="w">                     </span><span class="c1"># optional: not required, but friendlier</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">8001</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">127.0.0.1</span><span class="p">:</span><span class="mi">8002</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="w"> </span><span class="s">http2</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">chat.example.com</span><span class="p">;</span>
+
+<span class="w">    </span><span class="c1"># TLS certificates …</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/static/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">alias</span><span class="w"> </span><span class="s">/srv/discord_clone/static/</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">expires</span><span class="w"> </span><span class="s">30d</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/ws</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://discord_clone</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_http_version</span><span class="w"> </span><span class="mi">1</span><span class="s">.1</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Upgrade</span><span class="w"> </span><span class="nv">$http_upgrade</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Connection</span><span class="w"> </span><span class="s">"upgrade"</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_read_timeout</span><span class="w"> </span><span class="s">3600s</span><span class="p">;</span><span class="w">      </span><span class="c1"># long-lived socket</span>
+<span class="w">        </span><span class="kn">proxy_send_timeout</span><span class="w"> </span><span class="s">3600s</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://discord_clone</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">Host</span><span class="w"> </span><span class="nv">$host</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-For</span><span class="w"> </span><span class="nv">$proxy_add_x_forwarded_for</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_set_header</span><span class="w"> </span><span class="s">X-Forwarded-Proto</span><span class="w"> </span><span class="nv">$scheme</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Two details that bite:</p>
+<ul>
+<li><strong><code>proxy_read_timeout</code></strong> — the default (60s) closes idle WebSockets, and the
+  client silently stops receiving events until its 2s reconnect fires.</li>
+<li><strong><code>X-Forwarded-For</code></strong> — <code>_client_ip()</code> in <code>context.py</code> reads it, so without the
+  header every user shares the rate-limit bucket of the proxy. That turns a
+  per-user limiter into a global one.</li>
+</ul>
+<h2 id="step-4-hardening-checklist">Step 4 — Hardening checklist</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Item</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>FLAXON_DEBUG=false</code></td>
+<td>no settings in error pages</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Real <code>SECRET_KEY</code>, 32+ random chars</td>
+<td>it signs sessions <strong>and</strong> CSRF tokens</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ALLOWED_HOSTS</code> set to your domain</td>
+<td>Host-header attacks</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>CSRF_TRUSTED_ORIGINS</code> for the HTTPS origin</td>
+<td>CSRF rejects the otherwise-unknown referer</td>
+</tr>
+<tr>
+<td>5</td>
+<td>TLS everywhere (<code>wss://</code> follows)</td>
+<td>a <code>ws://</code> socket on an HTTPS page is blocked</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Postgres, not SQLite</td>
+<td>SQLite serialises writes; fine for one worker, fatal for several</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Redis reachable from every worker</td>
+<td>cross-worker fan-out</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>.env</code> outside the repo, <code>chmod 600</code></td>
+<td>no plaintext secrets in version control</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>/static</code> served by the proxy</td>
+<td>don't spend a worker on bytes</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Rotate bot tokens on staff change</td>
+<td>revocation is a row update, use it</td>
+</tr>
+</tbody>
+</table>
+<h2 id="step-5-operational-notes">Step 5 — Operational notes</h2>
+<p><strong>Retried deliveries need a scheduler.</strong> <code>retry_failed_deliveries()</code> exists but is
+not called automatically — wire it to a cron job or a background worker:</p>
+<div class="highlight"><pre><span></span><code>*/5<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span>*<span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/srv/discord_clone<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python<span class="w"> </span>-c<span class="w"> </span><span class="s2">"import asyncio; from services.bots import retry_failed_deliveries; print(len(asyncio.run(retry_failed_deliveries())))"</span>
+</code></pre></div>
+<p><strong>Rate limits are per worker.</strong> With N workers the effective limit is N×. If you
+need it exact, back the limiter with Redis — the interface is already isolated
+behind <code>ctx.guard</code>, so the swap is local.</p>
+<p><strong>Presence resets on deploy.</strong> It is in-memory by design (Lesson 10); clients
+re-attach on reconnect. Don't "fix" this by persisting it.</p>
+<p><strong>Backups are just Postgres.</strong> Nothing irreplaceable lives in Redis or in a
+worker. Losing Redis costs you live events for the duration; losing Postgres
+costs you data.</p>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>curl -I https://chat.example.com/</code></td>
+<td>200, TLS</td>
+</tr>
+<tr>
+<td><code>curl -I https://chat.example.com/api/nope</code></td>
+<td>404 JSON, not HTML</td>
+</tr>
+<tr>
+<td>Two browsers on different workers</td>
+<td>messages cross via Redis</td>
+</tr>
+<tr>
+<td>Idle socket for 10 minutes</td>
+<td>still connected (proxy timeout raised)</td>
+</tr>
+<tr>
+<td><code>SELECT count(*) FROM dc_bot_tokens WHERE revoked_at IS NULL</code></td>
+<td>only tokens you expect</td>
+</tr>
+<tr>
+<td>Grep the repo for <code>SECRET_KEY =</code></td>
+<td>only the <code>change-me</code> default</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Workers are disposable.</strong> All durable state is in Postgres; losing a worker
+  costs sockets, not data, so N can scale with traffic.</li>
+<li><strong>Redis is a fan-out channel, not a datastore.</strong> Losing it degrades realtime
+  and nothing else — and the hub re-subscribes with backoff when it returns.</li>
+<li><strong>One env var switches the topology.</strong> Dev and prod take the same code path with
+  different injected implementations, so "works on my machine" carries further.</li>
+<li><strong>The checklist is short on purpose.</strong> Controls that live in code (CSRF,
+  authorization, hashing) are already tested by Lesson 16; deployment config is
+  only what code cannot guarantee.</li>
+</ul>
+<h2 id="what-you-built">What you built</h2>
+<p>Nineteen lessons, from <code>flaxon new</code> to a multi-worker, bot-extensible, realtime
+chat system:</p>
+<div class="highlight"><pre><span></span><code>graph LR
+    L3["Data model"] --&gt; L6["Authorization"]
+    L6 --&gt; L7["Messages"]
+    L7 --&gt; L8["Bots"]
+    L8 --&gt; L9["Events"]
+    L9 --&gt; L10["Realtime"]
+    L10 --&gt; L11["Multi-worker"]
+    L11 --&gt; L18["Tests"]
+    L18 --&gt; L19["Deploy"]
+</code></pre></div>
+<p>The two ideas worth carrying into your next system:</p>
+<ol>
+<li><strong>The live layer is a projection, not a source of truth.</strong> Persist first,
+   broadcast second, and every failure mode becomes recoverable.</li>
+<li><strong>Extensibility through data, not code.</strong> Bots are rows plus handlers you
+   ship. That one constraint is what makes the platform safe to expose.</li>
+</ol></article>
+</main></div><div id="footer"></div></body></html>

@@ -12,7 +12,7 @@
 <a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
 <div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
 <nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>WebSockets</span></nav>
-<article class="doc-content"><p class="doc-version-note">Flaxon 0.3.0 and Teloce-Py 0.3.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/d1b811fa604fb91aa3bddbef11b0513008022e00/docs/guides/websockets.md">Framework source</a> · <a href="../../content/framework/docs/guides/websockets.md" download>Markdown</a></p><h1 id="websockets">WebSockets</h1>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/guides/websockets.md">Framework source</a> · <a href="../../content/framework/docs/guides/websockets.md" download>Markdown</a></p><h1 id="websockets">WebSockets</h1>
 <h2 id="overview">Overview</h2>
 <p>Flaxon provides built-in WebSocket support with:</p>
 <ul>
@@ -440,5 +440,85 @@
 authorization and privileged operations on the server; components call those
 endpoints and present their results. Follow the <a href="../fullstack/index.html">full-stack lessons</a>
 and <a href="../api/teloce.html">Teloce integration reference</a> to connect this capability
-to pages, components and application modules.</p></article>
+to pages, components and application modules.</p>
+<h2 id="production-checklist">Production checklist</h2>
+<p><strong>Install a WebSocket implementation.</strong> Plain Uvicorn cannot serve WebSockets: every handshake gets
+HTTP 404. <code>pip install "flaxon[standard]"</code> includes <code>websockets</code>; with your own requirements, add
+<code>websockets</code> or use <code>uvicorn[standard]</code>.</p>
+<p><strong>Check the Origin if sockets use cookies or sessions.</strong> Browsers do not apply the same-origin policy
+to WebSockets, so any web page can open a socket to your server with the visitor's cookies attached
+(cross-site WebSocket hijacking).</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.websocket</span><span class="w"> </span><span class="kn">import</span> <span class="n">WebSocketOriginMiddleware</span>
+
+<span class="n">app</span><span class="o">.</span><span class="n">add_middleware</span><span class="p">(</span><span class="n">WebSocketOriginMiddleware</span><span class="p">,</span> <span class="n">allowed_origins</span><span class="o">=</span><span class="p">[</span><span class="s2">"https://app.example.com"</span><span class="p">])</span>
+</code></pre></div>
+<p>Pages served from your own host are allowed automatically, <code>allow_missing_origin</code> (default <code>True</code>)
+admits non-browser clients that send no <code>Origin</code>, and a refused handshake gets HTTP 403. Pair it
+with <code>TrustedHostsMiddleware</code>.</p>
+<p><strong>Tokens expire.</strong> <code>WebSocketAuth</code> rejects expired tokens, tokens without a numeric <code>exp</code>, and
+tokens with a bad signature. Browsers cannot set headers on a WebSocket, so a <code>?token=</code> query
+parameter is accepted by default; URLs end up in logs, so keep those tokens short-lived or pass
+<code>allow_query_token=False</code> if your clients can send an <code>Authorization</code> header.</p>
+<p><strong>Know the close codes.</strong> Clients can react to why a connection ended:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1003</td>
+<td>Binary frame where text was expected</td>
+</tr>
+<tr>
+<td>1007</td>
+<td>Invalid JSON</td>
+</tr>
+<tr>
+<td>1008</td>
+<td>Origin not allowed (sent before the handshake, so the client sees HTTP 403)</td>
+</tr>
+<tr>
+<td>1011</td>
+<td>Unhandled error in your handler (logged server-side, details never sent)</td>
+</tr>
+<tr>
+<td>1013</td>
+<td>Too slow to keep up (dropped from a broadcast)</td>
+</tr>
+<tr>
+<td>4000 + HTTP status</td>
+<td>An <code>HTTPException</code> raised in the handler: 4401 unauthorized, 4403 forbidden</td>
+</tr>
+<tr>
+<td>4408</td>
+<td>Heartbeat timeout</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Broadcasts are isolated.</strong> A dead or slow client never affects the others: sends run
+concurrently, a client that fails or takes longer than <code>send_timeout</code> (default 10 s) is dropped, and
+connections are always removed from the manager and its rooms when a handler ends, however it ends.</p>
+<p><strong>Limit connections.</strong> <code>app.websocket_manager.max_connections = 10_000</code> refuses new handshakes when
+full. Message size and protocol pings are server settings, for example
+<code>uvicorn --ws-max-size 1048576 --ws-ping-interval 20 --ws-ping-timeout 20</code>. Behind nginx, forward the
+<code>Upgrade</code> and <code>Connection</code> headers and raise <code>proxy_read_timeout</code>.</p>
+<p><strong>Several workers need a broadcaster.</strong> Each process has its own connections. Configure Redis once at
+startup so rooms span workers:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.websocket.redis_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">RedisBroadcaster</span>
+
+<span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">websocket_manager</span><span class="o">.</span><span class="n">configure_broadcaster</span><span class="p">(</span><span class="n">RedisBroadcaster</span><span class="p">(</span><span class="s2">"redis://localhost:6379/0"</span><span class="p">))</span>
+</code></pre></div>
+<p>Local clients get a message immediately and other workers deliver it to theirs, once. Rooms joined
+later are subscribed automatically, a lost Redis connection is re-established with backoff, and an
+outage never crashes the sender. Delivery is at-most-once: messages sent while Redis is unreachable
+are not replayed. Channels are prefixed with <code>flaxon:ws:</code> (change it with <code>prefix=</code>). Deploy all
+workers together when upgrading, because messages now carry an origin marker.</p>
+<p><strong>Shutdown is graceful.</strong> On shutdown every open connection is closed with 1001 so clients can
+reconnect, and broadcaster resources are released.</p>
+<p><strong>Heartbeats.</strong> <code>Heartbeat</code> sends the text <code>"ping"</code> and expects the text <code>"pong"</code>; replies are recorded
+for you and never reach your <code>receive</code> loop. Clients should answer pings and treat close code 4408 as
+a reason to reconnect.</p></article>
 </main></div><div id="footer"></div></body></html>

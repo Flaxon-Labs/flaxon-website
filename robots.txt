@@ -8,7 +8,7 @@ Disallow: /private/
 Disallow: /api/
 
 # Sitemap location
-Sitemap: https://flaxon.dev/sitemap.xml
+Sitemap: https://flaxon-website.vercel.app/sitemap.xml
 
 # Crawl delay (optional)
 Crawl-delay: 1

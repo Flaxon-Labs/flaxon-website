@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Recipe: a declarative admin resource — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Recipe: a declarative admin resource — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Recipe: a declarative admin resource</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/ai/recipes/admin-resource.md">Framework source</a> · <a href="../../../content/framework/docs/ai/recipes/admin-resource.md" download>Markdown</a></p><h1 id="recipe-a-declarative-admin-resource">Recipe: a declarative admin resource</h1>
+<p>Turn a model into a full admin in a few lines with a <code>Resource</code> subclass and
+<code>Field</code> declarations, then register it on the dashboard.</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClassVar</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">Model</span><span class="p">,</span> <span class="n">fields</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin.resources</span><span class="w"> </span><span class="kn">import</span> <span class="n">Field</span><span class="p">,</span> <span class="n">Resource</span><span class="p">,</span> <span class="n">Text</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Book</span><span class="p">(</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">title</span> <span class="o">=</span> <span class="n">fields</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">120</span><span class="p">)</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+        <span class="n">app</span> <span class="o">=</span> <span class="s2">"recipes"</span>
+        <span class="n">table</span> <span class="o">=</span> <span class="s2">"recipe_book"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">BookResource</span><span class="p">(</span><span class="n">Resource</span><span class="p">):</span>
+    <span class="n">model</span> <span class="o">=</span> <span class="n">Book</span>
+    <span class="n">fields</span><span class="p">:</span> <span class="n">ClassVar</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="n">Field</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Text</span><span class="p">(</span><span class="s2">"title"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">searchable</span><span class="p">()</span><span class="o">.</span><span class="n">sortable</span><span class="p">(),</span>
+    <span class="p">]</span>
+</code></pre></div>
+<p>The legacy registration API stays valid; the new API is additive. Wire the
+resource into a dashboard with an explicit include:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">flaxon</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flaxon</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flaxon.admin</span><span class="w"> </span><span class="kn">import</span> <span class="n">AdminConfig</span><span class="p">,</span> <span class="n">AdminDashboard</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flaxon</span><span class="p">(</span><span class="s2">"admin-recipe"</span><span class="p">)</span>
+<span class="n">dashboard</span> <span class="o">=</span> <span class="n">AdminDashboard</span><span class="p">(</span>
+    <span class="n">app</span><span class="p">,</span>
+    <span class="n">config</span><span class="o">=</span><span class="n">AdminConfig</span><span class="p">(),</span>
+    <span class="n">store</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">users</span><span class="o">=</span><span class="p">[{</span><span class="s2">"username"</span><span class="p">:</span> <span class="s2">"admin"</span><span class="p">,</span> <span class="s2">"password"</span><span class="p">:</span> <span class="s2">"Admin123!"</span><span class="p">,</span> <span class="s2">"permissions"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"admin.superuser"</span><span class="p">]}],</span>
+    <span class="n">upload_dir</span><span class="o">=</span><span class="s2">"/tmp/flaxon-admin-recipe-uploads"</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="n">dashboard</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">BookResource</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">any</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">get_name</span><span class="p">()</span> <span class="o">==</span> <span class="s2">"book"</span> <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">dashboard</span><span class="o">.</span><span class="n">registry</span><span class="o">.</span><span class="n">get_all</span><span class="p">())</span>
+</code></pre></div></article>
+</main></div><div id="footer"></div></body></html>

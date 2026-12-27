@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 9 — Bot events: subscriptions, idempotency, retries — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 9 — Bot events: subscriptions, idempotency, retries — Flaxon Docs</title>
+<link rel="icon" href="../../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../../assets/css/style.css"><link rel="stylesheet" href="../../../assets/css/docs.css">
+<script src="../../../assets/js/dark-mode.js"></script>
+<script defer src="../../../assets/js/site-shell.js"></script>
+<script defer src="../../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Lesson 9 — Bot events: subscriptions, idempotency, retries</span></nav>
+<article class="doc-content"><p class="doc-version-note">Flaxon 0.4.0 and Teloce-Py 0.4.0 are available on PyPI. Release instructions are maintained on this site; source links identify the framework snapshot. <a href="../../guides/latest-upgrade.html">Check version and upgrade guidance</a>.</p><p class="doc-source"><a href="https://github.com/aldanedev-create/flaxon/blob/8555c0d3d163239ad921b5655bb8469fc525b644/docs/tutorials/discord-clone/09-bot-events.md">Framework source</a> · <a href="../../../content/framework/docs/tutorials/discord-clone/09-bot-events.md" download>Markdown</a></p><h1 id="lesson-9-bot-events-subscriptions-idempotency-retries">Lesson 9 — Bot events: subscriptions, idempotency, retries</h1>
+<blockquote>
+<p><strong>Track position:</strong> bots answer <code>/ping</code> when invoked. Now they should react on
+their own, when something happens in a channel.</p>
+</blockquote>
+<h2 id="goal">Goal</h2>
+<p>An event dispatcher: bots subscribe to <code>message.create</code>, and every dispatch is
+<strong>idempotent per (bot, key)</strong> and <strong>retried with backoff</strong> — the same contract a
+real webhook system has to honour.</p>
+<h2 id="system-design">System design</h2>
+<div class="highlight"><pre><span></span><code>sequenceDiagram
+    participant U as User
+    participant M as modules/messages
+    participant D as dispatch_message_event
+    participant DB as Database
+    participant H as Event handler
+    participant B as Bot reply
+
+    U-&gt;&gt;M: POST /api/channels/{id}/messages
+    M-&gt;&gt;DB: INSERT Message (id=77)
+    M-&gt;&gt;D: dispatch_message_event(msg, server_id)
+    D-&gt;&gt;DB: EventDelivery exists for (bot, "msg:77")?
+    alt already delivered
+        DB--&gt;&gt;D: yes → no-op, return []
+    else first time
+        D-&gt;&gt;DB: INSERT EventDelivery(status=pending, key="msg:77")
+        D-&gt;&gt;H: on_message(payload)
+        H-&gt;&gt;B: post_message("Hello ...")
+        B-&gt;&gt;DB: INSERT Message(type=BOT)
+        D-&gt;&gt;DB: UPDATE EventDelivery(status=delivered)
+    end
+    D--&gt;&gt;M: produced messages
+    M--&gt;&gt;U: { message, bot_messages: [...] }
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>stateDiagram-v2
+    [*] --&gt; pending: deliver_event()
+    pending --&gt; delivered: all handlers succeeded
+    pending --&gt; failed: a handler raised
+    failed --&gt; pending: retry_failed_deliveries() (attempt &lt; 5)
+    failed --&gt; [*]: attempt_count &gt;= MAX_DELIVERY_ATTEMPTS
+    delivered --&gt; [*]
+</code></pre></div>
+<p>The idempotency key is <code>f"msg:{message.id}"</code>. Because the message id is
+allocated <em>before</em> dispatch, a retry can never re-run the handler for the same
+message — the second call finds the <code>delivered</code> row and returns immediately.</p>
+<h2 id="step-1-extend-servicesbotspy">Step 1 — Extend <code>services/bots.py</code></h2>
+<p>The imports and registries at the top of the file:</p>
+<div class="highlight"><pre><span></span><code><span class="sd">"""Bot platform: safe, in-process command and event execution."""</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">Bot</span><span class="p">,</span>
+    <span class="n">BotMembership</span><span class="p">,</span>
+    <span class="n">CommandInvocation</span><span class="p">,</span>
+    <span class="n">EventDelivery</span><span class="p">,</span>
+    <span class="n">EventSubscription</span><span class="p">,</span>
+    <span class="n">Message</span><span class="p">,</span>
+    <span class="n">SlashCommand</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">services.messages</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_message</span>
+
+<span class="n">MAX_DELIVERY_ATTEMPTS</span> <span class="o">=</span> <span class="mi">5</span>
+
+<span class="n">COMMAND_HANDLERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">callable</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+<span class="n">EVENT_HANDLERS</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">callable</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">command</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+        <span class="n">COMMAND_HANDLERS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">fn</span>
+        <span class="k">return</span> <span class="n">fn</span>
+    <span class="k">return</span> <span class="n">decorator</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">event_handler</span><span class="p">(</span><span class="n">event_type</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decorator</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+        <span class="n">EVENT_HANDLERS</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">event_type</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">fn</span>
+    <span class="k">return</span> <span class="n">decorator</span>
+</code></pre></div>
+<p>A <code>BotContext</code> gives handlers a narrow, safe API — they can post messages, and
+nothing else:</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">BotContext</span><span class="p">:</span>
+    <span class="n">bot</span><span class="p">:</span> <span class="n">Bot</span>
+    <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">channel_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">user_id</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">produced</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">post_message</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">content</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Message</span><span class="p">:</span>
+        <span class="n">message</span> <span class="o">=</span> <span class="k">await</span> <span class="n">create_message</span><span class="p">(</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">channel_id</span><span class="p">,</span>
+            <span class="n">author_bot_id</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">bot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+            <span class="n">content</span><span class="o">=</span><span class="n">content</span><span class="p">,</span>
+            <span class="n">message_type</span><span class="o">=</span><span class="n">Message</span><span class="o">.</span><span class="n">TYPE_BOT</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">produced</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">message</span>
+
+
+<span class="nd">@event_handler</span><span class="p">(</span><span class="s2">"message.create"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">on_message</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">BotContext</span><span class="p">,</span> <span class="n">payload</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">content</span> <span class="o">=</span> <span class="p">(</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"content"</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">if</span> <span class="s2">"!hello"</span> <span class="ow">in</span> <span class="n">content</span> <span class="ow">or</span> <span class="n">ctx</span><span class="o">.</span><span class="n">bot</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">content</span><span class="p">:</span>
+        <span class="n">author_id</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author_id"</span><span class="p">)</span>
+        <span class="k">await</span> <span class="n">ctx</span><span class="o">.</span><span class="n">post_message</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Hello &lt;@</span><span class="si">{</span><span class="n">author_id</span><span class="si">}</span><span class="s2">&gt;! I'm </span><span class="si">{</span><span class="n">ctx</span><span class="o">.</span><span class="n">bot</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">. Try /ping."</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="step-2-delivery-with-idempotency-and-retry">Step 2 — Delivery with idempotency and retry</h2>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">attempt_delivery</span><span class="p">(</span><span class="n">bot</span><span class="p">:</span> <span class="n">Bot</span><span class="p">,</span> <span class="n">delivery</span><span class="p">:</span> <span class="n">EventDelivery</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">EventDelivery</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]]:</span>
+    <span class="n">handlers</span> <span class="o">=</span> <span class="n">EVENT_HANDLERS</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">delivery</span><span class="o">.</span><span class="n">event_type</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="n">ctx</span> <span class="o">=</span> <span class="n">BotContext</span><span class="p">(</span>
+        <span class="n">bot</span><span class="o">=</span><span class="n">bot</span><span class="p">,</span>
+        <span class="n">server_id</span><span class="o">=</span><span class="n">delivery</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"server_id"</span><span class="p">),</span>
+        <span class="n">channel_id</span><span class="o">=</span><span class="n">delivery</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"channel_id"</span><span class="p">),</span>
+        <span class="n">user_id</span><span class="o">=</span><span class="n">delivery</span><span class="o">.</span><span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"author_id"</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="n">delivery</span><span class="o">.</span><span class="n">attempt_count</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">handler</span> <span class="ow">in</span> <span class="n">handlers</span><span class="p">:</span>
+            <span class="k">await</span> <span class="n">handler</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">delivery</span><span class="o">.</span><span class="n">payload</span><span class="p">)</span>
+        <span class="n">delivery</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">STATUS_DELIVERED</span>
+        <span class="n">delivery</span><span class="o">.</span><span class="n">delivered_at</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span>
+        <span class="n">delivery</span><span class="o">.</span><span class="n">last_error</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="n">delivery</span><span class="o">.</span><span class="n">status</span> <span class="o">=</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">STATUS_FAILED</span>
+        <span class="n">delivery</span><span class="o">.</span><span class="n">last_error</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">exc</span><span class="p">)[:</span><span class="mi">500</span><span class="p">]</span>
+    <span class="k">await</span> <span class="n">delivery</span><span class="o">.</span><span class="n">save</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">delivery</span><span class="p">,</span> <span class="n">ctx</span><span class="o">.</span><span class="n">produced</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">deliver_event</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">event_type</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">EventDelivery</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]]:</span>
+    <span class="n">existing</span> <span class="o">=</span> <span class="k">await</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span>
+        <span class="n">bot_id</span><span class="o">=</span><span class="n">bot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="o">=</span><span class="n">idempotency_key</span><span class="p">,</span> <span class="n">status</span><span class="o">=</span><span class="n">EventDelivery</span><span class="o">.</span><span class="n">STATUS_DELIVERED</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">existing</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">existing</span><span class="p">,</span> <span class="p">[]</span>                       <span class="c1"># already delivered: no-op</span>
+    <span class="n">subscription</span> <span class="o">=</span> <span class="k">await</span> <span class="n">EventSubscription</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span>
+        <span class="n">bot_id</span><span class="o">=</span><span class="n">bot</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="n">event_type</span><span class="o">=</span><span class="n">event_type</span><span class="p">,</span> <span class="n">is_enabled</span><span class="o">=</span><span class="kc">True</span>
+    <span class="p">)</span>
+    <span class="n">delivery</span> <span class="o">=</span> <span class="k">await</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">create</span><span class="p">(</span>
+        <span class="n">bot</span><span class="o">=</span><span class="n">bot</span><span class="p">,</span>
+        <span class="n">subscription</span><span class="o">=</span><span class="n">subscription</span><span class="p">,</span>
+        <span class="n">event_type</span><span class="o">=</span><span class="n">event_type</span><span class="p">,</span>
+        <span class="n">idempotency_key</span><span class="o">=</span><span class="n">idempotency_key</span><span class="p">,</span>
+        <span class="n">payload</span><span class="o">=</span><span class="n">payload</span><span class="p">,</span>
+        <span class="n">status</span><span class="o">=</span><span class="n">EventDelivery</span><span class="o">.</span><span class="n">STATUS_PENDING</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">attempt_delivery</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">delivery</span><span class="p">)</span>
+
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">retry_failed_deliveries</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">EventDelivery</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]]]:</span>
+    <span class="n">failed</span> <span class="o">=</span> <span class="k">await</span> <span class="n">EventDelivery</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="n">EventDelivery</span><span class="o">.</span><span class="n">STATUS_FAILED</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="n">results</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">delivery</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">delivery</span><span class="o">.</span><span class="n">attempt_count</span> <span class="o">&gt;=</span> <span class="n">MAX_DELIVERY_ATTEMPTS</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="mi">2</span> <span class="o">**</span> <span class="n">delivery</span><span class="o">.</span><span class="n">attempt_count</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>   <span class="c1"># exponential backoff</span>
+        <span class="n">bot</span> <span class="o">=</span> <span class="k">await</span> <span class="n">Bot</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="n">delivery</span><span class="o">.</span><span class="n">bot_id</span><span class="p">)</span>
+        <span class="n">results</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="k">await</span> <span class="n">attempt_delivery</span><span class="p">(</span><span class="n">bot</span><span class="p">,</span> <span class="n">delivery</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">results</span>
+</code></pre></div>
+<h2 id="step-3-fan-out-from-message-creation">Step 3 — Fan out from message creation</h2>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">dispatch_message_event</span><span class="p">(</span><span class="n">message</span><span class="p">:</span> <span class="n">Message</span><span class="p">,</span> <span class="n">server_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">hub</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]:</span>
+    <span class="n">payload</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"server_id"</span><span class="p">:</span> <span class="n">server_id</span><span class="p">,</span>
+        <span class="s2">"channel_id"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">channel_id</span><span class="p">,</span>
+        <span class="s2">"author_id"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">author_id</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">content</span><span class="p">,</span>
+        <span class="s2">"message_id"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">produced</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">Message</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">subscriptions</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="k">await</span> <span class="n">EventSubscription</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">event_type</span><span class="o">=</span><span class="s2">"message.create"</span><span class="p">,</span> <span class="n">is_enabled</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">prefetch_related</span><span class="p">(</span><span class="s2">"bot"</span><span class="p">)</span>
+        <span class="o">.</span><span class="n">all</span><span class="p">()</span>
+    <span class="p">)</span>
+    <span class="k">for</span> <span class="n">sub</span> <span class="ow">in</span> <span class="n">subscriptions</span><span class="p">:</span>
+        <span class="n">bot</span> <span class="o">=</span> <span class="n">sub</span><span class="o">.</span><span class="n">bot</span>
+        <span class="n">membership</span> <span class="o">=</span> <span class="k">await</span> <span class="n">BotMembership</span><span class="o">.</span><span class="n">get_or_none</span><span class="p">(</span><span class="n">server_id</span><span class="o">=</span><span class="n">server_id</span><span class="p">,</span> <span class="n">bot_id</span><span class="o">=</span><span class="n">bot</span><span class="o">.</span><span class="n">id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">membership</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">continue</span>                              <span class="c1"># not installed here → no event</span>
+        <span class="n">_delivery</span><span class="p">,</span> <span class="n">messages</span> <span class="o">=</span> <span class="k">await</span> <span class="n">deliver_event</span><span class="p">(</span>
+            <span class="n">bot</span><span class="p">,</span> <span class="s2">"message.create"</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">idempotency_key</span><span class="o">=</span><span class="sa">f</span><span class="s2">"msg:</span><span class="si">{</span><span class="n">message</span><span class="o">.</span><span class="n">id</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
+        <span class="n">produced</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">messages</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">produced</span>
+</code></pre></div>
+<p>Wire it into the message route from Lesson 7 — append inside <code>create()</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">services.bots</span><span class="w"> </span><span class="kn">import</span> <span class="n">dispatch_message_event</span>
+
+    <span class="n">produced</span> <span class="o">=</span> <span class="k">await</span> <span class="n">dispatch_message_event</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">server_id</span><span class="p">,</span> <span class="n">hub</span><span class="o">=</span><span class="n">ctx</span><span class="o">.</span><span class="n">hub</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="o">.</span><span class="n">to_public</span><span class="p">(),</span> <span class="s2">"bot_messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">m</span><span class="o">.</span><span class="n">to_public</span><span class="p">()</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">produced</span><span class="p">]}</span>
+</code></pre></div>
+<p>Bot replies are <strong>ordinary message rows</strong>, so they appear in history, survive a
+reconnect, and need no special rendering.</p>
+<h2 id="verify">Verify</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Send a message mentioning the bot</td>
+<td>200, <code>bot_messages</code> contains the reply</td>
+</tr>
+<tr>
+<td>Send the same content again</td>
+<td><strong>exactly 2</strong> <code>EventDelivery</code> rows, not 4</td>
+</tr>
+<tr>
+<td>Query <code>EventDelivery</code> by <code>idempotency_key="msg:&lt;id&gt;"</code></td>
+<td>1 row, <code>status=delivered</code></td>
+</tr>
+<tr>
+<td>Bot not a member of the server</td>
+<td>no delivery row at all</td>
+</tr>
+<tr>
+<td>Handler raises</td>
+<td><code>status=failed</code>, <code>last_error</code> set, request still 200</td>
+</tr>
+</tbody>
+</table>
+<h2 id="why-this-way">Why this way</h2>
+<ul>
+<li><strong>Idempotency is a database constraint, not a flag.</strong> A retry cannot double-post
+  even if two workers dispatch concurrently, because the key lookup happens in
+  the same transaction boundary as the insert.</li>
+<li><strong>Failures are rows.</strong> <code>EventDelivery.attempt_count</code> / <code>last_error</code> make
+  "why didn't the bot reply?" answerable without logs archaeology.</li>
+<li><strong>Handlers are <code>async</code> functions you ship.</strong> No <code>eval</code>, no user code, no plugin
+  sandbox — this is the line between a bot platform and an RCE.</li>
+<li><strong>Delivery is fan-out by membership</strong>, so a bot in server A never sees traffic
+  from server B.</li>
+</ul>
+<h2 id="next">Next</h2>
+<p><a href="10-realtime-hub.html">Lesson 10 — Realtime hub and WebSockets</a>.</p></article>
+</main></div><div id="footer"></div></body></html>

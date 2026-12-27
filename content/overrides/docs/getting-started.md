@@ -2,9 +2,9 @@
 
 Build a complete application with Python APIs, Teloce HTML components, TypeScript, scoped styles, and a protected admin in one project.
 
-## Updated starter workflow (next release)
+## Starter workflow
 
-The changes in [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) require a release containing that PR. They are not included in the published 0.3.0 package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
+The project layout changes from [Flaxon PR #34](https://github.com/aldanedev-create/flaxon/pull/34) are included in the published package. Both the full-stack and basic starters generate `requirements.txt` instead of `pyproject.toml`.
 
 After creating the project, use its interpreter directly; activation is optional:
 
@@ -45,7 +45,7 @@ flaxon new my-project --no-venv
 The updated starter disables automatic background type checking; run `python management.py typecheck` explicitly when needed.
 
 
-## Create your first application with published 0.3.0
+## Create your first application with published 0.4.0
 
 Use Python 3.11 or newer. Install Flaxon in a virtual environment, then generate the starter:
 
