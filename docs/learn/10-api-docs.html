@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 10: Try your API at /docs — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 10: Try your API at /docs — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 10: Try your API at /docs</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="10-api-docs.md">Copy as Markdown</button><a href="10-api-docs.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/10-api-docs.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/10-api-docs.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-10-try-your-api-at-docs">Lesson 10: Try your API at /docs</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A page that lists your routes and lets you send requests.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>API</strong>: the addresses a program can call.</li>
+<li><strong>OpenAPI</strong>: a standard description of an API. <code>/docs</code> is drawn from it.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon, JSONResponse
+from flaxon.validation import Schema, StrField
+
+app = Flaxon("tasks", openapi=True)
+
+
+class NewTask(Schema):
+    title = StrField(required=True, min_length=1, max_length=50)
+
+
+@app.post("/tasks")
+async def create_task(data: NewTask):
+    return JSONResponse({"title": data.title}, status_code=201)
+</code></pre>
+<p>Only <code>openapi=True</code> is new.</p>
+<h2 id="run-it">Run it</h2>
+<p>Start the server from the folder that holds <code>app.py</code>:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open these addresses at <code>http://127.0.0.1:8000</code>. The status code and reply should match:</p>
+<pre><code class="language-text">POST /tasks -&gt; 201 {"title":"Buy milk"}
+GET /openapi.json -&gt; 200
+GET /docs -&gt; 200
+</code></pre>
+<p>Then open <code>http://127.0.0.1:8000/docs</code>. Click <strong>POST /tasks</strong>, <strong>Try it out</strong>, type a title and click <strong>Execute</strong>.</p>
+<p><img alt="The /docs page listing the routes" src="../../assets/images/learn/docs-page.png"/></p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>/docs</code> shows 404.</strong> Check that the app has <code>openapi=True</code>.</li>
+<li><strong>The page is blank.</strong> Reload, and look at the terminal for errors.</li>
+<li><strong>Your new route is missing.</strong> Save the file. <code>--reload</code> restarts the server.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add a <code>GET /tasks</code> route and find it on <code>/docs</code>.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">@app.get("/tasks")
+async def list_tasks():
+    return {"items": []}
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p><code>/docs</code> is the quickest way to try your app.</p><p><button class="lesson-done" data-lesson="10-api-docs" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-10.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="09-validation.html"><span>Previous</span>Lesson 9: Check the input</a><a class="next" href="11-new-project.html"><span>Next</span>Lesson 11: Create a real project</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/10-api-docs.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/10-api-docs.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

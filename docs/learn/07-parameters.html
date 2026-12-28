@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 7: Parts of an address: parameters and query strings — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 7: Parts of an address: parameters and query strings — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 7: Parts of an address: parameters and query strings</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="07-parameters.md">Copy as Markdown</button><a href="07-parameters.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/07-parameters.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/07-parameters.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-7-parts-of-an-address-parameters-and-query-strings">Lesson 7: Parts of an address: parameters and query strings</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Routes that read values from the address.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Path parameter</strong>: a changing part of the address, such as the <code>7</code> in <code>/tasks/7</code>.</li>
+<li><strong>Query string</strong>: extra values after <code>?</code>, such as <code>?name=Ana</code>.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon, Request
+
+app = Flaxon("tasks")
+
+
+@app.get("/tasks/&lt;int:task_id&gt;")
+async def one_task(task_id: int):
+    return {"id": task_id}
+
+
+@app.get("/hello")
+async def hello(request: Request):
+    return {"hello": request.query.get("name", "friend")}
+
+
+@app.get("/pages")
+async def pages(page: int = 1):
+    return {"page": page}
+</code></pre>
+<p><code>&lt;int:task_id&gt;</code> accepts whole numbers only. <code>page: int = 1</code> reads <code>?page=</code> and uses <code>1</code> when it is missing.</p>
+<h2 id="run-it">Run it</h2>
+<p>Start the server from the folder that holds <code>app.py</code>:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open these addresses at <code>http://127.0.0.1:8000</code>. The status code and reply should match:</p>
+<pre><code class="language-text">GET /tasks/7 -&gt; 200 {"id":7}
+GET /tasks/abc -&gt; 404 {"error":{"code":"FX-HTTP-404","message":"Not found"}}
+GET /hello?name=Ana -&gt; 200 {"hello":"Ana"}
+GET /pages -&gt; 200 {"page":1}
+GET /pages?page=two -&gt; 422 {"error":{"code":"FX-VAL-001","message":"Request validation failed.","fields":{"page":["Invalid value for query parameter 'page'."]}}}
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>404</code> for <code>/tasks/abc</code>.</strong> <code>&lt;int:...&gt;</code> matches numbers only.</li>
+<li><strong><code>422</code> for <code>?page=two</code>.</strong> <code>page</code> must be a number.</li>
+<li><strong>The function complains about an argument.</strong> The name in <code>&lt;...&gt;</code> must match the argument name.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add <code>/square/&lt;int:n&gt;</code> that returns <code>n</code> times <code>n</code>.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">@app.get("/square/&lt;int:n&gt;")
+async def square(n: int):
+    return {"result": n * n}
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Path parameters identify one thing. Query strings adjust what you get.</p><p><button class="lesson-done" data-lesson="07-parameters" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-07.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="06-first-route.html"><span>Previous</span>Lesson 6: Your first route</a><a class="next" href="08-responses.html"><span>Next</span>Lesson 8: Status codes and errors</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/07-parameters.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/07-parameters.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

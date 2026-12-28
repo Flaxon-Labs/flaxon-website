@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 6: Your first route — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 6: Your first route — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 6: Your first route</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="06-first-route.md">Copy as Markdown</button><a href="06-first-route.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/06-first-route.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/06-first-route.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-6-your-first-route">Lesson 6: Your first route</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A web app with one page that answers with JSON.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>App</strong>: the object that receives requests.</li>
+<li><strong>Route</strong>: the link between an address and a function.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon
+
+app = Flaxon("tasks")
+
+
+@app.get("/")
+async def home():
+    return {"message": "Hello, Flaxon!"}
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Start the server from the folder that holds <code>app.py</code>:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open these addresses at <code>http://127.0.0.1:8000</code>. The status code and reply should match:</p>
+<pre><code class="language-text">GET / -&gt; 200 {"message":"Hello, Flaxon!"}
+GET /missing -&gt; 404 {"error":{"code":"FX-HTTP-404","message":"Not found"}}
+</code></pre>
+<p>Press <code>Ctrl+C</code> to stop the server.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>Address already in use</code>.</strong> Another server is running. Stop it, or add <code>--port 8001</code>.</li>
+<li><strong><code>404 Not found</code>.</strong> No route matches that address.</li>
+<li><strong><code>Could not import module "app"</code>.</strong> Run the command in the folder that contains <code>app.py</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add an <code>/about</code> route that returns your name.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">@app.get("/about")
+async def about():
+    return {"name": "Ana"}
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Return a dictionary and Flaxon sends it as JSON.</p><p><button class="lesson-done" data-lesson="06-first-route" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-06.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="05-install.html"><span>Previous</span>Lesson 5: Install Flaxon</a><a class="next" href="07-parameters.html"><span>Next</span>Lesson 7: Parts of an address: parameters and query strings</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/06-first-route.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/06-first-route.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

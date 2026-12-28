@@ -1,0 +1,2 @@
+GET / -> 200 {"message":"Hello, Flaxon!"}
+GET /missing -> 404 {"error":{"code":"FX-HTTP-404","message":"Not found"}}

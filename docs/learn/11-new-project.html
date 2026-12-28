@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 11: Create a real project — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 11: Create a real project — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 11: Create a real project</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="11-new-project.md">Copy as Markdown</button><a href="11-new-project.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/11-new-project.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/11-new-project.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-11-create-a-real-project">Lesson 11: Create a real project</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A complete project with a welcome page, a database and Admin.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Starter</strong>: a ready-made project that Flaxon writes for you.</li>
+<li><strong>Module</strong>: a folder for one feature.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Want only an API, like Flask or FastAPI? Follow the <a href="api-01-choose.html">backend-only path</a> instead.</p>
+<p>Leave the small app behind and run, from <code>flaxon-course</code>, with <code>.venv</code> active:</p>
+<pre><code class="language-bash">flaxon new tasks --no-venv
+cd tasks
+python -m pip install -r requirements.txt
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.py</code></td>
+<td>builds the app and connects modules</td>
+</tr>
+<tr>
+<td><code>settings.py</code></td>
+<td>configuration</td>
+</tr>
+<tr>
+<td><code>models.py</code></td>
+<td>your database tables</td>
+</tr>
+<tr>
+<td><code>modules/</code></td>
+<td>one folder per feature</td>
+</tr>
+<tr>
+<td><code>management.py</code></td>
+<td>commands such as <code>migrate</code></td>
+</tr>
+<tr>
+<td><code>admin.py</code></td>
+<td>which tables staff can edit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">python management.py check
+python management.py migrate
+python management.py runserver
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000</code>. You should see the welcome page.</p>
+<p><img alt="The welcome page of a new Flaxon project" src="../../assets/images/learn/welcome.png"/></p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>Studio is not installed</code>.</strong> Run <code>python -m pip install -r requirements.txt</code> in the active environment.</li>
+<li><strong><code>No module named settings</code>.</strong> Run commands inside the <code>tasks</code> folder.</li>
+<li><strong>The page will not load.</strong> Check that the server is still running.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Run <code>flaxon welcome</code> inside the project.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-bash">flaxon welcome
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p><code>flaxon new</code> gives you the whole structure. You add features to it.</p><p><button class="lesson-done" data-lesson="11-new-project" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="10-api-docs.html"><span>Previous</span>Lesson 10: Try your API at /docs</a><a class="next" href="12-settings.html"><span>Next</span>Lesson 12: Settings and .env</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/11-new-project.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/11-new-project.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

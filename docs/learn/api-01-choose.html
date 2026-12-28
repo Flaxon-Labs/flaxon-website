@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Backend only: use Flaxon like Flask or FastAPI — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Backend only: use Flaxon like Flask or FastAPI — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Backend only: use Flaxon like Flask or FastAPI</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="api-01-choose.md">Copy as Markdown</button><a href="api-01-choose.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-01-choose.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-01-choose.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="backend-only-use-flaxon-like-flask-or-fastapi">Backend only: use Flaxon like Flask or FastAPI</h1>
+<p>You do not need pages, Teloce or Admin. Flaxon works as a plain API framework. Do lessons 1 to 10 first: they are all backend.</p>
+<h2 id="pick-a-starter">Pick a starter</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>You get</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one <code>app.py</code>, as in lesson 6</td>
+<td>a single file</td>
+<td>you are learning or it is tiny</td>
+</tr>
+<tr>
+<td><code>flaxon new myapi --template basic</code></td>
+<td>a single-file project</td>
+<td>small services</td>
+</tr>
+<tr>
+<td><code>flaxon new myapi --template api</code></td>
+<td>modules, <code>/docs</code> and tests</td>
+<td>an API without a database</td>
+</tr>
+<tr>
+<td><code>flaxon new myapi --template api-db</code></td>
+<td>the above plus models and migrations</td>
+<td>most APIs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="coming-from-flask-or-fastapi">Coming from Flask or FastAPI</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Flask</th>
+<th>FastAPI</th>
+<th>Flaxon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Route</td>
+<td><code>@app.get("/t/&lt;int:id&gt;")</code></td>
+<td><code>@app.get("/t/{id}")</code></td>
+<td><code>@app.get("/t/&lt;int:id&gt;")</code></td>
+</tr>
+<tr>
+<td>Group of routes</td>
+<td>Blueprint</td>
+<td>APIRouter</td>
+<td><code>FlaxonModule</code></td>
+</tr>
+<tr>
+<td>Attach a group</td>
+<td><code>register_blueprint</code></td>
+<td><code>include_router</code></td>
+<td><code>app.mount_module</code></td>
+</tr>
+<tr>
+<td>Read JSON</td>
+<td><code>request.get_json()</code></td>
+<td>a Pydantic model</td>
+<td>a <code>Schema</code> argument, or <code>await request.json()</code></td>
+</tr>
+<tr>
+<td>Missing item</td>
+<td><code>abort(404)</code></td>
+<td><code>HTTPException(404)</code></td>
+<td><code>raise NotFound()</code></td>
+</tr>
+<tr>
+<td>Run</td>
+<td><code>flask run</code></td>
+<td><code>uvicorn app:app</code></td>
+<td><code>flaxon run app:app</code></td>
+</tr>
+</tbody>
+</table>
+<p>Next: <a href="api-02-database.html">build an API with a database</a>.</p><p><button class="lesson-done" data-lesson="api-01-choose" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="15-relationships.html"><span>Previous</span>Lesson 15: Connect projects and tasks</a><a class="next" href="api-02-database.html"><span>Next</span>Backend only: an API with a database</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/api-01-choose.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/api-01-choose.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

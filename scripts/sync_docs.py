@@ -130,7 +130,7 @@ NAV_ORDER = [
 ]
 NAV_RULES = [
     ("About the project", r"benchmarks/|/releases/|/reference/(?!security-hardening)|changelog|roadmap|updates|audit|tech-passport|contributing"),
-    ("Learn", r"/fullstack/|/tutorial|/lessons/"),
+    ("Learn", r"/learn/|/fullstack/|/tutorial|/lessons/"),
     ("Examples", r"/examples/|/projects/"),
     ("API Reference", r"/api/"),
     ("CLI Reference", r"/cli|command|cheatsheet|/editor/"),
@@ -155,11 +155,48 @@ def nav_group(url):
     return next((name for name, pattern in NAV_RULES if re.search(pattern, url)), "Digging Deeper")
 
 
+def learn_pages():
+    """Build lesson pages from content/learn, inserting the tested code and output."""
+    source = ROOT / "content/learn"
+    order = lambda p: (p.stem != "index", p.stem.startswith("api-"), p.stem)
+    files = sorted(source.glob("*.md"), key=order)
+    titles = {f.stem: f.read_text().splitlines()[0].lstrip("# ") for f in files}
+    lessons = [f.stem for f in files if f.stem[:2].isdigit()]
+
+    def listing(stems):
+        return "\n".join(f"- [{titles[s]}]({s}.html)" for s in stems)
+
+    pages = []
+    for path in files:
+        number = path.stem[:2] if path.stem[:2].isdigit() else path.stem.replace("-", "")[:5]
+        folder = source / "code" / number
+        text = re.sub(r"@@file (\S+?)@@", lambda m: (folder / m.group(1)).read_text().rstrip(), path.read_text())
+        text = re.sub(r"@@lessons (\d+)-(\d+)@@", lambda m: listing(lessons[int(m[1]) - 1 : int(m[2])]), text)
+        text = text.replace("@@backend@@", listing([f.stem for f in files if f.stem.startswith("api-")]))
+        url = f"docs/learn/{path.stem}.html"
+        body = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "md_in_html"])
+        if path.stem != "index":
+            body += f'<p><button type="button" class="lesson-done" data-lesson="{path.stem}">Mark as done</button> <a href="index.html">All lessons</a></p>'
+            if path.stem.isdigit() or path.stem[:2].isdigit():
+                zip_path = ROOT / "downloads/learn" / f"lesson-{number}.zip"
+                if folder.is_dir():
+                    zip_path.parent.mkdir(parents=True, exist_ok=True)
+                    with zipfile.ZipFile(zip_path, "w") as archive:
+                        for item in sorted(folder.rglob("*")):
+                            if item.is_file() and item.name not in ("demo.py", "output.txt") and "__pycache__" not in item.parts:
+                                info = zipfile.ZipInfo(item.relative_to(folder).as_posix(), (2026, 1, 1, 0, 0, 0))
+                                archive.writestr(info, item.read_bytes())
+                    body += f'<p><a href="../../downloads/learn/{zip_path.name}" download>Download this lesson\'s code</a></p>'
+        pages.append({"url": url, "title": titles[path.stem], "source": "website", "section": "Learn", "body": body, "edit": f"content/learn/{path.name}"})
+    return pages
+
+
 def navigation(entries):
     """Group every page for the sidebar, in reading order."""
     groups = {name: [] for name in NAV_ORDER}
     for entry in entries:
         groups[nav_group(entry["url"])].append(entry)
+    groups["Learn"].sort(key=lambda e: "/learn/" not in e["url"])
     for name, items in groups.items():
         if name == "Getting Started":
             items.sort(key=lambda e: FIRST_PAGES.index(Path(e["url"]).stem) if Path(e["url"]).stem in FIRST_PAGES else len(FIRST_PAGES))
@@ -608,6 +645,7 @@ def build():
                 "body": "".join(str(n) for n in content.contents),
             }
         )
+    preserved = [e for e in preserved if not e["url"].startswith("docs/learn/")] + learn_pages()
     groups = navigation(pages + preserved)
     tutorials = {tutorial_url: "guessing-game", api_lesson_url: "teloce-flaxon-apis", routing_url: "html-spa-routing", upgrade_url: "latest-upgrade", reference_url: "teloce-ssr-reference"}
     for entry in preserved:
@@ -678,6 +716,7 @@ def build():
             soup.append(api_paragraph)
         output.write_text(page_shell(entry, str(soup), manifest, groups))
     for entry in preserved:
+        (ROOT / entry["url"]).parent.mkdir(parents=True, exist_ok=True)
         (ROOT / entry["url"]).write_text(page_shell(entry, entry["body"], groups=groups))
     all_pages = pages + [{k: v for k, v in e.items() if k not in ("body", "edit")} for e in preserved]
     for entry in all_pages:
@@ -709,7 +748,7 @@ def build():
     popular = "".join(f'<li><a href="{url}">{html.escape(by_url[url]["title"])}</a></li>' for url in POPULAR if url in by_url)
     catalog = (
         "<h1>Flaxon documentation</h1><p>Build complete applications with Python: APIs, pages, a database, Admin and CMS.</p>"
-        '<div class="doc-paths"><a href="docs/fullstack/index.html"><strong>New here? Start the course</strong><span>Build a full application, one lesson at a time.</span></a>'
+        '<div class="doc-paths"><a href="docs/learn/index.html"><strong>New here? Start the course</strong><span>Full-stack or backend only, one short lesson at a time.</span></a>'
         '<a href="docs/getting-started/quickstart.html"><strong>Quickstart</strong><span>Install Flaxon and run your first app.</span></a>'
         '<a href="ai.html"><strong>Use Flaxon with AI</strong><span>Give your AI tool the current documentation.</span></a>'
         '<a href="api.html"><strong>API reference</strong><span>Exact names and signatures.</span></a></div>'

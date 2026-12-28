@@ -1,0 +1,3 @@
+GET /tasks/1 -> 200 {"id":1,"title":"Learn Flaxon"}
+GET /tasks/2 -> 404 {"error":{"code":"FX-HTTP-404","message":"That task does not exist."}}
+GET /created -> 201 {"saved":true}

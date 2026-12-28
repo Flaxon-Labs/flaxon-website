@@ -376,3 +376,4 @@
 .doc-feedback a { text-decoration: underline; }
 .dark .doc-actions a, .dark .doc-actions button, .dark .doc-pager a { border-color: #475569; }
 .dark .doc-pager span, .dark .doc-feedback { color: #94a3b8; }
+.lesson-done, #learn-continue a { border: 1px solid #2563eb; border-radius: .5rem; padding: .45rem .9rem; font: inherit; cursor: pointer; background: transparent; color: inherit; }

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 9: Check the input — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 9: Check the input — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 9: Check the input</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="09-validation.md">Copy as Markdown</button><a href="09-validation.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/09-validation.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/09-validation.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-9-check-the-input">Lesson 9: Check the input</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A route that accepts new tasks and rejects bad ones.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Schema</strong>: a description of the data you accept.</li>
+<li><strong>Validation</strong>: checking data before you use it.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon, JSONResponse
+from flaxon.validation import Schema, StrField
+
+app = Flaxon("tasks")
+
+
+class NewTask(Schema):
+    title = StrField(required=True, min_length=1, max_length=50)
+
+
+@app.post("/tasks")
+async def create_task(data: NewTask):
+    return JSONResponse({"title": data.title}, status_code=201)
+</code></pre>
+<p>Because <code>data</code> is typed as <code>NewTask</code>, Flaxon reads the JSON body, checks it, and only then runs your function.</p>
+<h2 id="run-it">Run it</h2>
+<p>Start the server from the folder that holds <code>app.py</code>:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open these addresses at <code>http://127.0.0.1:8000</code>. The status code and reply should match:</p>
+<pre><code class="language-text">POST /tasks -&gt; 201 {"title":"Buy milk"}
+POST /tasks -&gt; 422 {"error":{"code":"FX-VAL-001","message":"Request validation failed.","fields":{"title":["This field is required."]}}}
+</code></pre>
+<p>A browser address bar only sends <code>GET</code>. Use the <code>/docs</code> page from the next lesson to send <code>POST</code> requests.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>422</code> with <code>This field is required.</code></strong> The JSON has no <code>title</code>.</li>
+<li><strong><code>400</code> about valid JSON.</strong> Use double quotes, and no comma after the last item.</li>
+<li><strong><code>405</code>.</strong> You sent <code>GET</code> to a route that only accepts <code>POST</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add an optional <code>notes</code> field of up to 200 characters.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">notes = StrField(max_length=200)
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Describe the data once and let Flaxon reject the rest.</p><p><button class="lesson-done" data-lesson="09-validation" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-09.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="08-responses.html"><span>Previous</span>Lesson 8: Status codes and errors</a><a class="next" href="10-api-docs.html"><span>Next</span>Lesson 10: Try your API at /docs</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/09-validation.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/09-validation.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

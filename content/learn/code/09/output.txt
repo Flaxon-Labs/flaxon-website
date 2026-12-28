@@ -1,0 +1,2 @@
+POST /tasks -> 201 {"title":"Buy milk"}
+POST /tasks -> 422 {"error":{"code":"FX-VAL-001","message":"Request validation failed.","fields":{"title":["This field is required."]}}}

@@ -1,0 +1,3 @@
+POST /tasks -> 201 {"title":"Buy milk"}
+GET /openapi.json -> 200
+GET /docs -> 200

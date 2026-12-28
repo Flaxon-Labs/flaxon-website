@@ -1,0 +1,4 @@
+POST /api/tasks/projects -> 201 {"id":1,"name":"Home"}
+POST /api/tasks/projects/1 -> 201 {"id":1,"title":"Buy milk"}
+GET /api/tasks/projects/1 -> 200 {"items":[{"id":1,"title":"Buy milk"}]}
+POST /api/tasks/projects/9 -> 404 {"error":{"code":"FX-HTTP-404","message":"Project not found."}}

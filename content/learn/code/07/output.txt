@@ -1,0 +1,5 @@
+GET /tasks/7 -> 200 {"id":7}
+GET /tasks/abc -> 404 {"error":{"code":"FX-HTTP-404","message":"Not found"}}
+GET /hello?name=Ana -> 200 {"hello":"Ana"}
+GET /pages -> 200 {"page":1}
+GET /pages?page=two -> 422 {"error":{"code":"FX-VAL-001","message":"Request validation failed.","fields":{"page":["Invalid value for query parameter 'page'."]}}}

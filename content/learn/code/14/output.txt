@@ -1,0 +1,5 @@
+POST /api/tasks/ -> 201 {"id":1,"title":"Buy milk"}
+GET /api/tasks/ -> 200 {"items":[{"id":1,"title":"Buy milk","done":false}]}
+PATCH /api/tasks/1 -> 200 {"id":1,"done":true}
+DELETE /api/tasks/1 -> 200 {"deleted":1}
+DELETE /api/tasks/1 -> 404 {"error":{"code":"FX-HTTP-404","message":"Task not found."}}

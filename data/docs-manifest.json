@@ -1302,6 +1302,126 @@
       "url": "docs/teloce-py.html",
       "title": "Teloce-Py and .vel",
       "section": "Website guides"
+    },
+    {
+      "url": "docs/learn/index.html",
+      "title": "Learn Flaxon",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/01-terminal.html",
+      "title": "Lesson 1: The terminal, folders and an editor",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/02-python-basics.html",
+      "title": "Lesson 2: Python you need: values, functions and classes",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/03-python-web.html",
+      "title": "Lesson 3: Python you need: imports, type hints, async and decorators",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/04-how-web-works.html",
+      "title": "Lesson 4: How the web works",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/05-install.html",
+      "title": "Lesson 5: Install Flaxon",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/06-first-route.html",
+      "title": "Lesson 6: Your first route",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/07-parameters.html",
+      "title": "Lesson 7: Parts of an address: parameters and query strings",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/08-responses.html",
+      "title": "Lesson 8: Status codes and errors",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/09-validation.html",
+      "title": "Lesson 9: Check the input",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/10-api-docs.html",
+      "title": "Lesson 10: Try your API at /docs",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/11-new-project.html",
+      "title": "Lesson 11: Create a real project",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/12-settings.html",
+      "title": "Lesson 12: Settings and .env",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/13-models.html",
+      "title": "Lesson 13: Database tables and migrations",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/14-crud.html",
+      "title": "Lesson 14: Create, read, update and delete",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/15-relationships.html",
+      "title": "Lesson 15: Connect projects and tasks",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/api-01-choose.html",
+      "title": "Backend only: use Flaxon like Flask or FastAPI",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/api-02-database.html",
+      "title": "Backend only: an API with a database",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/api-03-testing.html",
+      "title": "Backend only: test your API",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/api-04-run.html",
+      "title": "Backend only: run it for real",
+      "source": "website",
+      "section": "Learn"
     }
   ]
 }

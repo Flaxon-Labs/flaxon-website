@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 3: Python you need: imports, type hints, async and decorators — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 3: Python you need: imports, type hints, async and decorators — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 3: Python you need: imports, type hints, async and decorators</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="03-python-web.md">Copy as Markdown</button><a href="03-python-web.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/03-python-web.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/03-python-web.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-3-python-you-need-imports-type-hints-async-and-decorators">Lesson 3: Python you need: imports, type hints, async and decorators</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>The four Python features you will see in every Flaxon file.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Import</strong>: use code from another module.</li>
+<li><strong>Type hint</strong>: a note saying what kind of value is expected, such as <code>n: int</code>.</li>
+<li><strong>async / await</strong>: lets Python do other work while it waits.</li>
+<li><strong>Decorator</strong>: an <code>@something</code> line that adds behaviour to the function below it.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Create <code>web_python.py</code>:</p>
+<pre><code class="language-python">import asyncio
+
+routes = {}
+
+
+def get(path):
+    def remember(function):
+        routes[path] = function
+        return function
+
+    return remember
+
+
+@get("/")
+async def home() -&gt; str:
+    await asyncio.sleep(0.1)
+    return "Welcome"
+
+
+async def main():
+    print(await routes["/"]())
+
+
+asyncio.run(main())
+</code></pre>
+<p>In Flaxon, <code>@app.get("/")</code> is a decorator. It means: <em>when someone visits <code>/</code>, run this function</em>.</p>
+<h2 id="run-it">Run it</h2>
+<p>In your terminal:</p>
+<pre><code class="language-bash">python web_python.py
+</code></pre>
+<p>You should see:</p>
+<pre><code class="language-text">Welcome
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>RuntimeWarning: coroutine ... was never awaited</code>.</strong> You called an <code>async</code> function without <code>await</code>.</li>
+<li><strong><code>SyntaxError: 'await' outside function</code>.</strong> <code>await</code> only works inside an <code>async def</code>.</li>
+<li><strong><code>ModuleNotFoundError</code>.</strong> Check the spelling of the import.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Write an <code>async</code> function <code>double(n: int)</code> and print <code>double(4)</code>.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">async def double(n: int) -&gt; int:
+    return n * 2
+
+# inside main():
+print(await double(4))
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>You can read an import, a type hint, <code>async</code>/<code>await</code> and a decorator.</p><p><button class="lesson-done" data-lesson="03-python-web" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-03.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="02-python-basics.html"><span>Previous</span>Lesson 2: Python you need: values, functions and classes</a><a class="next" href="04-how-web-works.html"><span>Next</span>Lesson 4: How the web works</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/03-python-web.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/03-python-web.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

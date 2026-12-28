@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Backend only: an API with a database — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Backend only: an API with a database — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Backend only: an API with a database</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="api-02-database.md">Copy as Markdown</button><a href="api-02-database.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-02-database.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-02-database.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="backend-only-an-api-with-a-database">Backend only: an API with a database</h1>
+<pre><code class="language-bash">flaxon new tasks --template api-db --no-venv
+cd tasks
+python -m pip install -r requirements-dev.txt
+</code></pre>
+<p>Add the <code>Task</code> model from <a href="13-models.html">lesson 13</a> to the end of <code>models.py</code>. Create <code>modules/tasks/</code> with an empty <code>__init__.py</code> and the <code>module.py</code> from <a href="14-crud.html">lesson 14</a>.</p>
+<p>In <code>app.py</code> add the import, then mount the module under the line that mounts <code>notes</code>:</p>
+<pre><code class="language-python">from modules.tasks.module import tasks
+</code></pre>
+<pre><code class="language-python">    app.mount_module(tasks, prefix="/api/tasks")
+</code></pre>
+<p>Then:</p>
+<pre><code class="language-bash">python management.py makemigrations
+python management.py migrate
+flaxon run app:app --reload
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000/docs</code>. The task routes behave as shown in lesson 14.</p>
+<p>Next: <a href="api-03-testing.html">test your API</a>.</p><p><button class="lesson-done" data-lesson="api-02-database" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="api-01-choose.html"><span>Previous</span>Backend only: use Flaxon like Flask or FastAPI</a><a class="next" href="api-03-testing.html"><span>Next</span>Backend only: test your API</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/api-02-database.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/api-02-database.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

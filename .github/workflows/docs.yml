@@ -23,3 +23,13 @@ jobs:
       - run: python -m pip check
       - run: python -m pytest examples/guessing-game/test_game.py -q
       - run: python examples/guessing-game/management.py typecheck
+
+  lessons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "flaxon[standard,admin,studio]==0.4.0" pytest pytest-asyncio httpx
+      - run: python content/learn/run_lessons.py

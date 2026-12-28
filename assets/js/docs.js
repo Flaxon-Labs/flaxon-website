@@ -64,6 +64,33 @@
         }
         setTimeout(() => {button.textContent = 'Copy as Markdown';}, 2000);
     });
+    const doneKey = 'flaxon-lessons-done';
+    function doneLessons() {
+        try {return JSON.parse(localStorage.getItem(doneKey)) || [];} catch (_) {return [];}
+    }
+    ready(function () {
+        const button = document.querySelector('.lesson-done');
+        if (button) {
+            const paint = () => {button.textContent = doneLessons().includes(button.dataset.lesson) ? '✓ Done' : 'Mark as done';};
+            button.addEventListener('click', () => {
+                const set = new Set(doneLessons()); set.add(button.dataset.lesson);
+                try {localStorage.setItem(doneKey, JSON.stringify([...set]));} catch (_) {}
+                paint();
+            });
+            paint();
+        }
+        const resume = document.getElementById('learn-continue');
+        if (resume) {
+            const done = doneLessons();
+            const links = Array.from(document.querySelectorAll('.doc-content li a'));
+            const next = links.find(link => !done.includes(link.getAttribute('href').replace('.html', '')));
+            if (done.length && next) {
+                const link = document.createElement('a');
+                link.href = next.getAttribute('href'); link.textContent = 'Continue: ' + next.textContent;
+                resume.append(link);
+            }
+        }
+    });
     ready(function () {
         const content = document.querySelector('.doc-content');
         if (!content) return;

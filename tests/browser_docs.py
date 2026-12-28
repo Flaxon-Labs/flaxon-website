@@ -191,6 +191,10 @@ def main():
                 page.goto(base + "/" + name)
                 page.locator("#dark-mode-toggle").wait_for()
                 assert not page.evaluate("document.documentElement.scrollWidth > innerWidth"), name
+            page.goto(base + "/docs/learn/06-first-route.html")
+            page.locator(".lesson-done").click()
+            page.goto(base + "/docs/learn/index.html")
+            page.locator("#learn-continue a").wait_for()
             assert not errors, errors
             context.close()
             context = browser.new_context(viewport={"width": 320, "height": 700})

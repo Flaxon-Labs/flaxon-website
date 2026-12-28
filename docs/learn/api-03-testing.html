@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Backend only: test your API — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Backend only: test your API — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Backend only: test your API</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="api-03-testing.md">Copy as Markdown</button><a href="api-03-testing.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-03-testing.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/api-03-testing.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="backend-only-test-your-api">Backend only: test your API</h1>
+<p>A test is code that checks your code. Create <code>tests/test_tasks.py</code>:</p>
+<pre><code class="language-python">import httpx
+import pytest
+
+from app import create_app
+
+
+@pytest.fixture
+async def app():
+    application = create_app()
+    await application.lifecycle.startup()
+    with application.db.bind():
+        await application.db.context.generate_schemas()
+        yield application
+    await application.lifecycle.shutdown()
+
+
+@pytest.mark.asyncio
+async def test_create_and_list(app):
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+        created = await client.post("/api/tasks/", json={"title": "Buy milk"})
+        assert created.status_code == 201
+        items = (await client.get("/api/tasks/")).json()["items"]
+        assert [item["title"] for item in items] == ["Buy milk"]
+</code></pre>
+<p>Run it:</p>
+<pre><code class="language-bash">python -m pytest
+</code></pre>
+<p>Every test should pass. The starter's <code>tests/conftest.py</code> points tests at a temporary database, so your own data is safe.</p>
+<p><strong>If it breaks:</strong> <code>ModuleNotFoundError: pytest</code> means you have not installed <code>requirements-dev.txt</code>. A <code>404</code> in the test means the module is not mounted.</p>
+<p>Next: <a href="api-04-run.html">run it in production</a>.</p><p><button class="lesson-done" data-lesson="api-03-testing" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="api-02-database.html"><span>Previous</span>Backend only: an API with a database</a><a class="next" href="api-04-run.html"><span>Next</span>Backend only: run it for real</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/api-03-testing.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/api-03-testing.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>
