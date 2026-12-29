@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 19: State and events — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 19: State and events — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 19: State and events</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="19-state-events.md">Copy as Markdown</button><a href="19-state-events.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/19-state-events.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/19-state-events.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-19-state-and-events">Lesson 19: State and events</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A form that adds tasks without reloading the page.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>State</strong>: values the component remembers, returned by <code>data()</code>.</li>
+<li><strong>Event</strong>: something the user does, such as submitting a form.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Keep <code>ui-app</code>. Replace <code>ui/app.html</code>:</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;main&gt;
+    &lt;h1&gt;{{ owner }}'s tasks&lt;/h1&gt;
+    &lt;form @submit.prevent="addTask"&gt;
+      &lt;input id="title" v-model="title" placeholder="New task" /&gt;
+      &lt;button type="submit"&gt;Add&lt;/button&gt;
+    &lt;/form&gt;
+    &lt;ul&gt;
+      &lt;li v-for="task in tasks" :key="task"&gt;{{ task }}&lt;/li&gt;
+    &lt;/ul&gt;
+    &lt;p&gt;{{ tasks.length }} tasks&lt;/p&gt;
+  &lt;/main&gt;
+&lt;/template&gt;
+
+&lt;script lang="ts"&gt;
+export default {
+  props: ["owner"],
+  data() {
+    return { title: "", tasks: ["Learn Flaxon"] };
+  },
+  methods: {
+    addTask() {
+      const name = this.title.trim();
+      if (!name || this.tasks.includes(name)) return;
+      this.tasks = [...this.tasks, name];
+      this.title = "";
+    },
+  },
+};
+&lt;/script&gt;
+</code></pre>
+<p><code>v-model</code> keeps the input and <code>title</code> the same. <code>@submit.prevent</code> calls your method without reloading.</p>
+<h2 id="run-it">Run it</h2>
+<p>From the <code>ui-app</code> folder:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000</code>. Type a task and press <strong>Add</strong>. The list and the count change. A reload forgets new tasks: lesson 20 saves them through your API.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>The page reloads.</strong> Check <code>@submit.prevent</code>.</li>
+<li><strong>The input does not clear.</strong> Set <code>this.title = ""</code>.</li>
+<li><strong>The same task cannot be added twice.</strong> That is deliberate: each <code>:key</code> must be different.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add a <strong>Clear</strong> button that empties the list.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-html">&lt;button type="button" @click="tasks = []"&gt;Clear&lt;/button&gt;
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Change the state and the page updates itself. Lessons 20 onwards are not written yet: see the <a href="../fullstack/index.html">full-stack course</a>.</p><p><button class="lesson-done" data-lesson="19-state-events" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-19.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="18-components.html"><span>Previous</span>Lesson 18: Your first Teloce component</a><a class="next" href="api-01-choose.html"><span>Next</span>Backend only: use Flaxon like Flask or FastAPI</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/19-state-events.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/19-state-events.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

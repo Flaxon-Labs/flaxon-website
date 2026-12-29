@@ -1,0 +1,30 @@
+<template>
+  <main>
+    <h1>{{ owner }}'s tasks</h1>
+    <form @submit.prevent="addTask">
+      <input id="title" v-model="title" placeholder="New task" />
+      <button type="submit">Add</button>
+    </form>
+    <ul>
+      <li v-for="task in tasks" :key="task">{{ task }}</li>
+    </ul>
+    <p>{{ tasks.length }} tasks</p>
+  </main>
+</template>
+
+<script lang="ts">
+export default {
+  props: ["owner"],
+  data() {
+    return { title: "", tasks: ["Learn Flaxon"] };
+  },
+  methods: {
+    addTask() {
+      const name = this.title.trim();
+      if (!name || this.tasks.includes(name)) return;
+      this.tasks = [...this.tasks, name];
+      this.title = "";
+    },
+  },
+};
+</script>

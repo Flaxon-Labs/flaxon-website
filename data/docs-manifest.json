@@ -1412,6 +1412,18 @@
       "section": "Learn"
     },
     {
+      "url": "docs/learn/18-components.html",
+      "title": "Lesson 18: Your first Teloce component",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/19-state-events.html",
+      "title": "Lesson 19: State and events",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
       "url": "docs/learn/api-01-choose.html",
       "title": "Backend only: use Flaxon like Flask or FastAPI",
       "source": "website",

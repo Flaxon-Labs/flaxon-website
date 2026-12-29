@@ -26,8 +26,10 @@ Pages, database and Admin.
 * [Lesson 15: Connect projects and tasks](15-relationships.html)
 * [Lesson 16: Pages with Jinax templates](16-templates.html)
 * [Lesson 17: Forms](17-forms.html)
+* [Lesson 18: Your first Teloce component](18-components.html)
+* [Lesson 19: State and events](19-state-events.html)
 
-Lessons 18 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
+Lessons 20 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
 
 ## Path B: backend only
 

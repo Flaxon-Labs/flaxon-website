@@ -54,4 +54,4 @@ if title and title not in TASKS:
 </details>
 
 ## Recap
-A form sends data with `POST`, your route reads it and redirects. Next, lessons 18 onwards are not written yet: see the [full-stack course](../fullstack/index.html).
+A form sends data with `POST`, your route reads it and redirects. Next, [lesson 18](18-components.html).

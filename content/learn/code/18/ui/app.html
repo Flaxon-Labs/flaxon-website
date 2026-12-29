@@ -1,0 +1,21 @@
+<template>
+  <main>
+    <h1>{{ owner }}'s tasks</h1>
+    <ul>
+      <li v-for="task in tasks" :key="task">{{ task }}</li>
+    </ul>
+  </main>
+</template>
+
+<script lang="ts">
+export default {
+  props: ["owner"],
+  data() {
+    return { tasks: ["Learn Flaxon", "Build a page"] };
+  },
+};
+</script>
+
+<style scoped>
+main { font-family: sans-serif; margin: 2rem; }
+</style>
