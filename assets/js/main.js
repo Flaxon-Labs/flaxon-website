@@ -153,48 +153,6 @@
     });
 
     // ============================================================
-    // Stats Counter Animation
-    // ============================================================
-    function animateCounter(element, target, duration) {
-        const start = 0;
-        const startTime = performance.now();
-
-        function update(currentTime) {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const current = Math.floor(start + (target - start) * progress);
-            element.textContent = current;
-
-            if (progress < 1) {
-                requestAnimationFrame(update);
-            } else {
-                element.textContent = target;
-            }
-        }
-
-        requestAnimationFrame(update);
-    }
-
-    ready(function() {
-        const stats = document.querySelectorAll('.stat-number');
-        stats.forEach(function(stat) {
-            const target = parseInt(stat.getAttribute('data-target')) || parseInt(stat.textContent) || 0;
-            if (target > 0) {
-                stat.textContent = '0';
-                const observer = new IntersectionObserver(function(entries) {
-                    entries.forEach(function(entry) {
-                        if (entry.isIntersecting) {
-                            animateCounter(stat, target, 2000);
-                            observer.unobserve(stat);
-                        }
-                    });
-                });
-                observer.observe(stat);
-            }
-        });
-    });
-
-    // ============================================================
     // Scroll to Top Button
     // ============================================================
     ready(function() {
@@ -233,24 +191,6 @@
 
         scrollBtn.addEventListener('click', function() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
-        });
-    });
-
-    // ============================================================
-    // Feature Card Hover Effect (Tilt)
-    // ============================================================
-    ready(function() {
-        const cards = document.querySelectorAll('.feature-card, .card');
-        cards.forEach(function(card) {
-            card.addEventListener('mousemove', function(e) {
-                const rect = this.getBoundingClientRect();
-                const x = (e.clientX - rect.left) / rect.width - 0.5;
-                const y = (e.clientY - rect.top) / rect.height - 0.5;
-                this.style.transform = `perspective(600px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg)`;
-            });
-            card.addEventListener('mouseleave', function() {
-                this.style.transform = 'perspective(600px) rotateY(0deg) rotateX(0deg)';
-            });
         });
     });
 

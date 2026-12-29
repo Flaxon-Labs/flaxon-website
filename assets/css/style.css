@@ -282,23 +282,9 @@ h3 {
 }
 
 /* ----- Animations ----- */
-@keyframes float {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-12px); }
-}
 
-.animate-float {
-    animation: float 6s ease-in-out infinite;
-}
 
-@keyframes pulseSlow {
-    0%, 100% { opacity: 0.4; }
-    50% { opacity: 0.8; }
-}
 
-.animate-pulse-slow {
-    animation: pulseSlow 3s ease-in-out infinite;
-}
 
 /* ----- Section Backgrounds ----- */
 .bg-section-light {

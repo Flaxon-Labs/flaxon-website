@@ -195,6 +195,10 @@ def main():
             page.locator(".lesson-done").click()
             page.goto(base + "/docs/learn/index.html")
             page.locator("#learn-continue a").wait_for()
+            page.goto(base + "/index.html")
+            page.wait_for_timeout(2500)
+            assert page.locator(".stat-number").all_inner_texts() == ["3.11+", "0.4.0", "3", "MIT"]
+            assert page.evaluate("document.getAnimations().length") == 0
             assert not errors, errors
             context.close()
             context = browser.new_context(viewport={"width": 320, "height": 700})
