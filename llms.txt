@@ -22,6 +22,8 @@ Full text of the core documentation: https://flaxon-website.vercel.app/llms-full
 - [Lesson 13: Database tables and migrations](https://flaxon-website.vercel.app/docs/learn/13-models.html)
 - [Lesson 14: Create, read, update and delete](https://flaxon-website.vercel.app/docs/learn/14-crud.html)
 - [Lesson 15: Connect projects and tasks](https://flaxon-website.vercel.app/docs/learn/15-relationships.html)
+- [Lesson 16: Pages with Jinax templates](https://flaxon-website.vercel.app/docs/learn/16-templates.html)
+- [Lesson 17: Forms](https://flaxon-website.vercel.app/docs/learn/17-forms.html)
 - [Backend only: use Flaxon like Flask or FastAPI](https://flaxon-website.vercel.app/docs/learn/api-01-choose.html)
 - [Backend only: an API with a database](https://flaxon-website.vercel.app/docs/learn/api-02-database.html)
 - [Backend only: test your API](https://flaxon-website.vercel.app/docs/learn/api-03-testing.html)

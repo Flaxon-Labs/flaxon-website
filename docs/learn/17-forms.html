@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 17: Forms — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 17: Forms — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 17: Forms</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="17-forms.md">Copy as Markdown</button><a href="17-forms.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/17-forms.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/17-forms.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-17-forms">Lesson 17: Forms</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A form that adds a task.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Form</strong>: HTML that sends what you typed.</li>
+<li><strong>Redirect</strong>: a reply that sends the browser to another address. It stops a refresh from sending the form twice.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Keep the <code>pages</code> folder. Add the form to the end of <code>templates/tasks.html</code>:</p>
+<pre><code class="language-html">&lt;!doctype html&gt;
+&lt;title&gt;Tasks&lt;/title&gt;
+&lt;h1&gt;{{ heading }}&lt;/h1&gt;
+&lt;ul&gt;
+  {% for task in tasks %}
+  &lt;li&gt;{{ task }}&lt;/li&gt;
+  {% endfor %}
+&lt;/ul&gt;
+&lt;form method="post" action="/add"&gt;
+  &lt;label&gt;New task &lt;input name="title" required maxlength="50"&gt;&lt;/label&gt;
+  &lt;button&gt;Add&lt;/button&gt;
+&lt;/form&gt;
+</code></pre>
+<p>Replace <code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon, RedirectResponse, Request
+from flaxon.jinax import Jinax
+
+app = Flaxon("tasks")
+app.use_templates(Jinax("templates", auto_reload=True))
+
+TASKS = ["Learn Flaxon"]
+
+
+@app.get("/")
+async def home():
+    return await app.jinax.render_response("tasks.html", {"heading": "My tasks", "tasks": TASKS})
+
+
+@app.post("/add")
+async def add(request: Request):
+    form = await request.form()
+    title = form.get("title", "").strip()
+    if title:
+        TASKS.append(title[:50])
+    return RedirectResponse("/", status_code=303)
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Type a task and click <strong>Add</strong>. Behind the scenes:</p>
+<pre><code class="language-text">POST /add -&gt; 303
+tasks -&gt; ['Learn Flaxon', 'Buy milk']
+</code></pre>
+<p>Tasks live in memory, so they disappear when the server restarts.</p>
+<p><strong>Do not publish this yet.</strong> The form has no login and no protection against forged submissions (CSRF).</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>405</code>.</strong> The form's <code>action</code> must match the <code>POST</code> route.</li>
+<li><strong>Nothing is added.</strong> The input needs <code>name="title"</code>.</li>
+<li><strong>An error mentioning multipart.</strong> Install with <code>"flaxon[standard]"</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Ignore a task that is already in the list.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">if title and title not in TASKS:
+    TASKS.append(title[:50])
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>A form sends data with <code>POST</code>, your route reads it and redirects. Next, lessons 18 onwards are not written yet: see the <a href="../fullstack/index.html">full-stack course</a>.</p><p><button class="lesson-done" data-lesson="17-forms" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-17.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="16-templates.html"><span>Previous</span>Lesson 16: Pages with Jinax templates</a><a class="next" href="api-01-choose.html"><span>Next</span>Backend only: use Flaxon like Flask or FastAPI</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/17-forms.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/17-forms.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

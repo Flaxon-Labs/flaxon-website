@@ -56,6 +56,8 @@ def output(number):
             return run([sys.executable, SCRIPTS[number]], folder, env)
         else:
             shutil.copy(lesson / "app.py", folder)
+            if (lesson / "templates").is_dir():
+                shutil.copytree(lesson / "templates", folder / "templates")
         shutil.copy(CODE / "show.py", folder)
         shutil.copy(lesson / "demo.py", folder)
         text = run([sys.executable, "demo.py"], folder, env)
@@ -86,7 +88,7 @@ def backend():
 def main():
     write = "--write" in sys.argv
     failed = []
-    for number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15]:
+    for number in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17]:
         expected = CODE / f"{number:02d}" / "output.txt"
         actual = output(number)
         if write:

@@ -24,8 +24,10 @@ Pages, database and Admin.
 * [Lesson 13: Database tables and migrations](13-models.html)
 * [Lesson 14: Create, read, update and delete](14-crud.html)
 * [Lesson 15: Connect projects and tasks](15-relationships.html)
+* [Lesson 16: Pages with Jinax templates](16-templates.html)
+* [Lesson 17: Forms](17-forms.html)
 
-Lessons 16 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
+Lessons 18 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
 
 ## Path B: backend only
 

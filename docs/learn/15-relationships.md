@@ -101,7 +101,7 @@ Change `.values("id", "title")` to `.values("id", "title", "done")`.
 
 ## Recap
 
-A foreign key links rows. `filter(project_id=...)` fetches one project's tasks. Next, lessons 16 to 21 add pages. Until they are written, use the [full-stack course](../fullstack/index.html).
+A foreign key links rows. `filter(project_id=...)` fetches one project's tasks. Next, [lesson 16](16-templates.html) starts on pages.
 
 Mark as done [All lessons](index.html)
 

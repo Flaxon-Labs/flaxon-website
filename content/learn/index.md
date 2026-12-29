@@ -12,9 +12,9 @@ For people who know a little Python. Each lesson is short. Your progress is save
 
 Pages, database and Admin.
 
-@@lessons 11-15@@
+@@lessons 11-17@@
 
-Lessons 16 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
+Lessons 18 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
 
 ## Path B: backend only
 

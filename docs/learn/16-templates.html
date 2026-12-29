@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 16: Pages with Jinax templates — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 16: Pages with Jinax templates — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 16: Pages with Jinax templates</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="16-templates.md">Copy as Markdown</button><a href="16-templates.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/16-templates.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/16-templates.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-16-pages-with-jinax-templates">Lesson 16: Pages with Jinax templates</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>An HTML page filled in by Python.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Template</strong>: an HTML file with gaps that Python fills.</li>
+<li><strong>Escaping</strong>: showing <code>&lt;</code> and <code>&gt;</code> as text, so input cannot become code.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>In <code>flaxon-course</code>, make a new folder <code>pages</code> with a <code>templates</code> folder inside. Create <code>pages/templates/tasks.html</code>:</p>
+<pre><code class="language-html">&lt;!doctype html&gt;
+&lt;title&gt;Tasks&lt;/title&gt;
+&lt;h1&gt;{{ heading }}&lt;/h1&gt;
+&lt;ul&gt;
+  {% for task in tasks %}
+  &lt;li&gt;{{ task }}&lt;/li&gt;
+  {% endfor %}
+&lt;/ul&gt;
+</code></pre>
+<p><code>pages/app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon
+from flaxon.jinax import Jinax
+
+app = Flaxon("tasks")
+app.use_templates(Jinax("templates", auto_reload=True))
+
+TASKS = ["Learn Flaxon", "&lt;b&gt;Try tags&lt;/b&gt;"]
+
+
+@app.get("/")
+async def home():
+    return await app.jinax.render_response("tasks.html", {"heading": "My tasks", "tasks": TASKS})
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>From the <code>pages</code> folder:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000</code>. The HTML behind the page includes:</p>
+<pre><code class="language-text">GET / -&gt; 200
+GET / -&gt; &lt;h1&gt;My tasks&lt;/h1&gt;
+GET / -&gt; &lt;li&gt;Learn Flaxon&lt;/li&gt;
+GET / -&gt; &lt;li&gt;&amp;lt;b&amp;gt;Try tags&amp;lt;/b&amp;gt;&lt;/li&gt;
+</code></pre>
+<p>The <code>&lt;b&gt;</code> shows as text. Jinax escaped it.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>Template not found.</strong> Run the command from the <code>pages</code> folder, and check the <code>templates</code> spelling.</li>
+<li><strong>The list is empty.</strong> The names in the template must match the names in the dictionary.</li>
+<li><strong><code>jinja</code> syntax error.</strong> Every <code>{% for %}</code> needs <code>{% endfor %}</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Show the number of tasks under the heading.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-html">&lt;p&gt;{{ tasks|length }} tasks&lt;/p&gt;
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Python gives data to a template, and the template makes HTML.</p><p><button class="lesson-done" data-lesson="16-templates" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-16.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="15-relationships.html"><span>Previous</span>Lesson 15: Connect projects and tasks</a><a class="next" href="17-forms.html"><span>Next</span>Lesson 17: Forms</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/16-templates.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/16-templates.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

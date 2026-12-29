@@ -1,0 +1,12 @@
+<!doctype html>
+<title>Tasks</title>
+<h1>{{ heading }}</h1>
+<ul>
+  {% for task in tasks %}
+  <li>{{ task }}</li>
+  {% endfor %}
+</ul>
+<form method="post" action="/add">
+  <label>New task <input name="title" required maxlength="50"></label>
+  <button>Add</button>
+</form>

@@ -1400,6 +1400,18 @@
       "section": "Learn"
     },
     {
+      "url": "docs/learn/16-templates.html",
+      "title": "Lesson 16: Pages with Jinax templates",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/17-forms.html",
+      "title": "Lesson 17: Forms",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
       "url": "docs/learn/api-01-choose.html",
       "title": "Backend only: use Flaxon like Flask or FastAPI",
       "source": "website",

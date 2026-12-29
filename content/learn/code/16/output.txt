@@ -1,0 +1,4 @@
+GET / -> 200
+GET / -> <h1>My tasks</h1>
+GET / -> <li>Learn Flaxon</li>
+GET / -> <li>&lt;b&gt;Try tags&lt;/b&gt;</li>
