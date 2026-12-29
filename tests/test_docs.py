@@ -216,6 +216,12 @@ class DocumentationTests(unittest.TestCase):
         for link in links:
             self.assertTrue((ROOT / unquote(urlsplit(link).path).lstrip("/")).is_file(), link)
 
+    def test_home_page_shows_content_without_waiting(self):
+        home = (ROOT / "index.html").read_text()
+        for slow in ("loading-overlay", "cdn.tailwindcss.com", "alpinejs", "highlight.min.js"):
+            self.assertNotIn(slow, home)
+        self.assertIn("Simple Python.", home)
+
 
 if __name__ == "__main__":
     unittest.main()
