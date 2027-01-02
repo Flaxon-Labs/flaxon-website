@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 22: Sign up, log in, log out — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 22: Sign up, log in, log out — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 22: Sign up, log in, log out</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="22-accounts.md">Copy as Markdown</button><a href="22-accounts.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/22-accounts.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/22-accounts.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-22-sign-up-log-in-log-out">Lesson 22: Sign up, log in, log out</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Accounts for your users, with passwords stored safely.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Password hash</strong>: a one-way scramble. You store it, never the password.</li>
+<li><strong>Session</strong>: the server's note that a browser has signed in.</li>
+<li><strong>Cookie</strong>: a small value the browser sends back with each request.</li>
+<li><strong>CSRF</strong>: another website tricking your visitor's browser into sending a request.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Continue in the <code>tasks</code> project from lesson 15. Add to the end of <code>models.py</code>:</p>
+<pre><code class="language-python">class User(Model):
+    id = fields.IntField(primary_key=True)
+    email = fields.CharField(max_length=254, unique=True)
+    password_hash = fields.TextField()
+
+    class Meta:
+        table = "users"
+
+
+class Session(Model):
+    token_hash = fields.CharField(primary_key=True, max_length=64)
+    user = fields.ForeignKeyField("models.User", related_name="sessions", on_delete=fields.CASCADE)
+    expires_at = fields.BigIntField()
+
+    class Meta:
+        table = "sessions"
+</code></pre>
+<p>Create <code>security.py</code> next to <code>app.py</code>:</p>
+<pre><code class="language-python">"""Login sessions. The browser holds a random token; the database holds only its hash."""
+
+import hashlib
+import secrets
+import time
+from urllib.parse import urlsplit
+
+from flaxon import JSONResponse
+from flaxon.exceptions import Forbidden, TooManyRequests, Unauthorized
+from flaxon.http.cookies import Cookie
+
+from models import Session
+
+COOKIE = "session"
+LIFETIME = 8 * 60 * 60
+attempts: dict[str, list[float]] = {}
+
+
+def digest(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def check_source(request):
+    """Refuse requests that another website could make with your visitor's cookie (CSRF)."""
+    origin = request.headers.get("origin")
+    if origin and urlsplit(origin).netloc != request.headers.get("host"):
+        raise Forbidden("This request came from another website.")
+    if "application/json" not in request.headers.get("content-type", ""):
+        raise Forbidden("Send JSON.")
+
+
+def limit(key):
+    """Allow 5 tries a minute. This counts in memory, so it suits one server process."""
+    recent = [t for t in attempts.get(key, []) if t &gt; time.time() - 60]
+    if len(recent) &gt;= 5:
+        raise TooManyRequests("Too many tries. Wait a minute.")
+    attempts[key] = [*recent, time.time()]
+
+
+def cookie_response(request, body, token, max_age, status=200):
+    response = JSONResponse(body, status_code=status)
+    cookie = Cookie(
+        COOKIE, token, path="/", httponly=True, samesite="Lax", secure=not request.app.debug, max_age=max_age
+    )
+    response.headers.add("set-cookie", cookie.to_header())
+    return response
+
+
+async def start_session(request, user, status=200):
+    token = secrets.token_urlsafe(32)
+    await Session.create(token_hash=digest(token), user=user, expires_at=int(time.time()) + LIFETIME)
+    return cookie_response(request, {"email": user.email}, token, LIFETIME, status)
+
+
+async def end_session(request):
+    await Session.filter(token_hash=digest(request.cookies.get(COOKIE, ""))).delete()
+    return cookie_response(request, {"signed_out": True}, "", 0)
+
+
+async def require_user(request):
+    token = request.cookies.get(COOKIE, "")
+    session = await Session.filter(token_hash=digest(token), expires_at__gt=int(time.time())).first()
+    if not token or session is None:
+        raise Unauthorized("Please sign in.")
+    return await session.user
+</code></pre>
+<p>Create <code>modules/auth/</code> with an empty <code>__init__.py</code> and <code>module.py</code>:</p>
+<pre><code class="language-python">import asyncio
+
+from flaxon import Request
+from flaxon.exceptions import Conflict, Unauthorized
+from flaxon.modules import FlaxonModule
+from flaxon.security.password import PasswordHasher
+from flaxon.validation import Schema, StrField
+
+from models import User
+from security import check_source, end_session, limit, require_user, start_session
+
+auth = FlaxonModule("auth")
+hasher = PasswordHasher()
+# Checked when the email is unknown, so both cases take about as long.
+DUMMY_HASH = hasher.hash("not a real password")
+
+
+class Credentials(Schema):
+    email = StrField(required=True, min_length=3, max_length=254)
+    password = StrField(required=True, min_length=12, max_length=128)
+
+
+@auth.post("/register")
+async def register(request: Request, data: Credentials):
+    check_source(request)
+    email = data.email.strip().lower()
+    limit(f"register:{email}")
+    if await User.filter(email=email).exists():
+        raise Conflict("Unable to create this account.")
+    password_hash = await asyncio.to_thread(hasher.hash, data.password)
+    user = await User.create(email=email, password_hash=password_hash)
+    return await start_session(request, user, status=201)
+
+
+@auth.post("/login")
+async def login(request: Request, data: Credentials):
+    check_source(request)
+    email = data.email.strip().lower()
+    limit(f"login:{email}")
+    user = await User.filter(email=email).first()
+    stored = user.password_hash if user else DUMMY_HASH
+    correct = await asyncio.to_thread(hasher.verify, data.password, stored)
+    if user is None or not correct:
+        raise Unauthorized("Email or password is incorrect.")
+    return await start_session(request, user)
+
+
+@auth.post("/logout")
+async def logout(request: Request):
+    check_source(request)
+    return await end_session(request)
+
+
+@auth.get("/me")
+async def me(request: Request):
+    user = await require_user(request)
+    return {"email": user.email}
+</code></pre>
+<p>In <code>app.py</code>, add <code>from modules.auth.module import auth</code>, and in <code>create_app()</code> add <code>app.mount_module(auth, prefix="/api/auth")</code>.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">python management.py makemigrations
+python management.py migrate
+python management.py runserver
+</code></pre>
+<p>In <code>/docs</code>, register with an email and a password of 12 characters or more, then call <code>/api/auth/me</code>. Your browser keeps the cookie. A script that tries each case gets:</p>
+<pre><code class="language-text">POST /api/auth/register -&gt; 201
+GET /api/auth/me -&gt; 401
+GET /api/auth/me -&gt; 200
+POST /api/auth/login -&gt; 401
+POST /api/auth/login -&gt; 403
+POST /api/auth/logout -&gt; 200
+GET /api/auth/me -&gt; 401
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>401</code> on <code>/me</code>.</strong> You have not signed in, or you logged out.</li>
+<li><strong><code>429</code>.</strong> Five tries a minute. Wait.</li>
+<li><strong>Cookie not kept on a real site.</strong> With debug off the cookie needs HTTPS.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Why does a wrong email give the same message as a wrong password?</p>
+<details>
+<summary>Show a solution</summary>
+<p>So a stranger cannot use the login form to find out who has an account. (The register form still reveals it. Confirming accounts by email would close that.)</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Passwords are hashed, the cookie is <code>HttpOnly</code>, and changes are refused from other websites. This is a learning version: before real users, add email verification, password reset and a shared rate limiter. Next, <a href="23-permissions.html">lesson 23</a>: signing in does not yet protect anyone's tasks.</p><p><button class="lesson-done" data-lesson="22-accounts" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-22.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="21-pages.html"><span>Previous</span>Lesson 21: Pages and navigation</a><a class="next" href="23-permissions.html"><span>Next</span>Lesson 23: Users see only their own data</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/22-accounts.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/22-accounts.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

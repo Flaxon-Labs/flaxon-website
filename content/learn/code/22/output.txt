@@ -1,0 +1,7 @@
+POST /api/auth/register -> 201
+GET /api/auth/me -> 401
+GET /api/auth/me -> 200
+POST /api/auth/login -> 401
+POST /api/auth/login -> 403
+POST /api/auth/logout -> 200
+GET /api/auth/me -> 401

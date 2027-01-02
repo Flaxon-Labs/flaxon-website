@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 21: Pages and navigation — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 21: Pages and navigation — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 21: Pages and navigation</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="21-pages.md">Copy as Markdown</button><a href="21-pages.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/21-pages.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/21-pages.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-21-pages-and-navigation">Lesson 21: Pages and navigation</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Two pages that switch without a full reload.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Router view</strong>: the place where the current page is drawn.</li>
+<li><strong>File-based route</strong>: the file name decides the address. <code>pages/About.html</code> is <code>/about</code>.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Keep <code>ui-app</code>, and add a folder <code>ui/pages</code>. <code>app.py</code>:</p>
+<pre><code class="language-python">from pathlib import Path
+
+from flaxon import Flaxon, Request
+
+app = Flaxon("tasks")
+app.use_teloce(project_root=Path(__file__).parent, ui_dir="ui", title="Tasks")
+
+
+@app.get("/")
+@app.get("/about")
+async def pages(request: Request):
+    return await request.compile("app.html")
+</code></pre>
+<p><code>ui/app.html</code>:</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;div&gt;
+    &lt;nav&gt;
+      &lt;a href="/" data-teloce-link&gt;Home&lt;/a&gt;
+      &lt;a href="/about" data-teloce-link&gt;About&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;main data-teloce-router-view&gt;&lt;/main&gt;
+  &lt;/div&gt;
+&lt;/template&gt;
+</code></pre>
+<p><code>ui/pages/Home.html</code>:</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;h1&gt;Home&lt;/h1&gt;
+&lt;/template&gt;
+</code></pre>
+<p><code>ui/pages/About.html</code>:</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;h1&gt;About this app&lt;/h1&gt;
+&lt;/template&gt;
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>From the <code>ui-app</code> folder:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000</code>. Click <strong>About</strong> and <strong>Home</strong>.</p>
+<p>The server replies:</p>
+<pre><code class="language-text">GET / -&gt; 200
+GET /about -&gt; 200
+GET /nope -&gt; 404
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>404</code> after a reload.</strong> Every page address also needs a Flaxon route that returns the app.</li>
+<li><strong>The whole page reloads.</strong> The link needs <code>data-teloce-link</code>.</li>
+<li><strong>A page stays empty.</strong> <code>app.html</code> needs <code>data-teloce-router-view</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add a <strong>Help</strong> page at <code>/help</code>.</p>
+<details>
+<summary>Show a solution</summary>
+<p>Create <code>ui/pages/Help.html</code>, add the link, and add <code>@app.get("/help")</code> above the function.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Files in <code>pages</code> become pages. Flaxon serves the app, and Teloce switches the view. Next, <a href="22-accounts.html">lesson 22</a>: users.</p><p><button class="lesson-done" data-lesson="21-pages" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-21.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="20-call-api.html"><span>Previous</span>Lesson 20: Calling your API</a><a class="next" href="22-accounts.html"><span>Next</span>Lesson 22: Sign up, log in, log out</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/21-pages.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/21-pages.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

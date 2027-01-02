@@ -31,6 +31,11 @@ Do not guess API names. After a change, run the project's tests.
 <h2 id="ask-good-questions">Ask good questions</h2>
 <p>Say what you want, which file, and what happened. Paste the full error, but never passwords, keys or your <code>.env</code> file.</p>
 <h2 id="check-the-answer">Check the answer</h2>
-<p>Read the code, then run <code>python management.py check</code> and <code>python -m pytest</code> if your project has them.</p></article>
+<p>Read the code, then run <code>python management.py check</code> and <code>python -m pytest</code> if your project has them.</p>
+<h2 id="mcp-server-next-release">MCP server (next release)</h2>
+<p><code>flaxon mcp</code> is <strong>not in Flaxon 0.4.0</strong>. It arrives with the next release. Then, inside your project:</p>
+<pre><code class="language-bash">flaxon ai:install
+</code></pre>
+<p>It writes <code>AGENTS.md</code> and <code>.mcp.json</code> without replacing your files. Your AI tool can then list routes, describe models, run <code>check</code>, and search the API and docs. It cannot edit files or run commands you type. Listing routes or models does import your project, so use it only on code you trust.</p></article>
 
 </main></div><div id="footer"></div></body></html>

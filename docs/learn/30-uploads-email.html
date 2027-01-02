@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 30: File uploads and email — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 30: File uploads and email — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 30: File uploads and email</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="30-uploads-email.md">Copy as Markdown</button><a href="30-uploads-email.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/30-uploads-email.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/30-uploads-email.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-30-file-uploads-and-email">Lesson 30: File uploads and email</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>An upload that accepts a small text file and reports it by email.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Multipart</strong>: how browsers send files.</li>
+<li><strong>Adapter</strong>: the part that delivers email. The console one only prints.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">import uuid
+
+from flaxon import Flaxon, JSONResponse, Request
+from flaxon.exceptions import BadRequest
+from flaxon.files.storage import FileStorage
+from flaxon.files.upload import FileUpload
+from flaxon.mail.adapters.console import ConsoleAdapter
+from flaxon.mail.mailer import Mailer
+from flaxon.mail.message import Email
+
+app = Flaxon("tasks")
+# 1 MB. max_files is 2 because Flaxon 0.4.0 refuses exactly max_files files.
+uploads = FileUpload(max_size=1024 * 1024, max_files=2)
+storage = FileStorage("uploads")
+mailer = Mailer(ConsoleAdapter())  # prints the email instead of sending it
+
+
+@app.post("/upload")
+async def upload(request: Request):
+    files = await uploads.parse(request)
+    if len(files) != 1 or not files[0].filename.lower().endswith(".txt"):
+        raise BadRequest("Send one .txt file.")
+    data = await files[0].read()
+    if len(data) &gt; uploads.max_size:
+        raise BadRequest("The file is too large.")
+    name = f"{uuid.uuid4().hex}.txt"  # never use the visitor's file name as a path
+    storage.save_bytes(data, name)
+    await mailer.send(
+        Email(to=["you@example.com"], from_address="app@example.com", subject="New file", body=name)
+    )
+    return JSONResponse({"size": len(data)}, status_code=201)
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Make a new folder <code>upload-demo</code> for this lesson. From inside it:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Send a file with:</p>
+<pre><code class="language-bash">curl -F "file=@notes.txt" http://127.0.0.1:8000/upload
+</code></pre>
+<p>On Windows PowerShell type <code>curl.exe</code>. A script that calls it gets:</p>
+<pre><code class="language-text">POST /upload notes.txt -&gt; 201 {"size":5}
+POST /upload virus.exe -&gt; 400
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>Too many uploaded files</code> with one file.</strong> In Flaxon 0.4.0, <code>max_files=1</code> refuses one file. Use <code>2</code> and check the count yourself.</li>
+<li><strong><code>400</code> about Content-Type.</strong> Send a form upload, not JSON.</li>
+<li><strong>No real email arrives.</strong> The console adapter does not send any.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Also accept <code>.md</code> files, and keep <code>.txt</code> for the saved name.</p>
+<details>
+<summary>Show a solution</summary>
+<p>Use <code>endswith((".txt", ".md"))</code>.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Limit size and type, choose the file name yourself, and keep uploads out of public folders. The extension does not prove what is inside a file. This route has no login: add one before publishing.</p><p><button class="lesson-done" data-lesson="30-uploads-email" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-30.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="29-middleware-errors.html"><span>Previous</span>Lesson 29: Middleware and error handling</a><a class="next" href="31-background-tasks.html"><span>Next</span>Lesson 31: Background tasks and scheduling</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/30-uploads-email.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/30-uploads-email.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

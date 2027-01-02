@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 28: Modules — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 28: Modules — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 28: Modules</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="28-modules.md">Copy as Markdown</button><a href="28-modules.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/28-modules.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/28-modules.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-28-modules">Lesson 28: Modules</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A feature kept in its own file.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Module</strong>: a group of routes that you attach to the app.</li>
+<li><strong>Prefix</strong>: the start of the address for every route in it.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>notes.py</code>:</p>
+<pre><code class="language-python">from flaxon.modules import FlaxonModule
+
+notes = FlaxonModule("notes")
+
+
+@notes.get("/")
+async def list_notes():
+    return {"items": ["Buy milk"]}
+</code></pre>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon
+
+from notes import notes
+
+app = Flaxon("tasks")
+app.mount_module(notes, prefix="/api/notes")
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Make a new folder <code>modules-demo</code> for this lesson. From inside it:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>A script that calls it gets:</p>
+<pre><code class="language-text">GET /api/notes/ -&gt; 200
+GET /notes/ -&gt; 404
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>404</code>.</strong> Check the prefix and the trailing slash.</li>
+<li><strong><code>ImportError</code>.</strong> The two files must be in the same folder.</li>
+<li><strong>Routes missing.</strong> You forgot <code>mount_module</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add a <code>/count</code> route to the module.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">@notes.get("/count")
+async def count():
+    return {"count": 1}
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>One folder or file per feature, mounted once.</p><p><button class="lesson-done" data-lesson="28-modules" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-28.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="27-cms.html"><span>Previous</span>Lesson 27: CMS basics</a><a class="next" href="29-middleware-errors.html"><span>Next</span>Lesson 29: Middleware and error handling</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/28-modules.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/28-modules.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

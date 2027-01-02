@@ -138,3 +138,9 @@ Follow the [ten full-stack lessons](../fullstack/index.html) in order, from your
 Before deployment, set `FLAXON_DEBUG=0`, use HTTPS, review permissions, back up `data/`, and follow the deployment and production-admin guides. The starter uses local SQLite and local uploads for a single application instance. Deploy the project sources or an editable installation; packaging your own application as a wheel requires including its UI and public files.
 
 See [ORM and settings](../guides/orm.html) for the complete management workflow and legacy migration transition.
+
+## Getting started
+
+The canonical guide is now [Getting started with Flaxon](project-setup.html).
+
+It covers `flaxon new`, the modular Teloce welcome app, migrations, administrator setup, and links to the rest of the learning material. Browse the [complete documentation directory](index.html) or follow the [ten full-stack lessons](../fullstack/index.html).

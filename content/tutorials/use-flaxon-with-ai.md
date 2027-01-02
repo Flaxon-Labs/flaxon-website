@@ -26,3 +26,13 @@ Say what you want, which file, and what happened. Paste the full error, but neve
 ## Check the answer
 
 Read the code, then run `python management.py check` and `python -m pytest` if your project has them.
+
+## MCP server (next release)
+
+`flaxon mcp` is **not in Flaxon 0.4.0**. It arrives with the next release. Then, inside your project:
+
+```bash
+flaxon ai:install
+```
+
+It writes `AGENTS.md` and `.mcp.json` without replacing your files. Your AI tool can then list routes, describe models, run `check`, and search the API and docs. It cannot edit files or run commands you type. Listing routes or models does import your project, so use it only on code you trust.

@@ -1,0 +1,10 @@
+POST /api/auth/register -> 201
+POST /api/auth/register -> 201
+ana: POST /api/tasks/projects -> 201
+ana: POST /api/tasks/projects/1 -> 201
+ana: GET /api/tasks/projects/1 -> 200
+ben: GET /api/tasks/projects/1 -> 404
+ben: POST /api/tasks/projects/1 -> 404
+ben: PATCH /api/tasks/1 -> 404
+ben: DELETE /api/tasks/1 -> 404
+GET /api/tasks/projects -> 401

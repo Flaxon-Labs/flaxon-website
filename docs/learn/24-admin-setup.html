@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 24: Set up Admin — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 24: Set up Admin — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 24: Set up Admin</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="24-admin-setup.md">Copy as Markdown</button><a href="24-admin-setup.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/24-admin-setup.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/24-admin-setup.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-24-set-up-admin">Lesson 24: Set up Admin</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A staff dashboard with its own login.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Admin</strong>: pages for staff to manage data.</li>
+<li><strong>Staff account</strong>: separate from the users of lesson 22.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>No new code. The starter already turns Admin on.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">python management.py setup-admin
+python management.py runserver
+</code></pre>
+<p>Type a username, a strong password (twice) and an email. Then open <code>http://127.0.0.1:8000/admin/login</code> and sign in.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>Password refused.</strong> Use a longer one with letters, numbers and symbols.</li>
+<li><strong>Cannot sign in.</strong> Use the staff account, not an app user.</li>
+<li><strong><code>401</code> at <code>/admin</code>.</strong> Go to <code>/admin/login</code>.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Find the <strong>Users</strong> and <strong>Roles</strong> pages.</p>
+<details>
+<summary>Show a solution</summary>
+<p>They are in the left menu, and they manage staff, not your app's users.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Admin can see all data, so give accounts only to people you trust.</p><p><button class="lesson-done" data-lesson="24-admin-setup" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="23-permissions.html"><span>Previous</span>Lesson 23: Users see only their own data</a><a class="next" href="25-admin-resources.html"><span>Next</span>Lesson 25: Resources, fields and filters</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/24-admin-setup.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/24-admin-setup.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

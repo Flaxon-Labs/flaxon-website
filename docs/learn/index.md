@@ -2,6 +2,8 @@
 
 For people who know a little Python. Each lesson is short. Your progress is saved in this browser only.
 
+No setup wanted? [Open a ready-made Python environment in GitHub Codespaces](https://codespaces.new/Flaxon-Labs/flaxon-website) and type the lessons in its terminal. It needs a GitHub account and may use your free quota.
+
 ## Start here (everyone)
 
 * [Lesson 1: The terminal, folders and an editor](01-terminal.html)
@@ -28,8 +30,24 @@ Pages, database and Admin.
 * [Lesson 17: Forms](17-forms.html)
 * [Lesson 18: Your first Teloce component](18-components.html)
 * [Lesson 19: State and events](19-state-events.html)
-
-Lessons 20 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
+* [Lesson 20: Calling your API](20-call-api.html)
+* [Lesson 21: Pages and navigation](21-pages.html)
+* [Lesson 22: Sign up, log in, log out](22-accounts.html)
+* [Lesson 23: Users see only their own data](23-permissions.html)
+* [Lesson 24: Set up Admin](24-admin-setup.html)
+* [Lesson 25: Resources, fields and filters](25-admin-resources.html)
+* [Lesson 26: Actions and metric cards](26-admin-actions.html)
+* [Lesson 27: CMS basics](27-cms.html)
+* [Lesson 28: Modules](28-modules.html)
+* [Lesson 29: Middleware and error handling](29-middleware-errors.html)
+* [Lesson 30: File uploads and email](30-uploads-email.html)
+* [Lesson 31: Background tasks and scheduling](31-background-tasks.html)
+* [Lesson 32: WebSockets: instant updates](32-websockets.html)
+* [Lesson 33: Testing](33-testing.html)
+* [Lesson 34: Debugging](34-debugging.html)
+* [Lesson 35: Security checklist](35-security.html)
+* [Lesson 36: Deploy](36-deploy.html)
+* [Lesson 37: Build the next feature with AI, then check it](37-build-with-ai.html)
 
 ## Path B: backend only
 

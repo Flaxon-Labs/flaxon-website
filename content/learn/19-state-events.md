@@ -43,4 +43,4 @@ Add a **Clear** button that empties the list.
 </details>
 
 ## Recap
-Change the state and the page updates itself. Lessons 20 onwards are not written yet: see the [full-stack course](../fullstack/index.html).
+Change the state and the page updates itself. Next, [lesson 20](20-call-api.html).

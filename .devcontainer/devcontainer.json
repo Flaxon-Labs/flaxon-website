@@ -1,0 +1,6 @@
+{
+  "name": "Learn Flaxon",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "pip install 'flaxon[standard,admin,studio]==0.4.0' pytest",
+  "forwardPorts": [8000]
+}

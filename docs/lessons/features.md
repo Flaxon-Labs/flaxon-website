@@ -2,7 +2,7 @@
 
 For a complete industrial Admin customization walkthrough, see [Industrial Admin Customization](industrial-admin-customization.html).
 
-This page is a runnable feature map. For complete Admin/CMS guidance, see [Admin and CMS](../guides/admin-cms.html), [Admin API](../api/admin-cms.html), and the [Admin cheatsheet](admin-cheatsheet.html).
+This page is a runnable feature map. For complete Admin/CMS guidance, see [Admin and CMS](../guides/admin-cms.html), [Admin API](../api/admin-cms.html), and the [Admin cheatsheet](../cheatsheet.html).
 
 ## Application and routing
 

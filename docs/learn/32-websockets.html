@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 32: WebSockets: instant updates — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 32: WebSockets: instant updates — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 32: WebSockets: instant updates</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="32-websockets.md">Copy as Markdown</button><a href="32-websockets.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/32-websockets.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/32-websockets.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-32-websockets-instant-updates">Lesson 32: WebSockets: instant updates</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A channel that sends each new task to every open page.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>WebSocket</strong>: a connection that stays open, so the server can send at any time.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">from flaxon import Flaxon
+
+app = Flaxon("tasks")
+clients = set()
+
+
+@app.websocket("/ws")
+async def updates(socket):
+    await socket.accept()
+    clients.add(socket)
+    try:
+        while True:
+            text = await socket.receive_text()
+            for other in list(clients):
+                await other.send_json({"task": text[:200]})
+    finally:
+        clients.discard(socket)
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Make a new folder <code>live-demo</code> for this lesson. From inside it:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>In two browser tabs on <code>http://127.0.0.1:8000</code>, open the Console and run:</p>
+<pre><code class="language-js">ws = new WebSocket("ws://127.0.0.1:8000/ws");
+ws.onmessage = (event) =&gt; console.log(event.data);
+</code></pre>
+<p>Then in one tab run <code>ws.send("Buy milk")</code>. Both print it. A script that calls it gets:</p>
+<pre><code class="language-text">ana receives -&gt; {"task":"Buy milk"}
+ben receives -&gt; {"task":"Buy milk"}
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>Connection fails.</strong> Use <code>ws://</code> locally and <code>wss://</code> with HTTPS.</li>
+<li><strong>Only the sender receives.</strong> Loop over all connections.</li>
+<li><strong>Nothing arrives.</strong> Wait for the connection to open before sending.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Ignore empty messages.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">if not text.strip():
+    continue
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Anyone can connect to this one. Before publishing, check who is connecting and where from.</p><p><button class="lesson-done" data-lesson="32-websockets" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-32.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="31-background-tasks.html"><span>Previous</span>Lesson 31: Background tasks and scheduling</a><a class="next" href="33-testing.html"><span>Next</span>Lesson 33: Testing</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/32-websockets.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/32-websockets.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

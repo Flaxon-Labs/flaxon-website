@@ -1,0 +1,4 @@
+GET /api/tasks -> 200 {"items":["Learn Flaxon"]}
+POST /api/tasks -> 201
+POST /api/tasks -> 422
+GET /api/tasks -> 200 {"items":["Learn Flaxon","Buy milk"]}

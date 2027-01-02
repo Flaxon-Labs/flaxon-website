@@ -474,7 +474,7 @@
     {
       "source": "docs/fullstack/project-manager/01.md",
       "url": "docs/fullstack/project-manager/01.html",
-      "title": "01 | Preview and CLI setup",
+      "title": "01 | Installation and CLI setup",
       "section": "Full-stack course"
     },
     {
@@ -575,7 +575,7 @@
     },
     {
       "source": "docs/getting Starting.md",
-      "url": "docs/getting-starting.html",
+      "url": "docs/getting-started/project-setup.html",
       "title": "Getting started",
       "section": "Operations and reference"
     },
@@ -833,7 +833,7 @@
     },
     {
       "source": "docs/lessons/Admin cheatsheet.md",
-      "url": "docs/lessons/admin-cheatsheet.html",
+      "url": "docs/cheatsheet.html",
       "title": "Admin and CMS Cheat Sheet",
       "section": "Lessons"
     },
@@ -857,7 +857,7 @@
     },
     {
       "source": "docs/lessons/Flaxon Cheat Sheet.md",
-      "url": "docs/lessons/flaxon-cheat-sheet.html",
+      "url": "docs/cheatsheet.html",
       "title": "Flaxon Cheat Sheet",
       "section": "Lessons"
     },
@@ -869,7 +869,7 @@
     },
     {
       "source": "docs/lessons/Platform-Deployment.md",
-      "url": "docs/lessons/platform-deployment.html",
+      "url": "docs/deployment.html",
       "title": "Deploying Flaxon Apps",
       "section": "Lessons"
     },
@@ -881,7 +881,7 @@
     },
     {
       "source": "docs/lessons/vscode Cheatsheet.md",
-      "url": "docs/lessons/vscode-cheatsheet.html",
+      "url": "docs/editor/quick-cheat-sheet.html",
       "title": "Flaxon VS Code Extension Cheat Sheet",
       "section": "Lessons"
     },
@@ -936,7 +936,7 @@
     {
       "source": "docs/releases/readiness-audit.md",
       "url": "docs/releases/readiness-audit.html",
-      "title": "Release readiness audit — 2026-10-09",
+      "title": "Release readiness audit \u2014 2026-10-09",
       "section": "Operations and reference"
     },
     {
@@ -966,115 +966,115 @@
     {
       "source": "docs/tutorials/discord-clone/01-overview.md",
       "url": "docs/tutorials/discord-clone/01-overview.html",
-      "title": "Lesson 1 — Overview: the system you are about to build",
+      "title": "Lesson 1 \u2014 Overview: the system you are about to build",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/02-scaffold.md",
       "url": "docs/tutorials/discord-clone/02-scaffold.html",
-      "title": "Lesson 2 — Scaffold the app with flaxon new",
+      "title": "Lesson 2 \u2014 Scaffold the app with flaxon new",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/03-data-model.md",
       "url": "docs/tutorials/discord-clone/03-data-model.html",
-      "title": "Lesson 3 — The data model and migrations",
+      "title": "Lesson 3 \u2014 The data model and migrations",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/04-context-and-di.md",
       "url": "docs/tutorials/discord-clone/04-context-and-di.html",
-      "title": "Lesson 4 — App context and dependency injection",
+      "title": "Lesson 4 \u2014 App context and dependency injection",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/05-authentication.md",
       "url": "docs/tutorials/discord-clone/05-authentication.html",
-      "title": "Lesson 5 — Authentication",
+      "title": "Lesson 5 \u2014 Authentication",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/06-servers-channels.md",
       "url": "docs/tutorials/discord-clone/06-servers-channels.html",
-      "title": "Lesson 6 — Servers, channels, and permissions",
+      "title": "Lesson 6 \u2014 Servers, channels, and permissions",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/07-messages.md",
       "url": "docs/tutorials/discord-clone/07-messages.html",
-      "title": "Lesson 7 — Messages: durable history and cursor pagination",
+      "title": "Lesson 7 \u2014 Messages: durable history and cursor pagination",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/08-bot-tokens-commands.md",
       "url": "docs/tutorials/discord-clone/08-bot-tokens-commands.html",
-      "title": "Lesson 8 — Bot tokens and slash commands",
+      "title": "Lesson 8 \u2014 Bot tokens and slash commands",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/09-bot-events.md",
       "url": "docs/tutorials/discord-clone/09-bot-events.html",
-      "title": "Lesson 9 — Bot events: subscriptions, idempotency, retries",
+      "title": "Lesson 9 \u2014 Bot events: subscriptions, idempotency, retries",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/10-realtime-hub.md",
       "url": "docs/tutorials/discord-clone/10-realtime-hub.html",
-      "title": "Lesson 10 — Realtime: ChannelHub and the WebSocket module",
+      "title": "Lesson 10 \u2014 Realtime: ChannelHub and the WebSocket module",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/11-multi-worker.md",
       "url": "docs/tutorials/discord-clone/11-multi-worker.html",
-      "title": "Lesson 11 — Multi-worker: making realtime survive more than one process",
+      "title": "Lesson 11 \u2014 Multi-worker: making realtime survive more than one process",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/12-admin.md",
       "url": "docs/tutorials/discord-clone/12-admin.html",
-      "title": "Lesson 12 — Flaxon Admin: moderation without custom CRUD",
+      "title": "Lesson 12 \u2014 Flaxon Admin: moderation without custom CRUD",
       "section": "Admin and CMS"
     },
     {
       "source": "docs/tutorials/discord-clone/13-cms.md",
       "url": "docs/tutorials/discord-clone/13-cms.html",
-      "title": "Lesson 13 — CMS: an editorial layer beside the app data",
+      "title": "Lesson 13 \u2014 CMS: an editorial layer beside the app data",
       "section": "Admin and CMS"
     },
     {
       "source": "docs/tutorials/discord-clone/14-spa.md",
       "url": "docs/tutorials/discord-clone/14-spa.html",
-      "title": "Lesson 14 — The SPA: types, API client, and app shell",
+      "title": "Lesson 14 \u2014 The SPA: types, API client, and app shell",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/15-wiring-ui.md",
       "url": "docs/tutorials/discord-clone/15-wiring-ui.html",
-      "title": "Lesson 15 — Wiring the UI: components and the WebSocket layer",
+      "title": "Lesson 15 \u2014 Wiring the UI: components and the WebSocket layer",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/16-security.md",
       "url": "docs/tutorials/discord-clone/16-security.html",
-      "title": "Lesson 16 — Security review: audit what you actually built",
+      "title": "Lesson 16 \u2014 Security review: audit what you actually built",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/17-seed-and-run.md",
       "url": "docs/tutorials/discord-clone/17-seed-and-run.html",
-      "title": "Lesson 17 — Seed it and run it",
+      "title": "Lesson 17 \u2014 Seed it and run it",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/18-testing.md",
       "url": "docs/tutorials/discord-clone/18-testing.html",
-      "title": "Lesson 18 — Testing the whole system",
+      "title": "Lesson 18 \u2014 Testing the whole system",
       "section": "Operations and reference"
     },
     {
       "source": "docs/tutorials/discord-clone/19-deployment.md",
       "url": "docs/tutorials/discord-clone/19-deployment.html",
-      "title": "Lesson 19 — Deployment and hardening",
+      "title": "Lesson 19 \u2014 Deployment and hardening",
       "section": "Operations and reference"
     },
     {
@@ -1122,7 +1122,7 @@
     {
       "source": "examples/discord_clone/RESEARCH.md",
       "url": "docs/projects/discord-clone/research.html",
-      "title": "Discord Clone — Engineering Research Notebook (Phase 0)",
+      "title": "Discord Clone \u2014 Engineering Research Notebook (Phase 0)",
       "section": "Runnable projects"
     },
     {
@@ -1170,7 +1170,7 @@
     {
       "source": "examples/island_architect/README.md",
       "url": "docs/projects/island-architect/index.html",
-      "title": "Island Architect — Teloce interface over the Flaxon ORM",
+      "title": "Island Architect \u2014 Teloce interface over the Flaxon ORM",
       "section": "Runnable projects"
     },
     {
@@ -1188,13 +1188,13 @@
     {
       "source": "examples/school_portal_orm/README.md",
       "url": "docs/projects/school-portal-orm/index.html",
-      "title": "Northstar Academy school portal — ORM edition",
+      "title": "Northstar Academy school portal \u2014 ORM edition",
       "section": "Runnable projects"
     },
     {
       "source": "examples/school_portal_teloce/README.md",
       "url": "docs/projects/school-portal-teloce/index.html",
-      "title": "Northstar Academy — Teloce interface on the Flaxon ORM",
+      "title": "Northstar Academy \u2014 Teloce interface on the Flaxon ORM",
       "section": "Runnable projects"
     },
     {

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 31: Background tasks and scheduling — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 31: Background tasks and scheduling — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 31: Background tasks and scheduling</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="31-background-tasks.md">Copy as Markdown</button><a href="31-background-tasks.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/31-background-tasks.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/31-background-tasks.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-31-background-tasks-and-scheduling">Lesson 31: Background tasks and scheduling</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Work that runs after the reply is sent, and a repeating job.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Queue</strong>: a waiting line of jobs.</li>
+<li><strong>Worker</strong>: takes jobs from the queue and runs them.</li>
+<li><strong>Scheduler</strong>: adds jobs at set times.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">import asyncio
+import signal
+
+from flaxon import Flaxon, JSONResponse
+from flaxon.tasks import Scheduler, Task, TaskQueue, TaskRegistry, Worker
+
+app = Flaxon("tasks")
+queue = TaskQueue()
+registry = TaskRegistry()
+worker = Worker(registry, queue=queue, concurrency=1)
+scheduler = Scheduler(queue)
+done: list[str] = []
+
+
+async def remind(text):
+    done.append(text)
+
+
+# The worker only runs names it knows. Unknown names fail without any message.
+for name in ("heartbeat", "reminder"):
+    registry.register(name, remind)
+
+
+async def start_background():
+    # Flaxon 0.4.0's worker takes over Ctrl+C from the web server. Give it back.
+    saved = {name: signal.getsignal(name) for name in (signal.SIGINT, signal.SIGTERM)}
+    app.worker_job = asyncio.create_task(worker.start())
+    await asyncio.sleep(0)  # let the worker start
+    for name, handler in saved.items():
+        if hasattr(signal, "SIGHUP"):  # not Windows
+            asyncio.get_running_loop().remove_signal_handler(name)
+        signal.signal(name, handler)
+    scheduler.schedule(Task("heartbeat", remind, args=("heartbeat",)), interval=3600)
+    await scheduler.start()
+
+
+async def stop_background():
+    await scheduler.stop()
+    await worker.stop()
+    await app.worker_job
+
+
+app.lifecycle.on_startup(start_background)
+app.lifecycle.on_shutdown(stop_background)
+
+
+@app.post("/remind")
+async def add_reminder():
+    await queue.push(Task("reminder", remind, args=("reminder",)))
+    return JSONResponse({"queued": True}, status_code=202)
+
+
+@app.get("/done")
+async def finished():
+    return {"items": done}
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Make a new folder <code>tasks-demo</code> for this lesson. From inside it:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>This app has no <code>/docs</code> page, so send the <code>POST</code> with <code>curl -X POST http://127.0.0.1:8000/remind</code>, then open <code>/done</code>. A script that calls it gets:</p>
+<pre><code class="language-text">POST /remind -&gt; 202
+GET /done -&gt; ['heartbeat', 'reminder']
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>Ctrl+C</code> does not stop the server.</strong> In Flaxon 0.4.0 the worker takes over the signal. Keep the lines that give it back.</li>
+<li><strong>A job never runs, with no error.</strong> Its name is not registered.</li>
+<li><strong><code>@scheduled_task</code> does nothing.</strong> In Flaxon 0.4.0 it only wraps the function. Use <code>Scheduler.schedule</code>.</li>
+<li><strong>Jobs lost after a restart.</strong> This queue is in memory.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Run the heartbeat every 10 seconds.</p>
+<details>
+<summary>Show a solution</summary>
+<p>Change <code>interval=3600</code> to <code>interval=10</code>.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Register the name, push the job, let the worker run it. With several server processes, each has its own queue.</p><p><button class="lesson-done" data-lesson="31-background-tasks" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-31.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="30-uploads-email.html"><span>Previous</span>Lesson 30: File uploads and email</a><a class="next" href="32-websockets.html"><span>Next</span>Lesson 32: WebSockets: instant updates</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/31-background-tasks.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/31-background-tasks.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

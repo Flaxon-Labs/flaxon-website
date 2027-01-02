@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 25: Resources, fields and filters — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 25: Resources, fields and filters — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 25: Resources, fields and filters</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="25-admin-resources.md">Copy as Markdown</button><a href="25-admin-resources.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/25-admin-resources.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/25-admin-resources.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-25-resources-fields-and-filters">Lesson 25: Resources, fields and filters</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Projects and tasks in Admin, with search and a filter.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Resource</strong>: a model that Admin manages.</li>
+<li><strong>Filter</strong>: a way to narrow the list.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Replace <code>admin.py</code>:</p>
+<pre><code class="language-python">"""Only explicitly registered models appear in Admin."""
+
+from models import Project, ProjectNote, Task
+
+
+def register(admin):
+    admin.register(
+        ProjectNote,
+        list_display=["id", "title", "created_at"],
+        search_fields=["title", "body"],
+        ordering=["-created_at"],
+    )
+    admin.register(Project, list_display=["id", "name"], search_fields=["name"])
+    admin.register(
+        Task,
+        list_display=["id", "title", "done"],
+        search_fields=["title"],
+        list_filter=["done"],
+        ordering=["-id"],
+    )
+</code></pre>
+<p><code>User</code> and <code>Session</code> are left out on purpose, so password hashes never appear here.</p>
+<h2 id="run-it">Run it</h2>
+<p>Restart the server and open <strong>Tasks</strong> in Admin. Search by title, or filter by <strong>done</strong>.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>A model is missing.</strong> Register it and restart.</li>
+<li><strong><code>check</code> fails.</strong> A name in a list is misspelled. Run <code>python management.py check</code>.</li>
+<li><strong>Adding a task fails.</strong> Create a project first.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Make project lists sort by name.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">admin.register(Project, list_display=["id", "name"], search_fields=["name"], ordering=["name"])
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p><code>list_display</code>, <code>search_fields</code> and <code>list_filter</code> shape each list.</p><p><button class="lesson-done" data-lesson="25-admin-resources" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-25.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="24-admin-setup.html"><span>Previous</span>Lesson 24: Set up Admin</a><a class="next" href="26-admin-actions.html"><span>Next</span>Lesson 26: Actions and metric cards</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/25-admin-resources.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/25-admin-resources.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

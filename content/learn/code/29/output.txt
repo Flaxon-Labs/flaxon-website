@@ -1,0 +1,2 @@
+GET /divide/4 -> 200 timed: True
+GET /divide/0 -> 400 timed: True

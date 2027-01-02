@@ -1,0 +1,45 @@
+<template>
+  <main>
+    <h1>Tasks</h1>
+    <form @submit.prevent="addTask">
+      <input id="title" v-model="title" placeholder="New task" />
+      <button type="submit">Add</button>
+    </form>
+    <p>{{ message }}</p>
+    <ul>
+      <li v-for="(task, index) in tasks" :key="index">{{ task }}</li>
+    </ul>
+  </main>
+</template>
+
+<script lang="ts">
+export default {
+  data() {
+    return { title: "", message: "", tasks: [] as string[] };
+  },
+  async mounted() {
+    await this.load();
+  },
+  methods: {
+    async load() {
+      const response = await fetch("/api/tasks");
+      const data = await response.json();
+      this.tasks = data.items;
+    },
+    async addTask() {
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: this.title }),
+      });
+      if (!response.ok) {
+        this.message = "Please type a task of up to 50 characters.";
+        return;
+      }
+      this.title = "";
+      this.message = "";
+      await this.load();
+    },
+  },
+};
+</script>

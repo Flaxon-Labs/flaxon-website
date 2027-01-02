@@ -33,3 +33,4 @@ jobs:
           python-version: "3.12"
       - run: pip install "flaxon[standard,admin,studio]==0.4.0" pytest pytest-asyncio httpx
       - run: python content/learn/run_lessons.py
+      - run: node tests/ask_test.js

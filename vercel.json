@@ -2,7 +2,39 @@
   "headers": [
     {
       "source": "/(.*)\\.md",
-      "headers": [{ "key": "Content-Type", "value": "text/markdown; charset=utf-8" }]
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/markdown; charset=utf-8"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/docs/getting-starting.html",
+      "destination": "/docs/getting-started/project-setup.html",
+      "permanent": true
+    },
+    {
+      "source": "/docs/lessons/platform-deployment.html",
+      "destination": "/docs/deployment.html",
+      "permanent": true
+    },
+    {
+      "source": "/docs/lessons/admin-cheatsheet.html",
+      "destination": "/docs/cheatsheet.html",
+      "permanent": true
+    },
+    {
+      "source": "/docs/lessons/flaxon-cheat-sheet.html",
+      "destination": "/docs/cheatsheet.html",
+      "permanent": true
+    },
+    {
+      "source": "/docs/lessons/vscode-cheatsheet.html",
+      "destination": "/docs/editor/quick-cheat-sheet.html",
+      "permanent": true
     }
   ]
 }

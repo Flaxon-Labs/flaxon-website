@@ -199,6 +199,16 @@ def main():
             page.wait_for_timeout(2500)
             assert page.locator(".stat-number").all_inner_texts() == ["3.11+", "0.4.0", "3", "MIT"]
             assert page.evaluate("document.getAnimations().length") == 0
+            page.goto(base + "/docs/getting-started/installation.html")
+            page.locator("#ask-open").click()
+            page.locator("#ask-input").fill("how do I add login")
+            page.locator("#ask-input").press("Enter")
+            page.locator("#ask-results article a").first.wait_for()
+            assert "22-accounts" in page.locator("#ask-results article a").first.get_attribute("href")
+            page.locator("#ask-input").fill("best pizza recipe")
+            page.locator("#ask-input").press("Enter")
+            page.locator(".ask-none").wait_for()
+            page.locator("#ask-close").click()
             assert not errors, errors
             context.close()
             context = browser.new_context(viewport={"width": 320, "height": 700})

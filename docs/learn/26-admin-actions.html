@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 26: Actions and metric cards — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 26: Actions and metric cards — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 26: Actions and metric cards</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="26-admin-actions.md">Copy as Markdown</button><a href="26-admin-actions.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/26-admin-actions.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/26-admin-actions.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-26-actions-and-metric-cards">Lesson 26: Actions and metric cards</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A <strong>Mark done</strong> button and two cards on the dashboard.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Action</strong>: something staff do to selected rows.</li>
+<li><strong>Metric</strong>: a number or chart computed from your data.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>Create <code>dashboard.py</code>:</p>
+<pre><code class="language-python">from flaxon.admin.actions import BULK, Action, ActionResult
+from flaxon.admin.metrics import Partition, Value
+
+from models import Task
+
+
+class MarkDone(Action):
+    name = "mark_done"
+    label = "Mark done"
+    confirmation = "Mark the selected tasks as done?"
+    scope = BULK
+
+    async def handle(self, ids, params, context):
+        changed = await Task.filter(id__in=[int(i) for i in ids]).update(done=True)
+        return ActionResult.ok(f"{changed} tasks marked done")
+
+
+def setup_dashboard(dashboard):
+    dashboard.register_action(MarkDone(), model=Task)
+    dashboard.register_metric(Value("Tasks", model=Task))
+    dashboard.register_metric(Partition("Tasks by status", model=Task, field="done"))
+</code></pre>
+<p>In <code>app.py</code>, add <code>from dashboard import setup_dashboard</code>, and directly under <code>dashboard = configure_admin(app)</code> add:</p>
+<pre><code class="language-python">    setup_dashboard(dashboard)
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Restart. The dashboard shows the cards. On <strong>Tasks</strong>, tick rows, choose <strong>Mark done</strong> and click <strong>Apply</strong>.</p>
+<p><img alt="The Admin dashboard with two metric cards" src="../../assets/images/learn/admin-dashboard.png"/></p>
+<p>Cards cover the last 30 days unless you choose another range.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>Unknown filter param 'created_at__gte'</code> on the dashboard.</strong> Metric cards need a date field. Add <code>created_at</code> to the model as in lesson 23, then migrate.</li>
+<li><strong><code>no attribute 'register_action'</code>.</strong> Register actions on the dashboard in <code>app.py</code>, not in <code>admin.py</code>.</li>
+<li><strong>No cards.</strong> Check that <code>setup_dashboard</code> is called.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add an action that marks tasks as <strong>not</strong> done.</p>
+<details>
+<summary>Show a solution</summary>
+<p>Copy <code>MarkDone</code>, change <code>name</code>, <code>label</code> and the update to <code>done=False</code>, and register it too.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Models go in <code>admin.py</code>. Actions and metrics go on the dashboard.</p><p><button class="lesson-done" data-lesson="26-admin-actions" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-26.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="25-admin-resources.html"><span>Previous</span>Lesson 25: Resources, fields and filters</a><a class="next" href="27-cms.html"><span>Next</span>Lesson 27: CMS basics</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/26-admin-actions.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/26-admin-actions.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

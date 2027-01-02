@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 29: Middleware and error handling — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 29: Middleware and error handling — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 29: Middleware and error handling</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="29-middleware-errors.md">Copy as Markdown</button><a href="29-middleware-errors.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/29-middleware-errors.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/29-middleware-errors.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-29-middleware-and-error-handling">Lesson 29: Middleware and error handling</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Code that runs around every request, and clear errors.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Middleware</strong>: a wrapper around every request.</li>
+<li><strong>ASGI</strong>: the standard way Python web servers talk to apps.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p><code>app.py</code>:</p>
+<pre><code class="language-python">import time
+
+from flaxon import Flaxon
+from flaxon.exceptions import BadRequest
+
+app = Flaxon("tasks")
+
+
+class Timing:
+    """Runs around every request and adds a response header."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        start = time.perf_counter()
+
+        async def send_with_time(message):
+            if message["type"] == "http.response.start":
+                seconds = f"{time.perf_counter() - start:.4f}"
+                message["headers"] = [*message.get("headers", []), (b"x-seconds", seconds.encode())]
+            await send(message)
+
+        await self.app(scope, receive, send_with_time if scope["type"] == "http" else send)
+
+
+app.add_middleware(Timing)
+
+
+@app.get("/divide/&lt;int:number&gt;")
+async def divide(number: int):
+    if number == 0:
+        raise BadRequest("You cannot divide by zero.")
+    return {"result": 100 / number}
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Make a new folder <code>middleware-demo</code> for this lesson. From inside it:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open <code>/divide/4</code> and <code>/divide/0</code>. A script that calls it gets:</p>
+<pre><code class="language-text">GET /divide/4 -&gt; 200 timed: True
+GET /divide/0 -&gt; 400 timed: True
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>Every request fails.</strong> The middleware must <code>await self.app(...)</code>.</li>
+<li><strong>No header.</strong> Check <code>add_middleware</code>.</li>
+<li><strong><code>500</code> instead of <code>400</code>.</strong> Raise a Flaxon exception for expected problems.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Return <code>400</code> for numbers above 1000.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">if number &gt; 1000:
+    raise BadRequest("Too large.")
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Raise errors for bad requests. Use middleware for work every request needs.</p><p><button class="lesson-done" data-lesson="29-middleware-errors" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-29.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="28-modules.html"><span>Previous</span>Lesson 28: Modules</a><a class="next" href="30-uploads-email.html"><span>Next</span>Lesson 30: File uploads and email</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/29-middleware-errors.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/29-middleware-errors.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

@@ -573,12 +573,6 @@
       "section": "Full-stack course"
     },
     {
-      "source": "docs/getting Starting.md",
-      "url": "docs/getting-starting.html",
-      "title": "Getting started",
-      "section": "Operations and reference"
-    },
-    {
       "source": "docs/getting-started.md",
       "url": "docs/getting-started/project-setup.html",
       "title": "Getting started with Flaxon",
@@ -831,12 +825,6 @@
       "section": "Getting started"
     },
     {
-      "source": "docs/lessons/Admin cheatsheet.md",
-      "url": "docs/lessons/admin-cheatsheet.html",
-      "title": "Admin and CMS Cheat Sheet",
-      "section": "Lessons"
-    },
-    {
       "source": "docs/lessons/Building Flaxon Plugins.md",
       "url": "docs/lessons/building-flaxon-plugins.html",
       "title": "Building Flaxon Plugins",
@@ -855,33 +843,15 @@
       "section": "Lessons"
     },
     {
-      "source": "docs/lessons/Flaxon Cheat Sheet.md",
-      "url": "docs/lessons/flaxon-cheat-sheet.html",
-      "title": "Flaxon Cheat Sheet",
-      "section": "Lessons"
-    },
-    {
       "source": "docs/lessons/Industrial Admin Customization.md",
       "url": "docs/lessons/industrial-admin-customization.html",
       "title": "Industrial Admin Customization",
       "section": "Lessons"
     },
     {
-      "source": "docs/lessons/Platform-Deployment.md",
-      "url": "docs/lessons/platform-deployment.html",
-      "title": "Deploying Flaxon Apps",
-      "section": "Lessons"
-    },
-    {
       "source": "docs/lessons/production-app-guide.md",
       "url": "docs/lessons/production-app-guide.html",
       "title": "Building a Production App with Modules",
-      "section": "Lessons"
-    },
-    {
-      "source": "docs/lessons/vscode Cheatsheet.md",
-      "url": "docs/lessons/vscode-cheatsheet.html",
-      "title": "Flaxon VS Code Extension Cheat Sheet",
       "section": "Lessons"
     },
     {
@@ -1420,6 +1390,114 @@
     {
       "url": "docs/learn/19-state-events.html",
       "title": "Lesson 19: State and events",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/20-call-api.html",
+      "title": "Lesson 20: Calling your API",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/21-pages.html",
+      "title": "Lesson 21: Pages and navigation",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/22-accounts.html",
+      "title": "Lesson 22: Sign up, log in, log out",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/23-permissions.html",
+      "title": "Lesson 23: Users see only their own data",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/24-admin-setup.html",
+      "title": "Lesson 24: Set up Admin",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/25-admin-resources.html",
+      "title": "Lesson 25: Resources, fields and filters",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/26-admin-actions.html",
+      "title": "Lesson 26: Actions and metric cards",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/27-cms.html",
+      "title": "Lesson 27: CMS basics",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/28-modules.html",
+      "title": "Lesson 28: Modules",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/29-middleware-errors.html",
+      "title": "Lesson 29: Middleware and error handling",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/30-uploads-email.html",
+      "title": "Lesson 30: File uploads and email",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/31-background-tasks.html",
+      "title": "Lesson 31: Background tasks and scheduling",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/32-websockets.html",
+      "title": "Lesson 32: WebSockets: instant updates",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/33-testing.html",
+      "title": "Lesson 33: Testing",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/34-debugging.html",
+      "title": "Lesson 34: Debugging",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/35-security.html",
+      "title": "Lesson 35: Security checklist",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/36-deploy.html",
+      "title": "Lesson 36: Deploy",
+      "source": "website",
+      "section": "Learn"
+    },
+    {
+      "url": "docs/learn/37-build-with-ai.html",
+      "title": "Lesson 37: Build the next feature with AI, then check it",
       "source": "website",
       "section": "Learn"
     },

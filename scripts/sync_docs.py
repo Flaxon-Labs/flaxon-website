@@ -25,6 +25,7 @@ from build_game_guide import build_game_guide
 
 import markdown
 from bs4 import BeautifulSoup
+from build_ask import build as build_ask
 from markdownify import markdownify
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -263,6 +264,29 @@ def write_markdown(entry):
     text = markdownify(str(article), heading_style="ATX", code_language_callback=language)
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     (ROOT / markdown_url(entry["url"])).write_text(text + "\n")
+
+
+# Duplicate pages, appended to one page each. Old addresses redirect in vercel.json.
+MERGED = {
+    "docs/getting Starting.md": "docs/getting-started.md",
+    "docs/lessons/Platform-Deployment.md": "docs/deployment.md",
+    "docs/lessons/Admin cheatsheet.md": "docs/cheatsheet.md",
+    "docs/lessons/Flaxon Cheat Sheet.md": "docs/cheatsheet.md",
+    "docs/lessons/vscode Cheatsheet.md": "docs/vs Code (Extension)/Quick Cheat Sheet.md",
+}
+
+
+def demote_headings(text):
+    """Push headings down one level, leaving '#' comments inside code blocks alone."""
+    fenced = False
+    lines = []
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and re.match(r"#{1,5}\s", line):
+            line = "#" + line
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def relative(url, page):
@@ -593,7 +617,16 @@ def build():
             heading = re.search(r"^#\s+(.+)$", override.read_text(), re.M)
             if heading:
                 entry["title"] = heading.group(1).strip()
+    # A merged source is published inside its target page, so it shares that address.
+    by_source = {e["source"]: e for e in pages}
+    for old, new in MERGED.items():
+        if by_source[old]["url"] != by_source[new]["url"]:
+            (ROOT / by_source[old]["url"]).unlink(missing_ok=True)
+            (ROOT / markdown_url(by_source[old]["url"])).unlink(missing_ok=True)
+            by_source[old]["url"] = by_source[new]["url"]
+    (CONTENT / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     mapping = {e["source"]: e["url"] for e in pages}
+    pages = [e for e in pages if e["source"] not in MERGED]
     imported = {e["url"] for e in pages}
     build_game_guide(ROOT)
     tutorial_url = "docs/fullstack/11-guessing-game.html"
@@ -656,6 +689,10 @@ def build():
     for entry in pages:
         override = ROOT / "content/overrides" / entry["source"]
         text = (override if override.exists() else CONTENT / entry["source"]).read_text()
+        for old, new in MERGED.items():
+            if new == entry["source"]:
+                extra = ROOT / "content/overrides" / old
+                text += "\n\n" + demote_headings((extra if extra.exists() else CONTENT / old).read_text())
         text = re.sub(
             r"^:::\s+(\S+)\s*$(?:\n[ \t]+[^\n]*)*",
             lambda m: manifest["api_symbols"][m.group(1)],
@@ -845,6 +882,7 @@ def build():
     ET.ElementTree(sitemap).write(ROOT / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
     write_llms(all_pages, grouped)
+    build_ask(all_pages)
 
     print(
         f"Built {len(pages)} framework pages, retained {len(preserved)} website guides, indexed {len(search)} docs pages"

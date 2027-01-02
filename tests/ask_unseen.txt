@@ -1,0 +1,20 @@
+how do I make my first web page with python|06-first-route
+it says flaxon command not found|05-install
+I want to show a list of things on screen|16-templates,18-components
+how can I remember who is logged in|22-accounts
+my changes to the code are not showing|06-first-route,34-debugging
+where does my data get saved|12-settings,36-deploy,13-models
+how do I add a new column|13-models
+let the user search their tasks|07-parameters,14-crud
+the browser says not found|08-responses,34-debugging,06-first-route
+how to block people who are not signed in|22-accounts,23-permissions
+give my boss a page to edit the data|24-admin-setup,25-admin-resources
+can I write articles and publish them|27-cms
+attach a photo to a task|30-uploads-email
+email users a welcome message|30-uploads-email
+my app is slow, do heavy work later|31-background-tasks
+make the page update without refresh|19-state-events,20-call-api,32-websockets
+how do I know my code is correct|33-testing,34-debugging
+is it safe to put on the internet|35-security
+buy a domain and put my site there|36-deploy
+can chatgpt help me write flaxon code|ai.html,37-build-with-ai

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 36: Deploy — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 36: Deploy — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 36: Deploy</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="36-deploy.md">Copy as Markdown</button><a href="36-deploy.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/36-deploy.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/36-deploy.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-36-deploy">Lesson 36: Deploy</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Your project started the way a server runs it.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Production</strong>: the copy real people use.</li>
+<li><strong>Environment variable</strong>: a setting given to a program from outside.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>No new code. On your server set:</p>
+<pre><code class="language-text">FLAXON_DEBUG=false
+FLAXON_SECRET_KEY=your-long-random-value
+FLAXON_ALLOWED_HOSTS=your-domain.example
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<pre><code class="language-bash">python -m pip install -r requirements.txt
+python management.py migrate
+python management.py build
+flaxon run app:app --host 0.0.0.0 --port 8000
+</code></pre>
+<p><code>build</code> compiles the Teloce pages. Put a proxy or your host's HTTPS in front.</p>
+<p>The database and Admin data are files in <code>data/</code>, so your host must <strong>keep that folder</strong> between deploys, or use a database server through <code>DATABASE_URL</code>. Serverless hosts that discard files are a poor fit for the default setup.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>400 Bad Request</code>.</strong> Add the domain to <code>FLAXON_ALLOWED_HOSTS</code>.</li>
+<li><strong>Starts, then cannot save.</strong> The folder is read-only or temporary.</li>
+<li><strong>Missing secret.</strong> Set the variable on the server.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Start with a wrong host name in the request and see what happens.</p>
+<details>
+<summary>Show a solution</summary>
+<p><code>curl -H "Host: evil.example" http://127.0.0.1:8000/</code> returns <code>400</code>.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Set the variables, migrate, build, run. The login limiter and task queue here suit one process only. See <a href="../deployment.html">deployment</a>.</p><p><button class="lesson-done" data-lesson="36-deploy" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="35-security.html"><span>Previous</span>Lesson 35: Security checklist</a><a class="next" href="37-build-with-ai.html"><span>Next</span>Lesson 37: Build the next feature with AI, then check it</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/36-deploy.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/36-deploy.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

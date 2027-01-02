@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 20: Calling your API — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 20: Calling your API — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 20: Calling your API</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="20-call-api.md">Copy as Markdown</button><a href="20-call-api.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/20-call-api.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/20-call-api.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-20-calling-your-api">Lesson 20: Calling your API</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>The page saves tasks on the server, so a reload keeps them.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>fetch</strong>: the browser function that sends a request.</li>
+<li><strong>mounted</strong>: code that runs when the component first appears.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>In <code>ui-app</code>, replace <code>app.py</code>:</p>
+<pre><code class="language-python">from pathlib import Path
+
+from flaxon import Flaxon, JSONResponse, Request
+from flaxon.validation import Schema, StrField
+
+app = Flaxon("tasks")
+app.use_teloce(project_root=Path(__file__).parent, ui_dir="ui", title="Tasks")
+
+TASKS = ["Learn Flaxon"]
+
+
+class NewTask(Schema):
+    title = StrField(required=True, min_length=1, max_length=50)
+
+
+@app.get("/api/tasks")
+async def list_tasks():
+    return {"items": TASKS}
+
+
+@app.post("/api/tasks")
+async def add_task(data: NewTask):
+    TASKS.append(data.title)
+    return JSONResponse({"title": data.title}, status_code=201)
+
+
+@app.get("/")
+async def home(request: Request):
+    return await request.compile("app.html")
+</code></pre>
+<p>Replace <code>ui/app.html</code>:</p>
+<pre><code class="language-html">&lt;template&gt;
+  &lt;main&gt;
+    &lt;h1&gt;Tasks&lt;/h1&gt;
+    &lt;form @submit.prevent="addTask"&gt;
+      &lt;input id="title" v-model="title" placeholder="New task" /&gt;
+      &lt;button type="submit"&gt;Add&lt;/button&gt;
+    &lt;/form&gt;
+    &lt;p&gt;{{ message }}&lt;/p&gt;
+    &lt;ul&gt;
+      &lt;li v-for="(task, index) in tasks" :key="index"&gt;{{ task }}&lt;/li&gt;
+    &lt;/ul&gt;
+  &lt;/main&gt;
+&lt;/template&gt;
+
+&lt;script lang="ts"&gt;
+export default {
+  data() {
+    return { title: "", message: "", tasks: [] as string[] };
+  },
+  async mounted() {
+    await this.load();
+  },
+  methods: {
+    async load() {
+      const response = await fetch("/api/tasks");
+      const data = await response.json();
+      this.tasks = data.items;
+    },
+    async addTask() {
+      const response = await fetch("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: this.title }),
+      });
+      if (!response.ok) {
+        this.message = "Please type a task of up to 50 characters.";
+        return;
+      }
+      this.title = "";
+      this.message = "";
+      await this.load();
+    },
+  },
+};
+&lt;/script&gt;
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>From the <code>ui-app</code> folder:</p>
+<pre><code class="language-bash">flaxon run app:app --reload
+</code></pre>
+<p>Open <code>http://127.0.0.1:8000</code>. Add a task, then reload. It is still there, until you restart the server, because it lives in memory.</p>
+<p>The server replies:</p>
+<pre><code class="language-text">GET /api/tasks -&gt; 200 {"items":["Learn Flaxon"]}
+POST /api/tasks -&gt; 201
+POST /api/tasks -&gt; 422
+GET /api/tasks -&gt; 200 {"items":["Learn Flaxon","Buy milk"]}
+</code></pre>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong>The list is empty.</strong> Open the Console and the Network tab. <code>/api/tasks</code> should return <code>200</code>.</li>
+<li><strong><code>422</code>.</strong> The title is empty or too long.</li>
+<li><strong>The page does not update.</strong> Call <code>await this.load()</code> after saving.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Show the number of tasks under the heading.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-html">&lt;p&gt;{{ tasks.length }} tasks&lt;/p&gt;
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>The page asks your API for data and sends changes back. The server still checks every value.</p><p><button class="lesson-done" data-lesson="20-call-api" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-20.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="19-state-events.html"><span>Previous</span>Lesson 19: State and events</a><a class="next" href="21-pages.html"><span>Next</span>Lesson 21: Pages and navigation</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/20-call-api.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/20-call-api.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

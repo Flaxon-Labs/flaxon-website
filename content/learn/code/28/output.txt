@@ -1,0 +1,2 @@
+GET /api/notes/ -> 200
+GET /notes/ -> 404

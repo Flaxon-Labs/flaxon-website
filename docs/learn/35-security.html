@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 35: Security checklist — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 35: Security checklist — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 35: Security checklist</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="35-security.md">Copy as Markdown</button><a href="35-security.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/35-security.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/35-security.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-35-security-checklist">Lesson 35: Security checklist</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>A check of your project before anyone else uses it.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Attack surface</strong>: everything a stranger can send to your app.</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>No new code. To turn off the public <code>/docs</code> page in a project from <code>flaxon new</code>, change one line in <code>app.py</code>:</p>
+<pre><code class="language-python">    app = Flaxon.from_settings(openapi=False)
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Go through each item:</p>
+<ul>
+<li>[ ] <code>FLAXON_DEBUG=false</code>.</li>
+<li>[ ] A long random <code>FLAXON_SECRET_KEY</code>, and <code>.env</code> not in Git.</li>
+<li>[ ] <code>FLAXON_ALLOWED_HOSTS</code> holds only your domain.</li>
+<li>[ ] Every private route calls <code>require_user</code> and filters by owner.</li>
+<li>[ ] Every route that changes data checks where the request came from.</li>
+<li>[ ] Uploads are limited, renamed and not public.</li>
+<li>[ ] HTTPS is on.</li>
+<li>[ ] Data Studio is off, and Admin accounts are few with strong passwords.</li>
+<li>[ ] You decided whether <code>/docs</code> should be public.</li>
+<li>[ ] Backups exist and you have restored one.</li>
+</ul>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>400</code> on every request.</strong> Your domain is missing from the allowed hosts.</li>
+<li><strong>Login stops working.</strong> Secure cookies need HTTPS.</li>
+<li><strong><code>/docs</code> still shows.</strong> Restart after editing.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Sign in as a second user and try to open the first user's project by its id.</p>
+<details>
+<summary>Show a solution</summary>
+<p>You should get <code>404</code>, as in lesson 23.</p>
+</details>
+<h2 id="recap">Recap</h2>
+<p>A checklist does not prove an app is safe. Get a review before storing sensitive data.</p><p><button class="lesson-done" data-lesson="35-security" type="button">Mark as done</button> <a href="index.html">All lessons</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="34-debugging.html"><span>Previous</span>Lesson 34: Debugging</a><a class="next" href="36-deploy.html"><span>Next</span>Lesson 36: Deploy</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/35-security.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/35-security.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>

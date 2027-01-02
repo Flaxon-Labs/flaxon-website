@@ -1,0 +1,157 @@
+# question ; other wordings | answer | page  (L06 = lesson 6). Only state what lessons or the CLI confirm.
+What is Flaxon; what can I build with it;getting started tutorial;teach me from zero;I am new to this|A Python web framework for APIs, pages (Jinax or Teloce), a database, Admin and CMS.|L00
+Where do I start; how do I learn flaxon; beginner course|Follow the lessons in order. Lessons 1 to 10 are for everyone, then choose full-stack or backend only.|L00
+Which Python version do I need; python requirements;command not found;download and add the package to my computer;get it working on my laptop;what do I need before starting|Python 3.11 or newer.|L05
+How do I install Flaxon; setup; pip install|Create a virtual environment, then run `python -m pip install "flaxon[standard]"`.|L05
+How do I create a virtual environment; venv|macOS/Linux: `python3 -m venv .venv` then `source .venv/bin/activate`. Windows: `py -m venv .venv` then `.\.venv\Scripts\Activate.ps1`.|L05
+PowerShell says running scripts is disabled; cannot activate venv on windows|Run `Set-ExecutionPolicy -Scope Process RemoteSigned`, then activate again.|L05
+No module named flaxon; ModuleNotFoundError flaxon|Your virtual environment is probably not active. Activate it, then install Flaxon.|L05
+python is not recognized; python command not found;using the command line;make a folder for my project|Install Python 3.11+ and add it to PATH. Try `python3` (macOS, Linux) or `py` (Windows).|L01
+Which Flaxon version do I have; check version|Run `flaxon version`.|L05
+How do I open a terminal; move into a folder; cd|On Windows open PowerShell, elsewhere Terminal. `mkdir name` makes a folder and `cd name` enters it.|L01
+What are variables, functions and classes; python basics|Lesson 2 teaches the Python you need.|L02
+What does async await mean; coroutine was never awaited|Call `async` functions with `await`, inside an `async def`.|L03
+What is a decorator; what does @app.get mean|A line starting with `@` that adds behaviour to the function below. `@app.get("/")` links an address to it.|L03
+What is a request, response and status code; how does the web work|The browser sends a request; the app returns a status code and content, often JSON.|L04
+How do I make my first route; hello world; create an endpoint;write a web page that says hello;make a web server;first web page with python;my code changes are not showing;auto reload;page not updating after I save;start my website locally|`app = Flaxon("tasks")`, then `@app.get("/")` above an `async def` that returns a dictionary.|L06
+How do I run my app; start the server; development server|`flaxon run app:app --reload`. In a project: `python management.py runserver`.|L06
+Address already in use; port is busy|Stop the other server or add `--port 8001`.|L06
+How do I stop the server|Press `Ctrl+C` in its terminal.|L06
+404 not found error; my route does not work;blank page what do I do;something is broken and I do not know why|No route matches. Check the spelling, trailing slash and that the module is mounted. `flaxon routes app:app` lists routes.|L34
+How do I read a value from the URL; path parameter; route id;take a number or name from the address;search parameters in links;get a number or id out of the link;let users search with words in the address;filter a list from the URL|Use `/tasks/<int:task_id>` and an argument with the same name.|L07
+How do I read query string parameters; ?name= in url; pagination page number|Use `request.query.get("name")`, or a typed argument such as `page: int = 1`.|L07
+How do I return a status code; 201 created;send JSON back with an error code;reply with a message and status;custom error response;show not found message;send an error to the browser;reply with success or failure|Return `JSONResponse(data, status_code=201)`.|L08
+How do I return a 404; raise an error; handle errors|`raise NotFound("message")` from `flaxon.exceptions`. `BadRequest` gives 400.|L08
+500 internal server error; my app crashes|Read the terminal. The last traceback line names the problem.|L34
+How do I validate input; check request data; schema;reject bad input;submit fails;wrong data sent;POST returns an error code;check what the user typed;require a field;my data is not accepted|Make a `Schema` with fields such as `StrField(required=True)` and type your argument with it.|L09
+422 error; This field is required; unprocessable|The sent data failed validation. The reply names the field.|L09
+405 method not allowed|The address exists but not for that method, for example GET on a POST route.|L09
+How do I read a JSON body; get posted data|Type an argument as a `Schema`, or use `await request.json()`.|L09
+How do I see API docs; swagger; openapi; /docs is missing;documentation page for my API;try my endpoints in the browser|Use `Flaxon("name", openapi=True)`, then open `/docs`. Projects using `from_settings()` have it on.|L10
+How do I turn off /docs in production; hide swagger;is my app secure enough;protect my site from attackers;safety review;safe to put on the internet;what to check before launching|Use `Flaxon.from_settings(openapi=False)`.|L35
+How do I create a new project; flaxon new;make a new app from a template;set up a full project|`flaxon new tasks --no-venv`, then `cd tasks` and `python -m pip install -r requirements.txt`.|L11
+Which project templates are there; starters|`fullstack` (default), `basic`, `api` and `api-db`, chosen with `--template`.|B01
+What does each project file do; project structure|`app.py` builds the app, `settings.py` configures it, `models.py` holds tables, `modules/` holds features.|L11
+Studio is not installed|Run `python -m pip install -r requirements.txt` inside the active environment.|L11
+How do I change settings; configuration;keep passwords and API keys out of git;hide private keys from GitHub;configuration file;where to keep the database password;API keys;remember a setting outside the code|Edit `settings.py`. Keep secrets in `.env`.|L12
+What is .env; where do I put secrets; environment variables|`.env` holds private settings on your computer. Never commit it. Start from `.env.example`.|L12
+FLAXON_SECRET_KEY missing; how do I make a secret key;put my app on a server;go live;run on a VPS;release my website to the internet;hosting;buy a domain and put the site there;connect to postgres;make my website public|Set a long random value: `python -c "import secrets; print(secrets.token_urlsafe(48))"`.|L36
+What is DEBUG; debug mode|It shows detailed errors. Set `FLAXON_DEBUG=false` on any public site.|L35
+What is ALLOWED_HOSTS; 400 bad request on my domain|Put your domain in `FLAXON_ALLOWED_HOSTS`.|L36
+How do I change the database; DATABASE_URL; use postgres|Set `DATABASE_URL`. The default is a file in `data/`.|L36
+How do I create a model; add a database table;store information in tables;design my database;forgot to migrate;where is my data saved;add a new column or field;change my table;save information permanently|Subclass `Model` in `models.py` with `fields`, then run `makemigrations` and `migrate`.|L13
+How do I run migrations; update the database schema|`python management.py makemigrations` then `python management.py migrate`.|L13
+no such table error|You have not migrated. Run `python management.py migrate`.|L13
+No changes detected makemigrations|Save `models.py` and check the class is at the top level.|L13
+no such column; database is out of date;connect related data;items that belong to a category|Make and apply a migration. For practice data only, you can reset the database.|L15
+How do I preview migration SQL|`python management.py sqlmigrate`; see its `--help`.|L13
+How do I save and read data; CRUD; create update delete;save, read, change and remove records;delete an item from the database;add, list and remove items;change an existing row;search saved items|Use `await Task.create(...)`, `.all()`, `.filter(...)`, `.update(...)`, `.delete()`.|L14
+coroutine object returned instead of data|Add `await` to the database call.|L14
+How do I link two tables; foreign key; one to many relationship|Use `fields.ForeignKeyField("models.Project", related_name="tasks")`.|L15
+NOT NULL constraint failed|A required value, often the foreign key, was not given.|L15
+How do I open a database shell|`python management.py shell` (install IPython).|L13
+How do I render HTML templates; jinax;show a list of things on a page;display Python data in HTML|`app.use_templates(Jinax("templates"))`, then `await app.jinax.render_response("page.html", data)`.|L16
+Is HTML escaped; XSS in templates|Jinax shows `<` and `>` as text in `{{ }}` values.|L16
+Template not found|Run from the project folder and check the `templates` path and file name.|L16
+How do I handle a form; read form data; submit a form;text box with a submit button;get what someone typed on the page|`form = await request.form()`, then return a `RedirectResponse` with status 303.|L17
+How do I redirect|Return `RedirectResponse("/", status_code=303)`.|L17
+What is Teloce; how do I make a component; frontend;build part of a page in the browser;draw a list with a component|Teloce draws pages from `.html` components. Use `app.use_teloce(...)` and `request.compile("app.html")`.|L18
+How do I pass data from Python to a component; props|Give a dictionary to `request.compile` and list the names in `props`.|L18
+How do I loop in a component; v-for|`<li v-for="task in tasks" :key="task">`.|L18
+How do I handle clicks and input; v-model; events; state;update the page without reloading;list that changes on screen;interactive page;reactive data;update the screen without refresh;counter that goes up when clicked;respond to a button press|Keep values in `data()`, bind inputs with `v-model`, handle events with `@click` or `@submit.prevent`.|L19
+How do I call my API from the page; fetch;load data into the page from the server;save from the page to the backend|Use `fetch` in `mounted()` or a method, then set the component's data.|L20
+How do I add more pages; routing in teloce; navigation|Put files in `ui/pages/`, add `data-teloce-router-view` and links with `data-teloce-link`.|L21
+404 after reloading a teloce page|Add a Flaxon route for that address that returns `request.compile("app.html")`.|L21
+How do I type check my components; type errors|`python management.py typecheck` (needs pytscheck).|L21
+How do I add login; user accounts; sign up; authentication;my website needs user accounts;members area;let visitors create a login;remember who is logged in;block people who are not signed in;let people register on my site|Store password hashes with `PasswordHasher` and a session token in an HttpOnly cookie. Lesson 22 builds it.|L22
+How do I hash passwords; store passwords safely|Use `PasswordHasher().hash()` and `.verify()`. Never store the password.|L22
+How do I log out|Delete the session row and expire the cookie.|L22
+401 unauthorized|You are not signed in or the session ended.|L22
+429 too many requests; login limit|Wait a minute. The lesson allows five tries.|L22
+What is CSRF; block requests from other websites|Check the request's origin and content type before changing data.|L22
+How do users see only their own data; permissions; authorization;each person has private data;protect records from other accounts;stop one user reading another user's things;restrict a page to its owner|Give rows an owner and filter every query by the signed-in user.|L23
+403 forbidden|The app refused the action, for example a request from another site.|L22
+How do I create an admin user; superuser; set up admin;staff dashboard login does not work;back office;give my boss a place to edit data;control panel for staff|`python management.py setup-admin`, then sign in at `/admin/login`.|L24
+I cannot log in to admin|Use the staff account made by `setup-admin`, not an app user.|L24
+401 at /admin; admin not loading|Open `/admin/login`.|L24
+How do I add a model to admin; admin resource; list_display;show my tables in the control panel;search records as staff|In `admin.py` call `admin.register(Model, list_display=[...])`.|L25
+How do I add search and filters in admin|Use `search_fields` and `list_filter` when registering.|L25
+How do I add a bulk action in admin; admin actions|Subclass `Action` and call `dashboard.register_action(..., model=Task)` in `app.py`.|L26
+How do I add dashboard charts; metric cards|`dashboard.register_metric(Value("Tasks", model=Task))`. The model needs `created_at`.|L26
+Unknown filter param created_at__gte; dashboard crashes|A metric card needs a `created_at` field on the model. Add it and migrate.|L26
+Registry object has no attribute register_action|Register actions on the dashboard in `app.py`, not in `admin.py`.|L26
+How do I add content management; CMS content type; blog posts;write articles and publish them;news or announcements editors can change|`app.cms.register(ContentType(...))` after `configure_admin(app)`.|L27
+Flaxon object has no attribute cms|Call it after `configure_admin(app)`.|L27
+How do I split my app into modules; blueprint; router;organise routes into separate files;keep code in several files;group endpoints by feature;put a feature in its own file;my app.py is too big|Use `FlaxonModule` and `app.mount_module(module, prefix="/api/x")`.|L28
+How do I add middleware; run code on every request|Write an ASGI class and call `app.add_middleware(ClassName)`.|L29
+How do I upload files; receive a file;let users upload photos, images or documents;accept attachments from visitors;attach a photo or pdf;send a welcome message to users by email|Use `FileUpload(...).parse(request)`, check size and type, and choose the saved name yourself.|L30
+Too many uploaded files with one file|In 0.4.0 `max_files=1` refuses one file. Use 2 and check the count.|L30
+How do I send email; mail|Create a `Mailer` with an adapter and `await mailer.send(Email(...))`. The console adapter only prints.|L30
+How do I run background jobs; task queue; worker;my app is slow, do heavy work later;run something every night;clean up old records on a timer|Register the name in `TaskRegistry`, run a `Worker`, and push a `Task` to the `TaskQueue`.|L31
+How do I schedule a repeating task; cron|Use `Scheduler.schedule(task, interval=seconds)`. `@scheduled_task` does nothing in 0.4.0.|L31
+My background task never runs|Its name is probably not registered. This fails without a message.|L31
+Ctrl+C does not stop the server|The 0.4.0 worker takes over the signal. Lesson 31 gives it back.|L31
+How do I use websockets; realtime; live updates; chat;push messages to the browser instantly;server sends updates to open pages;two-way connection;everyone sees new items straight away;notify people who are online|`@app.websocket("/ws")`, then `await socket.accept()`, receive and `send_json`.|L32
+How do I write tests; testing; TestClient; pytest;test an endpoint without starting the server;check my routes automatically;automated tests;check my code is correct;make sure nothing broke after a change|Use `TestClient(app)` with pytest.|L33
+TestClient unexpected keyword argument data|Use `json_data=` for JSON or `content=` for raw bytes.|L33
+No module named pytest|`python -m pip install pytest`.|L33
+How do I debug; find errors|Read the last traceback line. Use `flaxon doctor app:app`, `flaxon routes app:app` and `python management.py check`.|L34
+What does management.py check do|It validates settings, models and Admin registrations.|L34
+How do I secure my app; security checklist; before going live|Debug off, strong secret, allowed hosts, owner checks, CSRF checks, HTTPS and backups.|L35
+How do I deploy; production; host my app|Set the environment variables, then `migrate`, `build` and `flaxon run app:app --host 0.0.0.0`.|L36
+What does management.py build do|Compiles Teloce assets for production.|L36
+Can I deploy to Vercel or serverless|The default database and Admin files must be kept, so use hosts with lasting storage or an outside database.|D:deployment
+How do I use Docker|See the Docker section of the deployment guide.|D:deployment
+How do I use AI with Flaxon; Claude Cursor Copilot; llms.txt;can ChatGPT help me write code;use an AI assistant|Give your tool `llms-full.txt` or a page's Markdown, then check its code.|AI
+How do I use Flaxon like FastAPI or Flask; backend only; API without frontend|Use a single `app.py` or the `api` or `api-db` starter.|B01
+Difference between Flaxon and Flask; coming from fastapi|See the comparison table in the backend path.|B01
+How do I make a REST API with a database; api-db|`flaxon new tasks --template api-db --no-venv`.|B02
+How do I test my API with a database|Use the starter's fixtures with `httpx` and pytest.|B03
+How do I run my API in production|Debug off, secret, allowed hosts, migrate, then `flaxon run`.|B04
+How do I copy legacy admin store|`python management.py migrate-admin-store`; back up first.|D:deployment
+What is Data Studio; browse database|A development tool. Keep it off on public sites.|L35
+How do I use caching|There is no separate guide yet. The API reference lists what the caching module provides.|API
+How do I use GraphQL|Call `app.enable_graphql()`; see the GraphQL documentation.|D:graphql
+How do I use dependency injection|There is no separate guide yet. The API reference lists what the dependency injection module provides.|API
+How do I use events and signals|There is no separate guide yet. The API reference lists what the events module provides.|API
+How do I add logging|There is no separate guide yet. The API reference lists what the logging module provides.|API
+How do I collect metrics; monitoring|There is no separate guide yet. The API reference lists what the metrics module provides.|API
+How do I add a health check|There is no separate guide yet. The API reference lists what the health checks module provides.|API
+How do I write plugins|See the plugins documentation.|D:plugins
+How do sessions work|There is no separate guide yet. The API reference lists what the sessions module provides.|API
+How do I serialize objects|See the serialization documentation.|D:json-serialization
+How do I serve static files; images css|There is no separate guide yet. The API reference lists what the static files module provides.|API
+How do I use FastMCP integration; integrations|See the FastMCP integration guide.|D:fastmcp
+What does the database module do; ORM queries|See the ORM documentation.|D:orm
+How do I cache files storage|There is no separate guide yet. The API reference lists what the the files module module provides.|API
+What are the utils|See the API reference.|API
+Where is the API reference; function signatures|Open the API page.|API
+Where is the changelog; what is new|Open the changelog.|D:changelog
+What is flaxon shell|`python management.py shell` opens a shell that knows your models.|L13
+flaxon welcome command|Prints a welcome message inside a project.|L11
+flaxon help; list commands|`flaxon --help` and `python management.py --help`.|L11
+What is CMS_ENABLED|Turns the CMS on in `settings.py`.|L27
+What is ADMIN_ENABLED; disable admin|Set `ADMIN_ENABLED` in `settings.py`.|L24
+What is STUDIO_ENABLED; disable data studio; STUDIO_READ_ONLY; STUDIO_PREFIX|Settings that turn Data Studio on or off, make it read-only and set its address.|L35
+What is ADMIN_SERVICES_ENABLED; ADMIN_STORE_BACKEND; ADMIN_STORAGE_PATH|Settings for where and how Admin keeps its data. Keep that storage between deploys.|L36
+What is CSRF_TRUSTED_ORIGINS|Other origins you trust to send changing requests.|L35
+What is TIME_ZONE; BASE_DIR; ROOT; DATA_DIR; PROJECT_NAME|Project settings: time zone, folders and name, in `settings.py`.|L12
+How do I add a header to every response|Add it in a middleware class.|L29
+How do I limit upload size; max file size|Pass `max_size` to `FileUpload` and check the length too.|L30
+Is it safe to use the uploaded file name; path traversal|No. Create your own name, for example with `uuid.uuid4().hex`.|L30
+How do I delete a database row|`await Task.filter(id=task_id).delete()`.|L14
+How do I update a row|`await Task.filter(id=task_id).update(done=True)`, or change a field and `await task.save()`.|L23
+How do I filter or sort query results; order_by|Use `.filter(...)` and `.order_by("id")`.|L14
+How do I return HTML|Render a Jinax template, or return an `HTMLResponse`.|L16
+How do I set a cookie|Build a `Cookie` and add its header to the response.|L22
+How do I check if a user owns a record|Query by both the record id and the owner id; raise `NotFound` if nothing comes back.|L23
+Why 404 instead of 403 for other users data|So a stranger cannot learn that the record exists.|L23
+How do I mount a module with a url prefix|`app.mount_module(module, prefix="/api/name")`.|L28
+How do I run a task every hour|`scheduler.schedule(task, interval=3600)`, with a worker running.|L31
+How do I broadcast to all connected clients|Keep a set of sockets and send to each one.|L32
+How do I ask AI to add a feature safely|State the version and limits, read every change, run checks and tests.|L37
+How do I report a bug; get help|Open an issue on the Flaxon GitHub repository.|AI
+What is the application object; Flaxon app class; application lifecycle|The `Flaxon` object receives requests. `app.lifecycle.on_startup` and `on_shutdown` run your setup and cleanup.|L31
+What is the debugging module; detailed error page; FX-DEV-500|With debug on, errors show a detailed page. Turn debug off in public.|L34
+createsuperuser command; difference from setup-admin|`python management.py --help` lists `createsuperuser` and `setup-admin`. The course uses `setup-admin`.|L24
+What is flaxon mcp; MCP server for AI tools;flaxon ai:install|A read-only server that lets AI tools inspect your project. It is not in 0.4.0; it arrives with the next release.|AI

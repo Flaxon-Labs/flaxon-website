@@ -4,6 +4,8 @@ For people who know a little Python. Each lesson is short. Your progress is save
 
 <p id="learn-continue"></p>
 
+No setup wanted? [Open a ready-made Python environment in GitHub Codespaces](https://codespaces.new/Flaxon-Labs/flaxon-website) and type the lessons in its terminal. It needs a GitHub account and may use your free quota.
+
 ## Start here (everyone)
 
 @@lessons 1-10@@
@@ -12,9 +14,8 @@ For people who know a little Python. Each lesson is short. Your progress is save
 
 Pages, database and Admin.
 
-@@lessons 11-19@@
+@@lessons 11-37@@
 
-Lessons 20 onwards are not written yet. Continue with the [full-stack course](../fullstack/index.html).
 
 ## Path B: backend only
 

@@ -110,3 +110,31 @@
         initializeShell();
     }
 }());
+
+/* The Ask Flaxon button. Its code and answers load only when someone opens it. */
+(function () {
+    "use strict";
+    const base = new URL("../..", document.currentScript.src);
+    function script(path) {
+        return new Promise((resolve, reject) => {
+            const node = document.createElement("script");
+            node.src = new URL(path, base).href;
+            node.onload = resolve;
+            node.onerror = () => {node.remove(); reject(new Error(path));};
+            document.head.append(node);
+        });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.id = "ask-open";
+        button.textContent = "Ask Flaxon";
+        let loading = null;
+        button.addEventListener("click", async () => {
+            if (!loading) loading = script("assets/js/ask-engine.js").then(() => script("assets/js/ask.js")).catch(() => {loading = null;});
+            await loading;
+            if (window.openAskFlaxon) window.openAskFlaxon();
+        });
+        document.body.append(button);
+    });
+})();

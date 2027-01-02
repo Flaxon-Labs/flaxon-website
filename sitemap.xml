@@ -605,10 +605,6 @@
     <lastmod>2026-12-27</lastmod>
   </url>
   <url>
-    <loc>https://flaxon-website.vercel.app/docs/getting-starting.html</loc>
-    <lastmod>2026-12-27</lastmod>
-  </url>
-  <url>
     <loc>https://flaxon-website.vercel.app/docs/getting-started/project-setup.html</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
@@ -649,10 +645,6 @@
     <lastmod>2026-12-27</lastmod>
   </url>
   <url>
-    <loc>https://flaxon-website.vercel.app/docs/lessons/admin-cheatsheet.html</loc>
-    <lastmod>2026-12-27</lastmod>
-  </url>
-  <url>
     <loc>https://flaxon-website.vercel.app/docs/lessons/building-flaxon-plugins.html</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
@@ -665,23 +657,11 @@
     <lastmod>2026-12-27</lastmod>
   </url>
   <url>
-    <loc>https://flaxon-website.vercel.app/docs/lessons/flaxon-cheat-sheet.html</loc>
-    <lastmod>2026-12-27</lastmod>
-  </url>
-  <url>
     <loc>https://flaxon-website.vercel.app/docs/lessons/industrial-admin-customization.html</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
   <url>
-    <loc>https://flaxon-website.vercel.app/docs/lessons/platform-deployment.html</loc>
-    <lastmod>2026-12-27</lastmod>
-  </url>
-  <url>
     <loc>https://flaxon-website.vercel.app/docs/lessons/production-app-guide.html</loc>
-    <lastmod>2026-12-27</lastmod>
-  </url>
-  <url>
-    <loc>https://flaxon-website.vercel.app/docs/lessons/vscode-cheatsheet.html</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
   <url>
@@ -1150,6 +1130,78 @@
   </url>
   <url>
     <loc>https://flaxon-website.vercel.app/docs/learn/19-state-events.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/20-call-api.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/21-pages.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/22-accounts.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/23-permissions.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/24-admin-setup.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/25-admin-resources.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/26-admin-actions.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/27-cms.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/28-modules.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/29-middleware-errors.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/30-uploads-email.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/31-background-tasks.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/32-websockets.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/33-testing.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/34-debugging.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/35-security.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/36-deploy.html</loc>
+    <lastmod>2026-12-27</lastmod>
+  </url>
+  <url>
+    <loc>https://flaxon-website.vercel.app/docs/learn/37-build-with-ai.html</loc>
     <lastmod>2026-12-27</lastmod>
   </url>
 </urlset>

@@ -63,7 +63,7 @@ Use the guides for explanations, the API pages for reference, and the examples f
 * [Contributing to Flaxon](../contributing.html)
 * [Deployment](../deployment.html)
 * [Flaxon ecosystem](../guides/ecosystem.html)
-* [Getting started](../getting-starting.html)
+* [Getting started](project-setup.html)
 * [Getting started with Flaxon](project-setup.html)
 * [GraphQL API Example](../graphql.html)
 * [Installation](installation.html)
@@ -168,16 +168,16 @@ Use the guides for explanations, the API pages for reference, and the examples f
 
 ### Additional lessons and cheat sheets
 
-* [Admin and CMS Cheat Sheet](../lessons/admin-cheatsheet.html)
+* [Admin and CMS Cheat Sheet](../cheatsheet.html)
 * [Building Flaxon Plugins](../lessons/building-flaxon-plugins.html)
 * [CLI Reference](../lessons/cli.html)
 * [Flaxon Features](../lessons/features.html)
-* [Flaxon Cheat Sheet](../lessons/flaxon-cheat-sheet.html)
+* [Flaxon Cheat Sheet](../cheatsheet.html)
 * [Industrial Admin Customization](../lessons/industrial-admin-customization.html)
-* [Deploying Flaxon Apps](../lessons/platform-deployment.html)
+* [Deploying Flaxon Apps](../deployment.html)
 * [Building a Production App with Modules](../lessons/production-app-guide.html)
 * [Teloce Integration Reference](../api/teloce.html)
-* [Flaxon VS Code Extension Cheat Sheet](../lessons/vscode-cheatsheet.html)
+* [Flaxon VS Code Extension Cheat Sheet](../editor/quick-cheat-sheet.html)
 
 ### AI-facing docs (generated)
 

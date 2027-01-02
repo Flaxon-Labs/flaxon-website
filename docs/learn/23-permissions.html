@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Lesson 23: Users see only their own data — Flaxon, the Python full-stack framework with Teloce, Jinax, Admin and CMS.">
+<meta name="theme-color" content="#ffffff"><title>Lesson 23: Users see only their own data — Flaxon Docs</title>
+<link rel="icon" href="../../assets/images/logo/flaxon.png">
+<link rel="stylesheet" href="../../assets/css/style.css"><link rel="stylesheet" href="../../assets/css/docs.css">
+<script src="../../assets/js/dark-mode.js"></script>
+<script defer src="../../assets/js/site-shell.js"></script>
+<script defer src="../../assets/js/docs.js"></script>
+</head><body class="docs-page">
+<a class="skip-link" href="#doc-main">Skip to content</a><div id="header"></div>
+<div class="docs-layout"><div id="docs-sidebar"></div><main id="doc-main" tabindex="-1">
+<nav class="doc-breadcrumb" aria-label="Breadcrumb"><a href="../../docs.html">Documentation</a><span aria-hidden="true"> / </span><span>Learn</span><span aria-hidden="true"> / </span><span>Lesson 23: Users see only their own data</span></nav>
+<div class="doc-actions"><button type="button" class="copy-markdown" data-src="23-permissions.md">Copy as Markdown</button><a href="23-permissions.md">View Markdown</a><a href="https://claude.ai/new?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/23-permissions.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask Claude</a><a href="https://chatgpt.com/?q=Read%20https%3A//flaxon-website.vercel.app/docs/learn/23-permissions.md%20and%20help%20me%20understand%20it." target="_blank" rel="noopener">Ask ChatGPT</a></div>
+<article class="doc-content"><h1 id="lesson-23-users-see-only-their-own-data">Lesson 23: Users see only their own data</h1>
+<h2 id="what-you-will-build">What you will build</h2>
+<p>Every project has an owner, and nobody else can touch it.</p>
+<h2 id="new-words">New words</h2>
+<ul>
+<li><strong>Authentication</strong>: who are you?</li>
+<li><strong>Authorization</strong>: are you allowed to do this?</li>
+</ul>
+<h2 id="code">Code</h2>
+<p>In <code>models.py</code>, give <code>Project</code> an owner and <code>Task</code> a creation time:</p>
+<pre><code class="language-python">    # in Project
+    owner = fields.ForeignKeyField("models.User", related_name="projects", on_delete=fields.CASCADE)
+
+    # in Task
+    created_at = fields.DatetimeField(auto_now_add=True)
+</code></pre>
+<p>Replace <code>modules/tasks/module.py</code>:</p>
+<pre><code class="language-python">from flaxon import JSONResponse, Request
+from flaxon.exceptions import NotFound
+from flaxon.modules import FlaxonModule
+from flaxon.validation import BoolField, Schema, StrField
+
+from models import Project, Task
+from security import check_source, require_user
+
+tasks = FlaxonModule("tasks")
+
+
+class NewProject(Schema):
+    name = StrField(required=True, min_length=1, max_length=120)
+
+
+class NewTask(Schema):
+    title = StrField(required=True, min_length=1, max_length=200)
+
+
+class TaskChange(Schema):
+    done = BoolField(required=True)
+
+
+async def own_project(user, project_id):
+    project = await Project.filter(id=project_id, owner_id=user.id).first()
+    if project is None:
+        raise NotFound("Project not found.")
+    return project
+
+
+async def own_task(user, task_id):
+    task = await Task.filter(id=task_id, project__owner_id=user.id).first()
+    if task is None:
+        raise NotFound("Task not found.")
+    return task
+
+
+@tasks.get("/projects")
+async def list_projects(request: Request):
+    user = await require_user(request)
+    return {"items": await Project.filter(owner_id=user.id).order_by("id").values("id", "name")}
+
+
+@tasks.post("/projects")
+async def create_project(request: Request, data: NewProject):
+    check_source(request)
+    user = await require_user(request)
+    project = await Project.create(owner=user, name=data.name)
+    return JSONResponse({"id": project.id, "name": project.name}, status_code=201)
+
+
+@tasks.get("/projects/&lt;int:project_id&gt;")
+async def project_tasks(request: Request, project_id: int):
+    await own_project(await require_user(request), project_id)
+    return {"items": await Task.filter(project_id=project_id).order_by("id").values("id", "title", "done")}
+
+
+@tasks.post("/projects/&lt;int:project_id&gt;")
+async def create_task(request: Request, project_id: int, data: NewTask):
+    check_source(request)
+    await own_project(await require_user(request), project_id)
+    task = await Task.create(project_id=project_id, title=data.title)
+    return JSONResponse({"id": task.id, "title": task.title}, status_code=201)
+
+
+@tasks.patch("/&lt;int:task_id&gt;")
+async def change_task(request: Request, task_id: int, data: TaskChange):
+    check_source(request)
+    task = await own_task(await require_user(request), task_id)
+    task.done = data.done
+    await task.save()
+    return {"id": task.id, "done": task.done}
+
+
+@tasks.delete("/&lt;int:task_id&gt;")
+async def delete_task(request: Request, task_id: int):
+    check_source(request)
+    task = await own_task(await require_user(request), task_id)
+    await task.delete()
+    return {"deleted": task_id}
+</code></pre>
+<h2 id="run-it">Run it</h2>
+<p>Old rows have no owner, so reset your practice database as in lesson 15 (delete <code>data/app.sqlite3</code> and the numbered migration files; this erases data). Then migrate and start the server.</p>
+<p>A test with two users, Ana and Ben, gets:</p>
+<pre><code class="language-text">POST /api/auth/register -&gt; 201
+POST /api/auth/register -&gt; 201
+ana: POST /api/tasks/projects -&gt; 201
+ana: POST /api/tasks/projects/1 -&gt; 201
+ana: GET /api/tasks/projects/1 -&gt; 200
+ben: GET /api/tasks/projects/1 -&gt; 404
+ben: POST /api/tasks/projects/1 -&gt; 404
+ben: PATCH /api/tasks/1 -&gt; 404
+ben: DELETE /api/tasks/1 -&gt; 404
+GET /api/tasks/projects -&gt; 401
+</code></pre>
+<p>Ben gets <code>404</code>, not <code>403</code>, so he cannot even learn that the project exists.</p>
+<h2 id="if-it-breaks">If it breaks</h2>
+<ul>
+<li><strong><code>no such column: owner_id</code>.</strong> Reset and migrate again.</li>
+<li><strong><code>401</code> everywhere.</strong> Sign in first.</li>
+<li><strong>You see another user's data.</strong> A query is missing its owner filter.</li>
+</ul>
+<h2 id="exercise">Exercise</h2>
+<p>Add a route that renames one of your own projects.</p>
+<details>
+<summary>Show a solution</summary>
+<pre><code class="language-python">@tasks.patch("/projects/&lt;int:project_id&gt;")
+async def rename_project(request: Request, project_id: int, data: NewProject):
+    check_source(request)
+    project = await own_project(await require_user(request), project_id)
+    project.name = data.name
+    await project.save()
+    return {"id": project.id, "name": project.name}
+</code></pre>
+</details>
+<h2 id="recap">Recap</h2>
+<p>Filter <strong>every</strong> query by the signed-in user, on the server. Never trust an owner id sent by the browser.</p><p><button class="lesson-done" data-lesson="23-permissions" type="button">Mark as done</button> <a href="index.html">All lessons</a></p><p><a download="" href="../../downloads/learn/lesson-23.zip">Download this lesson's code</a></p></article>
+<nav class="doc-pager" aria-label="Previous and next page"><a class="prev" href="22-accounts.html"><span>Previous</span>Lesson 22: Sign up, log in, log out</a><a class="next" href="24-admin-setup.html"><span>Next</span>Lesson 24: Set up Admin</a></nav><p class="doc-feedback"><a href="https://github.com/Flaxon-Labs/flaxon-website/edit/main/content/learn/23-permissions.md">Edit this page on GitHub</a> · <a href="https://github.com/Flaxon-Labs/flaxon-website/issues/new?title=Docs%20problem%3A%20docs/learn/23-permissions.html">Report a problem with this page</a></p>
+</main></div><div id="footer"></div></body></html>
